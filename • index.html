@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OMINI ERP - Galaxy Enterprise Edition</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Pyidaungsu',Tahoma,sans-serif;font-size:12px}
+body{background:#cbd5e1;color:#0f172a;display:flex;flex-direction:column;height:100vh;overflow:hidden;user-select:none}
+.overlay-bg{position:fixed;inset:0;background:linear-gradient(135deg,#090d16,#1e3a8a);display:flex;align-items:center;justify-content:center;z-index:9999;padding:15px}
+.auth-card{background:#fff;border:2px solid #38bdf8;border-radius:6px;width:100%;max-width:400px;overflow:hidden;box-shadow:0 15px 35px rgba(0,0,0,0.5)}
+.auth-top{background:#1e3a8a;color:#fff;padding:14px;text-align:center}
+.auth-top h1{font-size:20px;color:#38bdf8;letter-spacing:1px}
+.auth-body{padding:16px;display:flex;flex-direction:column;gap:10px}
+.auth-body input{width:100%;padding:8px;border:1px solid #94a3b8;border-radius:3px;user-select:text}
+.btn-go{background:#16a34a;color:#fff;border:none;padding:10px;font-weight:bold;border-radius:4px;cursor:pointer;font-size:14px}
+.topbar{background:linear-gradient(90deg,#0f172a,#1e3a8a);color:#fff;padding:5px 12px;display:flex;justify-content:space-between;align-items:center;font-weight:bold}
+.menubar{background:#f1f5f9;border-bottom:1px solid #94a3b8;display:flex;padding:2px 6px;gap:2px;overflow-x:auto}
+.m-item{padding:5px 10px;cursor:pointer;font-weight:600;white-space:nowrap}
+.m-item:hover{background:#2563eb;color:#fff}
+.toolbar{background:#e2e8f0;border-bottom:1px solid #94a3b8;padding:4px 8px;display:flex;gap:4px;overflow-x:auto}
+.t-btn{background:#fff;border:1px solid #94a3b8;border-radius:3px;padding:4px 8px;display:flex;flex-direction:column;align-items:center;cursor:pointer;min-width:72px}
+.t-btn:hover{background:#eff6ff;border-color:#2563eb}
+.workspace{flex:1;display:flex;overflow:hidden;padding:4px;gap:4px}
+.tree{width:205px;background:#fff;border:1px solid #94a3b8;display:flex;flex-direction:column}
+.tree-cap{background:#334155;color:#fff;padding:5px 8px;font-weight:bold;font-size:11.5px}
+.tree-list{padding:5px;overflow-y:auto;flex:1}
+.t-node{padding:5px 7px;cursor:pointer;border-radius:2px;margin-bottom:2px}
+.t-node:hover{background:#f1f5f9}
+.t-node.sel{background:#dbeafe;color:#1e40af;font-weight:bold}
+.mdi{flex:1;display:flex;flex-direction:column;background:#fff;border:1px solid #94a3b8;overflow:hidden}
+.tabs{background:#cbd5e1;border-bottom:1px solid #94a3b8;display:flex;padding:3px 4px 0;gap:3px;overflow-x:auto}
+.tab{background:#e2e8f0;border:1px solid #94a3b8;border-bottom:none;padding:4px 9px;border-radius:4px 4px 0 0;cursor:pointer;display:flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
+.tab.act{background:#1d4ed8;color:#fff}
+.win{padding:8px;flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.fbox{background:#f8fafc;border:1px solid #cbd5e1;padding:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:6px 10px}
+.frow{display:flex;align-items:center;gap:5px}
+.frow label{width:78px;font-weight:bold;color:#334155;font-size:11.5px;flex-shrink:0}
+.frow input,.frow select{flex:1;padding:4px 6px;border:1px solid #94a3b8;border-radius:2px;background:#fff;user-select:text}
+.cols-bar{background:#eff6ff;border:1px solid #93c5fd;padding:6px 10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cols-bar label{display:flex;align-items:center;gap:4px;cursor:pointer;font-size:11.5px;font-weight:600;color:#1e3a8a}
+.gwrap{flex:1;border:1px solid #94a3b8;overflow:auto;background:#fff;min-height:130px}
+table{width:100%;border-collapse:collapse}
+th{background:#cbd5e1;border:1px solid #94a3b8;padding:5px 7px;text-align:left;font-weight:bold;position:sticky;top:0;white-space:nowrap}
+td{border:1px solid #cbd5e1;padding:4px 6px;white-space:nowrap}
+tr:nth-child(even){background:#f8fafc}
+tr.tot-row td{background:#e2e8f0!important;font-weight:bold;border-top:2px solid #475569}
+.in-row td{background:#fefce8!important;padding:2px}
+.in-row input,.in-row select{width:100%;border:1px solid #94a3b8;padding:3px}
+.fbar{background:#f1f5f9;border:1px solid #cbd5e1;padding:6px 10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.btn{background:#e2e8f0;border:1px solid #64748b;padding:4px 10px;font-weight:bold;cursor:pointer;border-radius:3px}
+.btn:disabled{opacity:0.45;cursor:not-allowed}
+.b-grn{background:#16a34a;color:#fff;border-color:#15803d}
+.b-blu{background:#2563eb;color:#fff;border-color:#1d4ed8}
+.b-red{background:#dc2626;color:#fff;border-color:#b91c1c}
+.lcd{background:#0f172a;color:#38bdf8;font-family:monospace;font-size:14px;font-weight:bold;padding:3px 8px;border-radius:2px;min-width:90px;text-align:right}
+.sgrid{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+.sbox{border:1px solid #94a3b8;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.shead{background:#1e3a8a;color:#fff;padding:5px 10px;font-weight:bold;display:flex;justify-content:space-between;align-items:center}
+.sbar{background:#1e293b;color:#cbd5e1;padding:3px 10px;font-size:11px;display:flex;justify-content:space-between}
+.chk-c{text-align:center}
+.chk-c input{width:15px;height:15px;cursor:pointer}
+.hidden{display:none!important}
+.inv-modal{position:fixed;inset:0;background:rgba(15,23,42,0.85);z-index:10000;display:flex;flex-direction:column;align-items:center;padding:15px;overflow-y:auto}
+.inv-paper{background:#fff;width:100%;max-width:780px;padding:24px;border:1px solid #000;color:#000;box-shadow:0 10px 30px rgba(0,0,0,0.5)}
+.inv-hdr{text-align:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px}
+.inv-hdr h1{font-size:20px;font-weight:bold;text-transform:uppercase;margin-bottom:3px}
+.inv-meta{display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin-bottom:10px;font-size:12px;border:1px solid #000;padding:8px}
+.inv-tbl{width:100%;border-collapse:collapse;margin-bottom:10px}
+.inv-tbl th,.inv-tbl td{border:1px solid #000;padding:5px 6px;font-size:12px}
+.inv-tbl th{background:#e2e8f0;text-align:center}
+.inv-signs{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;margin-top:35px;font-size:12px}
+.phead{display:none;text-align:center;margin-bottom:10px;border-bottom:2px solid #000;padding-bottom:6px}
+@media(max-width:768px){.tree{display:none}body{height:auto;overflow:auto}.sgrid{grid-template-columns:1fr}}
+@media print{
+  body.printing-inv>*:not(#inv-print-modal){display:none!important}
+  body.printing-inv #inv-print-modal{position:static;background:#fff;padding:0}
+  body.printing-inv .inv-paper{border:none;box-shadow:none;max-width:100%;padding:0}
+  .no-print{display:none!important}
+  body:not(.printing-inv) .topbar,body:not(.printing-inv) .menubar,body:not(.printing-inv) .toolbar,body:not(.printing-inv) .tree,body:not(.printing-inv) .tabs,body:not(.printing-inv) .sbar{display:none!important}
+  body:not(.printing-inv) .phead{display:block!important}
+  body:not(.printing-inv) .workspace,body:not(.printing-inv) .mdi{height:auto;overflow:visible;border:none;background:#fff}
+}
+</style>
+</head>
+<body oncontextmenu="return false">
+
+<!-- 1. LICENSE LOCK -->
+<div id="lic-scr" class="overlay-bg">
+  <div class="auth-card">
+    <div class="auth-top"><h1>🔒 OMINI ERP LICENSE</h1><p style="font-size:11px;color:#fde047">Anti-Copy Protection System</p></div>
+    <div class="auth-body">
+      <div style="background:#fef3c7;border:1px solid #f59e0b;padding:8px;font-size:11.5px;border-radius:3px">
+        <b>Device ID:</b> <code id="dev-id-txt" style="font-weight:bold;color:#b91c1c"></code><br>
+        ဤဆော့ဖ်ဝဲကို အသုံးပြုရန် တရားဝင် License Key ထည့်သွင်းပါ။
+      </div>
+      <div><b>License Key:</b><input type="text" id="lic-key-in" value="OMINI-PRO-2026"></div>
+      <div><b>Distribution / Company Name:</b><input type="text" id="lic-comp-in" placeholder="ကုမ္ပဏီ/ဆိုင်အမည်"></div>
+      <button type="button" class="btn-go" onclick="activateLicense()">✅ Activate Software</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2. LOGIN -->
+<div id="login-scr" class="overlay-bg hidden">
+  <div class="auth-card">
+    <div class="auth-top"><h1>OMINI ERP</h1><p style="font-size:11px;color:#cbd5e1">Galaxy Enterprise Distribution System</p></div>
+    <div class="auth-body">
+      <div><b>User ID:</b><input type="text" id="l-uid" value="admin"></div>
+      <div><b>Password:</b><input type="password" id="l-pwd" value="1234" onkeydown="if(event.key==='Enter')login()"></div>
+      <button type="button" class="btn-go" onclick="login()">🔐 Login ဝင်ရောက်မည်</button>
+      <div style="background:#e2e8f0;padding:8px;font-size:11px;border-radius:3px;line-height:1.5">
+        • Management: <code>admin</code> / <code>1234</code><br>
+        • Professional: <code>pro</code> / <code>1111</code><br>
+        • Standard: <code>std</code> / <code>2222</code><br>
+        • Cashier: <code>cashier</code> / <code>3333</code>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div><span style="color:#38bdf8;font-size:14px">OMINI ERP</span> — Enterprise Edition</div>
+  <div style="display:flex;gap:10px;align-items:center">
+    <span>🏢 <b id="comp-txt">My Distribution Co., Ltd</b></span>
+    <span style="background:#16a34a;padding:2px 6px;border-radius:3px;font-size:10.5px">✔ Licensed</span>
+    <button type="button" class="btn b-red" style="padding:2px 8px;font-size:11px" onclick="logout()">Logout</button>
+  </div>
+</div>
+
+<!-- MENU & TOOLBAR -->
+<div class="menubar">
+  <div class="m-item" id="m-sales" onclick="tab('sales')">Sale Invoice (အရောင်း)</div>
+  <div class="m-item" id="m-purchase" onclick="tab('purchase')">Purchase (အဝယ်)</div>
+  <div class="m-item" id="m-stock" onclick="tab('stock')">Item & Customer Setup</div>
+  <div class="m-item" id="m-transfer" onclick="tab('transfer')">Transfer (Van လွှဲပြောင်း)</div>
+  <div class="m-item" id="m-credit" onclick="tab('credit')">Credit (အကြွေးစာရင်း)</div>
+  <div class="m-item" id="m-ledger" onclick="tab('ledger')">Stock Card</div>
+  <div class="m-item" id="m-report" onclick="tab('report')">Reports (အစီရင်ခံစာ)</div>
+  <div class="m-item" id="m-users" onclick="tab('users')">Security & Dist. Info</div>
+</div>
+
+<div class="toolbar">
+  <button type="button" class="t-btn" id="t-sales" onclick="tab('sales')"><span>🧾</span><span style="font-size:11px">Sale Invoice</span></button>
+  <button type="button" class="t-btn" id="t-purchase" onclick="tab('purchase')"><span>📥</span><span style="font-size:11px">Purchase</span></button>
+  <button type="button" class="t-btn" id="t-stock" onclick="tab('stock')"><span>📦</span><span style="font-size:11px">Item / Cust</span></button>
+  <button type="button" class="t-btn" id="t-transfer" onclick="tab('transfer')"><span>🚚</span><span style="font-size:11px">Van Transfer</span></button>
+  <button type="button" class="t-btn" id="t-credit" onclick="tab('credit')"><span>💳</span><span style="font-size:11px">Credit Rec.</span></button>
+  <button type="button" class="t-btn" id="t-ledger" onclick="tab('ledger')"><span>📋</span><span style="font-size:11px">Stock Card</span></button>
+  <button type="button" class="t-btn" id="t-report" onclick="tab('report')"><span>📊</span><span style="font-size:11px">Reports</span></button>
+  <button type="button" class="t-btn" id="t-users" onclick="tab('users')"><span>🔐</span><span style="font-size:11px">Rights & Info</span></button>
+</div>
+
+<!-- WORKSPACE -->
+<div class="workspace">
+  <div class="tree">
+    <div class="tree-cap">📁 Galaxy Report & Menu Tree</div>
+    <div class="tree-list">
+      <div style="font-weight:bold;font-size:11px;color:#64748b;padding:3px 6px">SALES & PROFIT REPORTS</div>
+      <div class="t-node" onclick="qRep('voucher','team')">🏆 Sales Team Summary</div>
+      <div class="t-node" onclick="qRep('voucher','salesman')">🧑‍💼 SR (Salesman) Summary</div>
+      <div class="t-node" onclick="qRep('voucher','cust')">🏪 Customer Summary</div>
+      <div class="t-node" onclick="qRep('voucher','NONE')">🧾 Sale Invoice List</div>
+      <div class="t-node" onclick="qRep('item','NONE')">📦 Item Sale, FOC & Dis</div>
+      <div class="t-node" onclick="qRep('profit','NONE')">💰 Profit & Loss Report</div>
+      <div class="t-node" onclick="qRep('stock','NONE')">🏢 Stock Balance & Value</div>
+      <div class="t-node" onclick="qRep('credit','NONE')">💳 Customer Credit Aging</div>
+      <hr style="margin:6px 0;border:0;border-top:1px solid #cbd5e1">
+      <div style="font-weight:bold;font-size:11px;color:#64748b;padding:3px 6px">ITEM CATEGORIES</div>
+      <div class="t-node sel" onclick="fCat('ALL',this)">📂 All Categories</div>
+      <div class="t-node" onclick="fCat('Beverage',this)">🥤 Beverage</div>
+      <div class="t-node" onclick="fCat('Coffee',this)">☕ Coffee & Tea</div>
+      <div class="t-node" onclick="fCat('Snack',this)">🍪 Snack & Food</div>
+    </div>
+  </div>
+
+  <div class="mdi">
+    <div class="tabs" id="mdi-tabs"></div>
+
+    <!-- 1. SALE INVOICE -->
+    <div id="w-sales" class="win hidden">
+      <div class="fbox">
+        <div class="frow"><label>Invoice No:</label><input type="text" id="v-no" readonly style="background:#e2e8f0;font-weight:bold"></div>
+        <div class="frow"><label>Type:</label><select id="v-vtype"><option value="Sale">Sale (အရောင်း)</option><option value="Return">Sale Return (ပြန်သွင်း)</option></select></div>
+        <div class="frow"><label>Date:</label><input type="date" id="v-date"></div>
+        <div class="frow"><label>Location:</label><select id="v-loc"><option value="main">Main Warehouse</option><option value="van1">Van-01</option><option value="branch1">Branch-01</option></select></div>
+        <div class="frow"><label>SR Name:</label><select id="v-sm" onchange="onSrChange()"></select></div>
+        <div class="frow"><label>Sales Team:</label><input type="text" id="v-team" readonly style="background:#e2e8f0;font-weight:bold;color:#1d4ed8"></div>
+        <div class="frow"><label>Pay Type:</label><select id="v-pay"><option value="Cash">Cash (လက်ငင်း)</option><option value="Credit">Credit (အကြွေး)</option></select></div>
+      </div>
+
+      <div class="fbox" style="background:#eff6ff;border-color:#93c5fd">
+        <div class="frow"><label>Cust Name:</label><input type="text" id="v-cust" list="cust-datalist" placeholder="ဆိုင်အမည် ရိုက်/ရွေးပါ" onchange="fillCustDetails()"></div>
+        <datalist id="cust-datalist"></datalist>
+        <div class="frow"><label>Cust Add:</label><input type="text" id="v-cadd" placeholder="လိပ်စာ (Address)"></div>
+        <div class="frow"><label>Cust TS:</label><input type="text" id="v-cts" placeholder="မြို့နယ် (Township)"></div>
+        <div class="frow"><label>Cust Ph:</label><input type="text" id="v-cph" placeholder="ဖုန်းနံပါတ် (Phone)"></div>
+      </div>
+
+      <div class="gwrap">
+        <table>
+          <thead>
+            <tr><th style="width:35px">No</th><th style="width:80px">Code</th><th>Item Name</th><th style="width:70px">Unit</th><th style="width:65px">Qty</th><th style="width:60px">FOC</th><th style="width:90px">Price</th><th style="width:75px">Dis</th><th style="width:100px">Amount</th><th style="width:45px" class="in-row">Act</th></tr>
+            <tr class="in-row" id="sale-entry-row">
+              <td>*</td>
+              <td><input type="text" id="in-code" placeholder="Code" onchange="byCode()"></td>
+              <td><select id="in-item" onchange="bySel()"></select></td>
+              <td><select id="in-unit" onchange="calcP()"><option value="Pkg">Pkg</option><option value="Dz">Dz</option><option value="Pcs">Pcs</option></select></td>
+              <td><input type="number" id="in-qty" value="1" min="1" oninput="calcP()"></td>
+              <td><input type="number" id="in-foc" value="0" min="0"></td>
+              <td><input type="number" id="in-price"></td>
+              <td><input type="number" id="in-disc" value="0"></td>
+              <td style="font-weight:bold;text-align:right" id="in-amt">0</td>
+              <td><button type="button" class="btn b-grn" style="padding:2px 6px" onclick="addRow()">+Add</button></td>
+            </tr>
+          </thead>
+          <tbody id="s-body"></tbody>
+        </table>
+      </div>
+      <div class="fbar">
+        <div style="display:flex;gap:5px" class="no-print">
+          <button type="button" id="btn-save-vou" class="btn b-grn" onclick="saveVou(false)">💾 Save Invoice</button>
+          <button type="button" id="btn-save-pr" class="btn b-blu" onclick="saveVou(true)">🖨️ Save & Print Invoice</button>
+          <button type="button" class="btn" onclick="previewCurrentInv()">👁️ Preview Invoice</button>
+          <button type="button" class="btn" onclick="clrVou()">🔄 Clear</button>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center">
+          <span>Qty: <b id="t-qty">0</b></span>
+          <span>FOC: <b id="t-foc" style="color:#d97706">0</b></span>
+          <span>Dis: <b id="t-dis" style="color:#dc2626">0</b></span>
+          <div style="display:flex;align-items:center;gap:5px"><b>Net Total:</b><div class="lcd" id="t-amt">0</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. PURCHASE -->
+    <div id="w-purchase" class="win hidden">
+      <div class="fbox" id="pur-form-box">
+        <div class="frow"><label>Date:</label><input type="date" id="p-date"></div>
+        <div class="frow"><label>Supplier:</label><input type="text" id="p-sup" placeholder="ကုမ္ပဏီ / ပင်ရင်းဒိုင်"></div>
+        <div class="frow"><label>To Loc:</label><select id="p-loc"><option value="main">Main Warehouse</option><option value="branch1">Branch-01</option></select></div>
+        <div class="frow"><label>Item:</label><select id="p-item"></select></div>
+        <div class="frow"><label>Qty (Pkg):</label><input type="number" id="p-qty" value="10" min="1"></div>
+        <div class="frow"><label>Cost/Pkg:</label><input type="number" id="p-cost" placeholder="ဝယ်ဈေး"></div>
+        <div class="frow"><button type="button" class="btn b-grn" style="width:100%" onclick="savePurchase()">📥 Save Purchase</button></div>
+      </div>
+      <div class="gwrap">
+        <table>
+          <thead><tr><th>Pur No</th><th>Date</th><th>Supplier</th><th>Location</th><th>Item</th><th>Qty (Pkg)</th><th>Cost/Pkg</th><th>Total Cost</th></tr></thead>
+          <tbody id="pur-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 3. ITEM & CUSTOMER SETUP -->
+    <div id="w-stock" class="win hidden">
+      <div class="fbox" id="stock-form-box">
+        <input type="hidden" id="ed-id">
+        <div class="frow"><label>Code:</label><input type="text" id="s-code" placeholder="CS001"></div>
+        <div class="frow"><label>Name:</label><input type="text" id="s-name" placeholder="ပစ္စည်းအမည်"></div>
+        <div class="frow"><label>Category:</label><select id="s-cat"><option value="Beverage">Beverage</option><option value="Coffee">Coffee</option><option value="Snack">Snack</option></select></div>
+        <div class="frow"><label>1 Pkg=Pcs:</label><input type="number" id="s-pack" value="24"></div>
+        <div class="frow"><label>Buy Cost:</label><input type="number" id="s-cost" placeholder="21000"></div>
+        <div class="frow"><label>Pkg Price:</label><input type="number" id="s-pkgp" placeholder="24000"></div>
+        <div class="frow"><label>Sp. Min:</label><input type="number" id="s-spmin" value="10"></div>
+        <div class="frow"><label>Sp. Price:</label><input type="number" id="s-spp" placeholder="23000"></div>
+        <div class="frow"><label>Dz Price:</label><input type="number" id="s-dzp" placeholder="12500"></div>
+        <div class="frow"><label>Pcs Price:</label><input type="number" id="s-pcsp" placeholder="1100"></div>
+        <div class="frow"><label>Main Pkg:</label><input type="number" id="s-open" value="50"></div>
+        <div class="frow"><label>Expiry:</label><input type="date" id="s-exp"></div>
+        <div class="frow" style="gap:4px">
+          <button type="button" class="btn b-grn" style="flex:1" id="b-sitem" onclick="saveItem()">+ Save Item</button>
+          <button type="button" class="btn" onclick="rstItem()">Clear</button>
+        </div>
+      </div>
+      <div class="gwrap" style="max-height:220px">
+        <table>
+          <thead><tr><th>Code</th><th>Item Name</th><th>Cat</th><th>Cost</th><th>Pkg / Sp.Price</th><th>Dz / Pcs</th><th>Main</th><th>Van-01</th><th>Branch-01</th><th>Expiry</th><th>Act</th></tr></thead>
+          <tbody id="st-body"></tbody>
+        </table>
+      </div>
+      <div class="fbox" style="background:#eff6ff;border-color:#93c5fd">
+        <div class="frow"><label>Cust Name:</label><input type="text" id="mc-name" placeholder="ဆိုင်အမည်"></div>
+        <div class="frow"><label>Address:</label><input type="text" id="mc-add" placeholder="လိပ်စာ"></div>
+        <div class="frow"><label>Township:</label><input type="text" id="mc-ts" placeholder="မြို့နယ်"></div>
+        <div class="frow"><label>Phone:</label><input type="text" id="mc-ph" placeholder="ဖုန်းနံပါတ်"></div>
+        <div class="frow"><button type="button" class="btn b-blu" style="width:100%" onclick="saveCustomerMaster()">+ Save Customer</button></div>
+      </div>
+      <div class="gwrap" style="max-height:150px">
+        <table><thead><tr><th>Customer Name</th><th>Address</th><th>Township</th><th>Phone</th><th>Act</th></tr></thead><tbody id="cust-master-body"></tbody></table>
+      </div>
+    </div>
+
+    <!-- 4. VAN TRANSFER -->
+    <div id="w-transfer" class="win hidden">
+      <div class="fbox" id="tr-form-box">
+        <div class="frow"><label>From:</label><select id="tr-from"><option value="main">Main Warehouse</option><option value="van1">Van-01</option><option value="branch1">Branch-01</option></select></div>
+        <div class="frow"><label>To:</label><select id="tr-to"><option value="van1">Van-01</option><option value="branch1">Branch-01</option><option value="main">Main Warehouse</option></select></div>
+        <div class="frow"><label>Item:</label><select id="tr-item"></select></div>
+        <div class="frow"><label>Qty (Pkg):</label><input type="number" id="tr-qty" value="5"></div>
+        <div class="frow"><button type="button" id="btn-do-tr" class="btn b-grn" style="width:100%" onclick="doTr()">✔ Confirm Transfer</button></div>
+      </div>
+      <div class="gwrap">
+        <table><thead><tr><th>Date</th><th>Item</th><th>From</th><th>To</th><th>Qty (Pkg)</th></tr></thead><tbody id="tr-body"></tbody></table>
+      </div>
+    </div>
+
+    <!-- 5. CREDIT RECEIVE -->
+    <div id="w-credit" class="win hidden">
+      <div class="gwrap">
+        <table><thead><tr><th>Invoice No</th><th>Date</th><th>Customer (TS / Ph)</th><th>SR Name</th><th>Team</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead><tbody id="cr-body"></tbody></table>
+      </div>
+    </div>
+
+    <!-- 6. STOCK CARD -->
+    <div id="w-ledger" class="win hidden">
+      <div class="fbox">
+        <div class="frow"><label>Select Item:</label><select id="ld-item" onchange="drawLedger()"></select></div>
+        <div class="frow"><label>Location:</label><select id="ld-loc" onchange="drawLedger()"><option value="ALL">All Locations</option><option value="main">Main Warehouse</option><option value="van1">Van-01</option><option value="branch1">Branch-01</option></select></div>
+      </div>
+      <div class="gwrap">
+        <table>
+          <thead><tr><th>Date</th><th>Ref No</th><th>Type</th><th>Location</th><th>In (Pcs)</th><th>Out (Pcs)</th><th>Note</th></tr></thead>
+          <tbody id="ld-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 7. REPORTS -->
+    <div id="w-report" class="win hidden">
+      <div class="phead"><h2 id="pr-c" style="font-size:18px"></h2><p id="pr-t" style="font-weight:bold;font-size:14px"></p><p id="pr-s" style="font-size:11px"></p></div>
+      <div class="fbox no-print">
+        <div class="frow"><label>Report:</label><select id="r-type" onchange="repTypeChg()"><option value="voucher">1. Sale Invoice Report</option><option value="item">2. Item-wise Sale, FOC & Dis</option><option value="profit">3. Profit & Loss Report</option><option value="stock">4. Stock Balance & Value</option><option value="credit">5. Credit Aging Report</option></select></div>
+        <div class="frow" id="r-grprow">
+          <label>Group By:</label>
+          <select id="r-grp" onchange="runRep()">
+            <option value="NONE">Detail List</option>
+            <option value="team">By Sales Team</option>
+            <option value="salesman">By SR (Salesman)</option>
+            <option value="cust">By Customer</option>
+            <option value="cts">By Township (TS)</option>
+            <option value="date">By Date</option>
+          </select>
+        </div>
+        <div class="frow"><label>Sales Team:</label><select id="r-team" onchange="runRep()"><option value="ALL">All Sales Teams</option></select></div>
+        <div class="frow"><label>SR Name:</label><select id="r-sm" onchange="runRep()"><option value="ALL">All SRs</option></select></div>
+        <div class="frow"><label>From:</label><input type="date" id="r-from" onchange="runRep()"></div>
+        <div class="frow"><label>To:</label><input type="date" id="r-to" onchange="runRep()"></div>
+        <div class="frow"><label>Township:</label><input type="text" id="r-ts" placeholder="မြို့နယ်" oninput="runRep()"></div>
+        <div class="frow"><label>Customer:</label><input type="text" id="r-cust" placeholder="ဆိုင်အမည်" oninput="runRep()"></div>
+      </div>
+      <div class="cols-bar no-print"><b>📋 Columns:</b><div id="r-cols" style="display:flex;flex-wrap:wrap;gap:10px"></div></div>
+      <div class="gwrap"><table><thead id="r-th"></thead><tbody id="r-tb"></tbody></table></div>
+      <div class="fbar no-print">
+        <div style="display:flex;gap:6px">
+          <button type="button" class="btn b-blu" onclick="runRep()">🔍 Run Report</button>
+          <button type="button" id="btn-exp-rep" class="btn b-grn" onclick="expCSV()">📥 Export Excel</button>
+          <button type="button" id="btn-pr-rep" class="btn" onclick="prRep()">🖨️ Print</button>
+        </div>
+        <div id="r-sum" style="font-weight:bold;color:#1e3a8a"></div>
+      </div>
+    </div>
+
+    <!-- 8. USER RIGHTS & DISTRIBUTION PROFILE -->
+    <div id="w-users" class="win hidden">
+      <div class="sgrid">
+        <div class="sbox">
+          <div class="shead">🏢 Step 1: Distribution Info & SR Setup</div>
+          <div style="padding:10px;display:flex;flex-direction:column;gap:8px">
+            <div class="fbox" style="grid-template-columns:1fr 1fr;background:#fefce8;border-color:#f59e0b">
+              <div class="frow"><label>Dist. Name:</label><input type="text" id="d-name" placeholder="ကုမ္ပဏီ/ဒိုင်အမည်"></div>
+              <div class="frow"><label>Dist. Phone:</label><input type="text" id="d-ph" placeholder="09-xxxxxxxxx"></div>
+              <div class="frow"><label>Dist. Add:</label><input type="text" id="d-add" placeholder="လိပ်စာ အပြည့်အစုံ"></div>
+              <div class="frow"><label>Dist. TS:</label><input type="text" id="d-ts" placeholder="မြို့နယ်"></div>
+              <div class="frow" style="grid-column:span 2"><button type="button" class="btn b-blu" style="width:100%" onclick="saveDistProfile()">💾 Save Distribution Header Info</button></div>
+            </div>
+
+            <div class="fbox" style="grid-template-columns:1fr 1fr">
+              <div class="frow"><label>SR / User ID:</label><input type="text" id="nu-id" placeholder="sr02"></div>
+              <div class="frow"><label>Password:</label><input type="text" id="nu-pw" placeholder="1234"></div>
+              <div class="frow"><label>SR Name:</label><input type="text" id="nu-nm" placeholder="အရောင်းဝန်ထမ်းအမည်"></div>
+              <div class="frow"><label>Sales Team:</label><input type="text" id="nu-tm" placeholder="Team-A"></div>
+              <div class="frow"><label>Role Level:</label><select id="nu-rl"><option value="Management">Management</option><option value="Professional">Professional</option><option value="Standard">Standard</option><option value="Cashier">Cashier</option></select></div>
+              <div class="frow"><label>Location:</label><select id="nu-lc"><option value="main">Main Warehouse</option><option value="van1">Van-01</option><option value="branch1">Branch-01</option></select></div>
+              <div class="frow" style="grid-column:span 2"><button type="button" class="btn b-grn" style="width:100%" onclick="addUser()">+ Create SR / User</button></div>
+            </div>
+            <div class="gwrap" style="max-height:130px">
+              <table>
+                <thead><tr><th>ID</th><th>Pass</th><th>SR Name</th><th>Team</th><th>Role</th><th>Act</th></tr></thead>
+                <tbody id="us-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="sbox">
+          <div class="shead">
+            <span>🛡️ Step 2: User Right Control (<span id="sel-right-user" style="color:#fde047">admin</span>)</span>
+            <div style="display:flex;gap:4px">
+              <button type="button" class="btn" style="padding:2px 7px;font-size:11px" onclick="presetRights('ALL')">Check All</button>
+              <button type="button" class="btn" style="padding:2px 7px;font-size:11px" onclick="presetRights('NONE')">Uncheck All</button>
+            </div>
+          </div>
+          <div style="padding:10px;display:flex;flex-direction:column;gap:8px;flex:1">
+            <div class="gwrap">
+              <table>
+                <thead>
+                  <tr><th>Module / Menu Name</th><th class="chk-c">View</th><th class="chk-c">Add</th><th class="chk-c">Edit</th><th class="chk-c">Delete</th><th class="chk-c">Print</th></tr>
+                </thead>
+                <tbody id="right-matrix-body"></tbody>
+              </table>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px">
+              <button type="button" class="btn b-blu" onclick="saveUserRights()">💾 Save User Rights</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PRINTABLE INVOICE MODAL -->
+<div id="inv-print-modal" class="inv-modal hidden">
+  <div class="no-print" style="margin-bottom:10px;display:flex;gap:10px">
+    <button type="button" class="btn b-blu" style="padding:7px 18px;font-size:13px" onclick="printInvPaper()">🖨️ Print Invoice Now</button>
+    <button type="button" class="btn b-red" style="padding:7px 18px;font-size:13px" onclick="closeInvModal()">✕ Close</button>
+  </div>
+  <div class="inv-paper" id="inv-paper-content"></div>
+</div>
+
+<div class="sbar">
+  <div>System: <b>OMINI ERP</b> | User: <b id="sb-u">-</b> | Team: <b id="sb-t" style="color:#38bdf8">-</b></div>
+  <div id="sb-fin">Sales: <b id="sb-s">0</b> | Profit: <b id="sb-p" style="color:#4ade80">0</b> | Credit: <b id="sb-c" style="color:#f87171">0</b></div>
+</div>
+
+<script>
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J')) || (e.ctrlKey && (e.key === 'u' || e.key === 'U' || e.key === 's' || e.key === 'S'))) {
+    e.preventDefault();
+    return false;
+  }
+});
+
+function getDeviceFingerprint() {
+  var raw = navigator.userAgent + '|' + screen.width + 'x' + screen.height + '|' + window.location.hostname;
+  var hash = 0;
+  for (var i = 0; i < raw.length; i++) {
+    hash = ((hash << 5) - hash) + raw.charCodeAt(i);
+    hash |= 0;
+  }
+  return 'DEV-' + Math.abs(hash).toString(16).toUpperCase();
+}
+
+var VALID_KEYS = ['OMINI-PRO-2026', 'OMINI-VIP-8888', 'OMINI-ENT-9999'];
+var currentDevId = getDeviceFingerprint();
+var savedLic = JSON.parse(localStorage.getItem('om10_license') || 'null');
+
+var distProfile = JSON.parse(localStorage.getItem('om10_dist')) || {
+  name: 'Say Tanar Moe Distribution',
+  add: 'No. 45, Main Road, Industrial Zone',
+  ts: 'Hlaing Thar Yar Township',
+  ph: '09-420011223, 09-798877665'
+};
+
+document.getElementById('dev-id-txt').innerText = currentDevId;
+
+function checkLicense() {
+  if (savedLic && VALID_KEYS.indexOf(savedLic.key) !== -1 && savedLic.deviceId === currentDevId) {
+    document.getElementById('lic-scr').classList.add('hidden');
+    document.getElementById('login-scr').classList.remove('hidden');
+  } else {
+    document.getElementById('lic-scr').classList.remove('hidden');
+    document.getElementById('login-scr').classList.add('hidden');
+  }
+}
+
+function activateLicense() {
+  var key = document.getElementById('lic-key-in').value.trim().toUpperCase();
+  var comp = document.getElementById('lic-comp-in').value.trim();
+  if (VALID_KEYS.indexOf(key) === -1) {
+    alert('License Key မှားယွင်းနေပါသည်။');
+    return;
+  }
+  if (comp) {
+    distProfile.name = comp;
+    localStorage.setItem('om10_dist', JSON.stringify(distProfile));
+  }
+  savedLic = { key: key, deviceId: currentDevId, activatedAt: new Date().toISOString() };
+  localStorage.setItem('om10_license', JSON.stringify(savedLic));
+  checkLicense();
+  alert('Software Activation အောင်မြင်ပါသည်။');
+}
+
+var modList = [
+  { key: 'sales', name: '🧾 Sale Invoice (အရောင်း)' },
+  { key: 'purchase', name: '📥 Purchase (အဝယ်စာရင်း)' },
+  { key: 'stock', name: '📦 Item & Customer Setup' },
+  { key: 'transfer', name: '🚚 Van Transfer' },
+  { key: 'credit', name: '💳 Credit Receive' },
+  { key: 'ledger', name: '📋 Stock Card' },
+  { key: 'report', name: '📊 Reports & Profit' },
+  { key: 'users', name: '🔐 Security & Dist. Info' }
+];
+
+function makeRights(preset) {
+  var r = {};
+  modList.forEach(function(m) {
+    if (preset === 'Management') {
+      r[m.key] = { view: true, add: true, edit: true, del: true, print: true };
+    } else if (preset === 'Professional') {
+      r[m.key] = { view: m.key !== 'users', add: m.key !== 'users', edit: m.key !== 'users', del: false, print: m.key !== 'users' };
+    } else if (preset === 'Standard') {
+      var ok = (m.key === 'sales' || m.key === 'transfer' || m.key === 'credit' || m.key === 'ledger');
+      r[m.key] = { view: ok, add: ok, edit: ok, del: false, print: ok };
+    } else {
+      var cok = (m.key === 'sales' || m.key === 'credit');
+      r[m.key] = { view: cok, add: cok, edit: cok, del: false, print: cok };
+    }
+  });
+  return r;
+}
+
+var users = JSON.parse(localStorage.getItem('om10_users')) || [
+  { id: 'admin', pass: '1234', name: 'General Manager', team: 'HQ-Management', role: 'Management', loc: 'main', rights: makeRights('Management') },
+  { id: 'pro', pass: '1111', name: 'Ko Aung (SR-01)', team: 'Team-A (Yangon)', role: 'Professional', loc: 'main', rights: makeRights('Professional') },
+  { id: 'std', pass: '2222', name: 'Ma Su (SR-02)', team: 'Team-B (Mandalay)', role: 'Standard', loc: 'branch1', rights: makeRights('Standard') },
+  { id: 'cashier', pass: '3333', name: 'Ko Kyaw (Van-SR)', team: 'Van-Team-01', role: 'Cashier', loc: 'van1', rights: makeRights('Cashier') }
+];
+
+var customers = JSON.parse(localStorage.getItem('om10_custs')) || [
+  { name: 'Shwe Wah Store', add: 'No.12, Baho Road', ts: 'Sanchaung Township', ph: '09-5123456' },
+  { name: 'Aung Mingalar Mart', add: 'Corner of 78th & 32nd St', ts: 'Chanayethazan Township', ph: '09-2011223' }
+];
+
+var items = JSON.parse(localStorage.getItem('om10_items')) || [
+  { id: 1, code: 'CS001', name: 'Shark Energy Drink', cat: 'Beverage', pack: 24, costP: 21000, pkgP: 24000, spMin: 10, spP: 23000, dzP: 12500, pcsP: 1100, stock: { main: 1200, van1: 240, branch1: 480 }, exp: '2026-12-31' },
+  { id: 2, code: 'CF001', name: 'Super Coffee Mix', cat: 'Coffee', pack: 30, costP: 40000, pkgP: 45000, spMin: 5, spP: 43500, dzP: 18500, pcsP: 1600, stock: { main: 900, van1: 150, branch1: 300 }, exp: '2027-03-15' }
+];
+
+var vouchers = JSON.parse(localStorage.getItem('om10_vous')) || [];
+var purchases = JSON.parse(localStorage.getItem('om10_purs')) || [];
+var transfers = JSON.parse(localStorage.getItem('om10_trs')) || [];
+var ledgerLogs = JSON.parse(localStorage.getItem('om10_logs')) || [];
+
+var labels = {
+  sales: '🧾 Sale Invoice', purchase: '📥 Purchase', stock: '📦 Item/Cust',
+  transfer: '🚚 Van Transfer', credit: '💳 Credit Rec.', ledger: '📋 Stock Card',
+  report: '📊 Reports', users: '🔐 Rights & Info'
+};
+
+var curUser = null;
+var selectedUserForRights = 'admin';
+var openTabs = [];
+var actTab = '';
+var rows = [];
+var selCat = 'ALL';
+var lastRep = { h: [], r: [], t: [] };
+
+var repCols = {
+  voucher: [
+    { k: 'vouNo', l: 'Invoice No', c: true }, { k: 'date', l: 'Date', c: true },
+    { k: 'cust', l: 'Customer', c: true }, { k: 'cts', l: 'Township', c: true }, { k: 'cph', l: 'Phone', c: true },
+    { k: 'team', l: 'Sales Team', c: true }, { k: 'salesman', l: 'SR Name', c: true },
+    { k: 'desc', l: 'Items', c: true }, { k: 'qty', l: 'Qty', c: true, n: true },
+    { k: 'foc', l: 'FOC', c: true, n: true }, { k: 'disc', l: 'Dis', c: true, n: true }, { k: 'net', l: 'Net Amount', c: true, n: true }
+  ],
+  item: [
+    { k: 'code', l: 'Code', c: true }, { k: 'name', l: 'Item Name', c: true }, { k: 'cat', l: 'Category', c: true },
+    { k: 'qty', l: 'Sold Qty', c: true, n: true }, { k: 'foc', l: 'FOC', c: true, n: true }, { k: 'disc', l: 'Dis', c: true, n: true }, { k: 'amt', l: 'Amount', c: true, n: true }
+  ],
+  profit: [
+    { k: 'vouNo', l: 'Invoice No', c: true }, { k: 'date', l: 'Date', c: true }, { k: 'team', l: 'Sales Team', c: true },
+    { k: 'salesman', l: 'SR Name', c: true }, { k: 'cust', l: 'Customer', c: true }, { k: 'sale', l: 'Net Sale', c: true, n: true },
+    { k: 'cost', l: 'Total Cost (Incl. FOC)', c: true, n: true }, { k: 'profit', l: 'Gross Profit', c: true, n: true }
+  ],
+  stock: [
+    { k: 'code', l: 'Code', c: true }, { k: 'name', l: 'Item Name', c: true }, { k: 'cat', l: 'Category', c: true },
+    { k: 'main', l: 'Main', c: true }, { k: 'van1', l: 'Van-01', c: true }, { k: 'branch1', l: 'Branch-01', c: true },
+    { k: 'exp', l: 'Expiry', c: true }, { k: 'val', l: 'Cost Value', c: true, n: true }
+  ],
+  credit: [
+    { k: 'vouNo', l: 'Invoice No', c: true }, { k: 'date', l: 'Date', c: true }, { k: 'cust', l: 'Customer', c: true },
+    { k: 'cts', l: 'Township', c: true }, { k: 'cph', l: 'Phone', c: true }, { k: 'salesman', l: 'SR Name', c: true }, { k: 'net', l: 'Pending Credit', c: true, n: true }
+  ]
+};
+
+var td = new Date().toISOString().split('T')[0];
+document.getElementById('v-date').value = td;
+document.getElementById('p-date').value = td;
+document.getElementById('r-from').value = td.slice(0, 8) + '01';
+document.getElementById('r-to').value = td;
+
+function hasRight(mod, action) {
+  if (!curUser || !curUser.rights || !curUser.rights[mod]) return false;
+  return !!curUser.rights[mod][action];
+}
+
+function login() {
+  var u = document.getElementById('l-uid').value.trim().toLowerCase();
+  var p = document.getElementById('l-pwd').value.trim();
+  var f = users.find(function(x) { return x.id.toLowerCase() === u && x.pass === p; });
+  if (!f) { alert('User ID သို့မဟုတ် Password မှားယွင်းနေပါသည်။'); return; }
+  curUser = f;
+  selectedUserForRights = f.id;
+  document.getElementById('login-scr').classList.add('hidden');
+  openTabs = [];
+  applyUserRights();
+  drawAll();
+}
+
+function logout() {
+  curUser = null;
+  openTabs = [];
+  document.getElementById('login-scr').classList.remove('hidden');
+}
+
+function applyUserRights() {
+  var firstAllowed = '';
+  modList.forEach(function(m) {
+    var canView = hasRight(m.key, 'view');
+    document.getElementById('m-' + m.key).classList.toggle('hidden', !canView);
+    document.getElementById('t-' + m.key).classList.toggle('hidden', !canView);
+    if (canView && !firstAllowed) firstAllowed = m.key;
+  });
+
+  document.getElementById('sale-entry-row').classList.toggle('hidden', !hasRight('sales', 'add'));
+  document.getElementById('btn-save-vou').disabled = !hasRight('sales', 'add');
+  document.getElementById('btn-save-pr').disabled = !hasRight('sales', 'add') || !hasRight('sales', 'print');
+  document.getElementById('pur-form-box').classList.toggle('hidden', !hasRight('purchase', 'add'));
+  document.getElementById('stock-form-box').classList.toggle('hidden', !hasRight('stock', 'add') && !hasRight('stock', 'edit'));
+  document.getElementById('tr-form-box').classList.toggle('hidden', !hasRight('transfer', 'add'));
+  document.getElementById('btn-exp-rep').disabled = !hasRight('report', 'print');
+  document.getElementById('btn-pr-rep').disabled = !hasRight('report', 'print');
+
+  document.getElementById('sb-u').innerText = curUser.name;
+  document.getElementById('sb-t').innerText = curUser.team || 'General';
+  document.getElementById('v-loc').value = curUser.loc;
+  document.getElementById('sb-fin').classList.toggle('hidden', !hasRight('report', 'view'));
+
+  if (firstAllowed) tab(firstAllowed);
+}
+
+function tab(m) {
+  if (!hasRight(m, 'view')) { alert('ခွင့်ပြုချက် မရှိပါ။'); return; }
+  if (openTabs.indexOf(m) === -1) openTabs.push(m);
+  actTab = m;
+  drawTabs();
+  if (m === 'report') repTypeChg();
+  if (m === 'users') drawRightMatrix();
+  if (m === 'ledger') drawLedger();
+}
+
+function clsTab(m, e) {
+  e.stopPropagation();
+  openTabs = openTabs.filter(function(x) { return x !== m; });
+  if (actTab === m) actTab = openTabs[openTabs.length - 1] || '';
+  drawTabs();
+}
+
+function drawTabs() {
+  var bar = document.getElementById('mdi-tabs');
+  bar.innerHTML = '';
+  modList.forEach(function(m) {
+    document.getElementById('w-' + m.key).classList.toggle('hidden', m.key !== actTab);
+  });
+  openTabs.forEach(function(t) {
+    var cls = t === actTab ? 'tab act' : 'tab';
+    bar.innerHTML += '<div class="' + cls + '" onclick="tab(\'' + t + '\')"><span>' + labels[t] + '</span><span style="font-size:11px;padding:0 4px" onclick="clsTab(\'' + t + '\',event)">✕</span></div>';
+  });
+}
+
+function saveDistProfile() {
+  distProfile.name = document.getElementById('d-name').value.trim() || 'My Distribution Co., Ltd';
+  distProfile.add = document.getElementById('d-add').value.trim();
+  distProfile.ts = document.getElementById('d-ts').value.trim();
+  distProfile.ph = document.getElementById('d-ph').value.trim();
+  saveAll();
+  alert('Distribution Header Info သိမ်းဆည်းပြီးပါပြီ။');
+}
+
+function saveCustomerMaster() {
+  var name = document.getElementById('mc-name').value.trim();
+  var add = document.getElementById('mc-add').value.trim();
+  var ts = document.getElementById('mc-ts').value.trim();
+  var ph = document.getElementById('mc-ph').value.trim();
+  if (!name) { alert('Customer Name ဖြည့်ပါ။'); return; }
+  var existing = customers.find(function(c) { return c.name.toLowerCase() === name.toLowerCase(); });
+  if (existing) {
+    existing.add = add; existing.ts = ts; existing.ph = ph;
+  } else {
+    customers.push({ name: name, add: add, ts: ts, ph: ph });
+  }
+  document.getElementById('mc-name').value = '';
+  document.getElementById('mc-add').value = '';
+  document.getElementById('mc-ts').value = '';
+  document.getElementById('mc-ph').value = '';
+  saveAll();
+}
+
+function delCustomerMaster(idx) {
+  customers.splice(idx, 1);
+  saveAll();
+}
+
+function fillCustDetails() {
+  var cname = document.getElementById('v-cust').value.trim();
+  var found = customers.find(function(c) { return c.name.toLowerCase() === cname.toLowerCase(); });
+  if (found) {
+    document.getElementById('v-cadd').value = found.add || '';
+    document.getElementById('v-cts').value = found.ts || '';
+    document.getElementById('v-cph').value = found.ph || '';
+  }
+}
+
+function onSrChange() {
+  var srName = document.getElementById('v-sm').value;
+  var u = users.find(function(x) { return x.name === srName; });
+  if (u) document.getElementById('v-team').value = u.team || 'General';
+}
+
+function buildInvoiceHTML(vou) {
+  var subTotal = 0, totDis = 0, totQty = 0, totFoc = 0;
+  var rowsHtml = vou.rows.map(function(r, idx) {
+    var gross = r.qty * r.price;
+    subTotal += gross;
+    totDis += r.disc;
+    totQty += r.qty;
+    totFoc += r.foc;
+    return '<tr>' +
+      '<td style="text-align:center">' + (idx + 1) + '</td>' +
+      '<td>' + r.code + '</td>' +
+      '<td>' + r.name + '</td>' +
+      '<td style="text-align:center">' + r.unit + '</td>' +
+      '<td style="text-align:right">' + r.qty + '</td>' +
+      '<td style="text-align:right;font-weight:bold">' + (r.foc > 0 ? r.foc : '-') + '</td>' +
+      '<td style="text-align:right">' + r.price.toLocaleString() + '</td>' +
+      '<td style="text-align:right">' + (r.disc > 0 ? r.disc.toLocaleString() : '-') + '</td>' +
+      '<td style="text-align:right;font-weight:bold">' + r.amount.toLocaleString() + '</td>' +
+      '</tr>';
+  }).join('');
+
+  return '<div class="inv-hdr">' +
+      '<h1>' + distProfile.name + '</h1>' +
+      '<div>' + (distProfile.add || '') + (distProfile.ts ? ', ' + distProfile.ts : '') + '</div>' +
+      '<div><b>Ph:</b> ' + (distProfile.ph || '-') + '</div>' +
+      '<div style="margin-top:5px;font-weight:bold;font-size:14px;text-decoration:underline">' + (vou.vtype === 'Return' ? 'SALE RETURN VOUCHER' : 'SALE INVOICE') + '</div>' +
+    '</div>' +
+    '<div class="inv-meta">' +
+      '<div>' +
+        '<div><b>Customer Name:</b> ' + vou.cust + '</div>' +
+        '<div><b>Address:</b> ' + (vou.cadd || '-') + '</div>' +
+        '<div><b>Township (TS):</b> ' + (vou.cts || '-') + '</div>' +
+        '<div><b>Phone:</b> ' + (vou.cph || '-') + '</div>' +
+      '</div>' +
+      '<div>' +
+        '<div><b>Invoice No:</b> ' + vou.vouNo + '</div>' +
+        '<div><b>Date:</b> ' + vou.date + '</div>' +
+        '<div><b>SR Name:</b> ' + vou.salesman + ' (' + (vou.team || '-') + ')</div>' +
+        '<div><b>Pay Type:</b> ' + vou.pay + ' | <b>Loc:</b> ' + vou.loc + '</div>' +
+      '</div>' +
+    '</div>' +
+    '<table class="inv-tbl">' +
+      '<thead><tr><th>No</th><th>Code</th><th>Item Name</th><th>Unit</th><th>Qty</th><th>FOC</th><th>Price</th><th>Dis</th><th>Amount</th></tr></thead>' +
+      '<tbody>' + rowsHtml + '</tbody>' +
+      '<tfoot>' +
+        '<tr><td colspan="4" style="text-align:right"><b>Total Qty / FOC:</b></td><td style="text-align:right"><b>' + totQty + '</b></td><td style="text-align:right"><b>' + totFoc + '</b></td><td colspan="2" style="text-align:right"><b>Sub Total:</b></td><td style="text-align:right"><b>' + subTotal.toLocaleString() + '</b></td></tr>' +
+        '<tr><td colspan="8" style="text-align:right"><b>Total Discount (Dis):</b></td><td style="text-align:right"><b>' + totDis.toLocaleString() + '</b></td></tr>' +
+        '<tr style="background:#f1f5f9"><td colspan="8" style="text-align:right;font-size:14px"><b>NET AMOUNT (ကျပ်):</b></td><td style
+
