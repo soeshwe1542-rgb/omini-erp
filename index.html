@@ -3,14 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>OMINI ERP V.17 Pro - Ultimate Distribution & Accounting</title>
+<title>OMINI ERP V.18 Pro - Ultimate Distribution & Accounting</title>
 <meta name="theme-color" content="#1e3a8a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="OMINI ERP">
 <link id="app-ico" rel="icon" type="image/png" href="">
 <link id="app-apple" rel="apple-touch-icon" href="">
-<link id="app-man" rel="manifest" href="">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI','Pyidaungsu',sans-serif;font-size:12.5px}
 body{background:#e2e8f0;color:#1e293b;display:flex;flex-direction:column;height:100vh;overflow:hidden}
@@ -25,8 +24,8 @@ body{background:#e2e8f0;color:#1e293b;display:flex;flex-direction:column;height:
 .l-btn{background:#0f172a;color:#fde047;border:1px solid #38bdf8;padding:4px 9px;border-radius:14px;cursor:pointer;font-weight:bold;font-size:11px}
 .s-btn{background:#16a34a;color:#fff;border:1px solid #bbf7d0;padding:4px 9px;border-radius:14px;cursor:pointer;font-weight:bold;font-size:11px}
 .ico-btn{width:28px;height:28px;border-radius:50%;border:1px solid #fff;background:rgba(255,255,255,0.15);color:#fff;cursor:pointer;font-weight:bold}
-.drawer{position:fixed;top:44px;left:0;background:#fff;border:2px solid #2b88d8;box-shadow:4px 8px 25px rgba(0,0,0,0.3);padding:8px;z-index:900;width:360px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:85vh;overflow-y:auto}
-.tile{height:68px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;font-weight:600;text-align:center;font-size:11px;padding:3px;border-radius:2px}
+.drawer{position:fixed;top:44px;left:0;background:#fff;border:2px solid #2b88d8;box-shadow:4px 8px 25px rgba(0,0,0,0.3);padding:8px;z-index:900;width:380px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:86vh;overflow-y:auto}
+.tile{height:66px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;font-weight:600;text-align:center;font-size:11px;padding:3px;border-radius:2px}
 .tile:hover{opacity:0.9}
 .wrap{flex:1;display:flex;overflow:hidden;background:#fff}
 .main{flex:1;display:flex;flex-direction:column;overflow-y:auto;padding:10px 14px;gap:8px}
@@ -63,11 +62,21 @@ td{border:1px solid #e2e8f0;padding:4px 5px;white-space:nowrap}
 .mb{padding:12px;overflow-y:auto;flex:1}
 .inv-tbl{width:100%;border-collapse:collapse;margin:8px 0}
 .inv-tbl th,.inv-tbl td{border:1px solid #000;padding:4px}
-.bi-wrap{display:flex;flex:1;border:1px solid #cbd5e1;overflow:hidden;min-height:300px}
-.bi-side{width:190px;background:#334155;color:#fff;overflow-y:auto;flex-shrink:0}
+.bi-wrap{display:flex;flex:1;border:1px solid #cbd5e1;overflow:hidden;min-height:320px}
+.bi-side{width:195px;background:#334155;color:#fff;overflow-y:auto;flex-shrink:0}
 .bitm{padding:7px 10px;border-bottom:1px solid #475569;cursor:pointer;font-size:11.5px}
 .bitm:hover,.bitm.act{background:#0284c7;font-weight:bold}
 .bi-body{flex:1;padding:12px;overflow:auto;background:#fff}
+.exp-bar{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px dashed #cbd5e1;align-items:center}
+.dash-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
+.dcard{background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #2b88d8;padding:10px;border-radius:3px}
+.chart-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.cbox{background:#fff;border:1px solid #cbd5e1;padding:10px;border-radius:3px}
+.bar-row{display:flex;align-items:center;gap:8px;margin:6px 0}
+.bar-lbl{width:110px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.bar-track{flex:1;background:#e2e8f0;height:16px;border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;background:#0284c7;transition:width 0.3s}
+.bar-val{width:95px;text-align:right;font-weight:bold}
 .paper-a4{width:100%;max-width:740px;margin:auto}
 .paper-a5{width:100%;max-width:520px;margin:auto;font-size:11px}
 .paper-b5{width:100%;max-width:620px;margin:auto;font-size:11.5px}
@@ -85,7 +94,7 @@ td{border:1px solid #e2e8f0;padding:4px 5px;white-space:nowrap}
 .v-d10{border:1px dashed #334155;padding:10px} .v-d10 .inv-tbl th{background:#f1f5f9}
 @media(max-width:850px){
   .side{display:none}
-  .fgrid{grid-template-columns:1fr}
+  .fgrid,.dash-cards,.chart-grid{grid-template-columns:1fr}
   .top{padding:0 6px}
   .ico-btn{width:25px;height:25px;font-size:11px}
   .drawer{width:96vw;left:2vw}
@@ -102,16 +111,16 @@ td{border:1px solid #e2e8f0;padding:4px 5px;white-space:nowrap}
 </style>
 </head>
 <body>
-<div id="lic-box" class="overlay"><div class="card"><div class="card-h"><h2>🔒 OMINI ERP V.17 LICENSE</h2></div><div class="card-b"><div style="background:#fef3c7;padding:7px;border:1px solid #f59e0b"><b>Device ID:</b> <b id="dev-txt" style="color:#b91c1c">LOADING...</b></div><div><b>Company License Key:</b><input id="l-key" placeholder="OMN-CO-XXXXXX-XX"></div><div><b>Company Name:</b><input id="l-comp" placeholder="ဆိုင်/ကုမ္ပဏီ အမည်"></div><div><b>Address & Phone:</b><input id="l-addr" placeholder="လိပ်စာနှင့် ဖုန်းနံပါတ်"></div><button type="button" class="btn-ok" id="btn-act">✅ Activate Software</button></div></div></div>
-<div id="log-box" class="overlay hidden"><div class="card"><div class="card-h"><h2>OMINI ERP V.17</h2></div><div class="card-b"><div><b>User ID:</b><input id="u-id" value="boss"></div><div><b>Password:</b><input id="u-pw" type="password" value="1234"></div><button type="button" class="btn-ok" id="btn-log">🔑 Login</button></div></div></div>
+<div id="lic-box" class="overlay"><div class="card"><div class="card-h"><h2>🔒 OMINI ERP V.18 LICENSE</h2></div><div class="card-b"><div style="background:#fef3c7;padding:7px;border:1px solid #f59e0b"><b>Device ID:</b> <b id="dev-txt" style="color:#b91c1c">MULTI-DEVICE</b></div><div><b>Company License Key:</b><input id="l-key" placeholder="OMN-CO-XXXXXX-XX"></div><div><b>Company Name:</b><input id="l-comp" placeholder="ဆိုင်/ကုမ္ပဏီ အမည်"></div><div><b>Address & Phone:</b><input id="l-addr" placeholder="လိပ်စာနှင့် ဖုန်းနံပါတ်"></div><button type="button" class="btn-ok" id="btn-act">✅ Activate Software</button></div></div></div>
+<div id="log-box" class="overlay hidden"><div class="card"><div class="card-h"><h2>OMINI ERP V.18</h2></div><div class="card-b"><div><b>User ID:</b><input id="u-id" value="" placeholder="Enter User ID..." autocomplete="off"></div><div><b>Password:</b><input id="u-pw" type="password" value="" placeholder="Enter Password..." autocomplete="new-password"></div><button type="button" class="btn-ok" id="btn-log">🔑 Login</button></div></div></div>
 <div class="top">
   <div style="display:flex;align-items:center;gap:8px">
-    <button type="button" class="m-btn" id="btn-menu">⊞ <span id="cur-mod">Sale</span></button>
+    <button type="button" class="m-btn" id="btn-menu">⊞ <span id="cur-mod">Dashboard</span></button>
     <b style="font-size:14px">OMINI ERP</b>
     <span class="badge" id="usr-badge">BOSS</span>
   </div>
   <div style="display:flex;align-items:center;gap:5px">
-    <button type="button" class="s-btn" id="btn-sync" title="Sync with Google Sheet">☁ Sync</button>
+    <button type="button" class="s-btn" id="btn-sync" title="Sync PC & Phone">☁ Sync</button>
     <button type="button" class="l-btn" id="btn-lang">🇲🇲 မြန်မာ</button>
     <button type="button" class="ico-btn" id="btn-new" title="New">+</button>
     <button type="button" class="ico-btn" id="btn-save" title="Save">💾</button>
@@ -120,12 +129,14 @@ td{border:1px solid #e2e8f0;padding:4px 5px;white-space:nowrap}
   </div>
 </div>
 <div id="menu-box" class="drawer hidden">
+  <div class="tile" style="background:#0f766e" data-p="dash"><span style="font-size:18px">📈</span><span id="t-dash">Dashboard</span></div>
   <div class="tile" style="background:#0284c7" data-p="sale"><span style="font-size:18px">🛒</span><span id="t-sale">Sale</span></div>
   <div class="tile" style="background:#4338ca" data-p="pur"><span style="font-size:18px">📥</span><span id="t-pur">Purchase</span></div>
   <div class="tile" style="background:#db2777" data-p="ret"><span style="font-size:18px">↩</span><span id="t-ret">Sale Return</span></div>
   <div class="tile" style="background:#dc2626" data-p="dmg"><span style="font-size:18px">⚠</span><span id="t-dmg">Damage/Reject</span></div>
   <div class="tile" style="background:#1e3a8a" data-p="stk"><span style="font-size:18px">📊</span><span id="t-stk">Stock Status</span></div>
   <div class="tile" style="background:#15803d" data-p="prc"><span style="font-size:18px">🏷</span><span id="t-prc">Product / Unit</span></div>
+  <div class="tile" style="background:#65a30d" data-p="unt"><span style="font-size:18px">📏</span><span id="t-unt">Unit Setup</span></div>
   <div class="tile" style="background:#0d9488" data-p="out"><span style="font-size:18px">💰</span><span id="t-out">Outstanding</span></div>
   <div class="tile" style="background:#7c3aed" data-p="cust"><span style="font-size:18px">👥</span><span id="t-cust">Customers</span></div>
   <div class="tile" style="background:#ea580c" data-p="supp"><span style="font-size:18px">🏭</span><span id="t-supp">Suppliers</span></div>
@@ -146,64 +157,1291 @@ td{border:1px solid #e2e8f0;padding:4px 5px;white-space:nowrap}
 </div>
 <div class="bot">
   <span><b>OMINI ERP®</b> - Ultimate Distribution</span>
-  <span id="cloud-st">☁ Local Mode</span>
-  <span>V.17.0 Commercial Pro</span>
+  <span id="cloud-st">☁ Cloud Ready</span>
+  <span>V.18.0 Commercial Pro</span>
 </div>
 <div id="pmod" class="modal hidden">
   <div class="mcard">
-    <div class="mh no-p">
-      <span>🖨 Print Preview (<span id="p-sz-lbl">A4</span>)</span>
-      <div style="display:flex;gap:6px">
-        <button type="button" class="btn bg" onclick="window.print()">🖨 Print</button>
-        <button type="button" class="btn br" onclick="document.getElementById('pmod').classList.add('hidden')">X</button>
-      </div>
-    </div>
+    <div class="mh no-p"><span>🖨 Print Preview (<span id="p-sz-lbl">A4</span>)</span><div><button type="button" class="btn bg" onclick="window.print()">🖨 Print</button> <button type="button" class="btn br" onclick="document.getElementById('pmod').classList.add('hidden')">X</button></div></div>
     <div class="mb" id="p-body"></div>
   </div>
 </div>
+<div id="sync-mod" class="modal hidden">
+  <div class="mcard" style="max-width:340px;text-align:center">
+    <div class="mh"><span>☁ Cloud Sync</span></div>
+    <div class="mb" style="padding:20px">
+      <div id="sync-msg" style="font-size:14px;font-weight:bold;margin-bottom:15px">⏳ PC နှင့် Phone ဒေတာများ ချိတ်ဆက်နေပါသည်...</div>
+      <button type="button" id="sync-ok-btn" class="btn-ok hidden" style="width:100%" onclick="document.getElementById('sync-mod').classList.add('hidden')">OK</button>
+    </div>
+  </div>
+</div>
 <script>
-const MODS = ["sale","pur","ret","dmg","stk","prc","out","cust","supp","sman","acc","rep","usr","set","bk"];
-const LANG = {
-  en: { sale:"Sale", pur:"Purchase", ret:"Sale Return", dmg:"Damage/Reject", stk:"Stock Status", prc:"Product / Unit", out:"Outstanding", cust:"Customers", supp:"Suppliers", sman:"Sales Team", acc:"Accounting", rep:"BI & P&L", usr:"User Rights", set:"Setup", bk:"Backup", sel:"-- Select --", code:"Code", desc:"Description", bal:"Balance", sval:"Stock Value", tsval:"Total Stock Value", noit:"No items found", pname:"Name", phone:"Phone", tw:"Township", addr:"Address", addp:"+ Add Party", type:"Type", due:"Due Balance", comp:"Company Name", sinfo:"Save Info", reset:"Reset All to 0", dlbk:"⬇ Download Backup", ulbk:"⬆ Restore Backup", pnl_true:"💰 True Profit & Loss", raw_data:"📋 Raw Data (All)", stk_mov:"📦 Stock Movement", amt_only:"💵 Amount Only", amt_cust:"👥 Amount Only (Cust)", by_code:"🏷 Sales (By Code)", by_cust:"🛍 Sales (By Customer)", no_sales:"🚫 No Sales Customers", by_tw:"📍 Sales (By Township)", by_foc:"🎁 FOC Report", by_inv:"🧾 Sales (By Invoice)", sm_amt:"🧑💼 SR Performance", pur_rep:"📥 Purchase Report", due_rep:"⏳ Aging / Due", gross_sales:"Gross Sales", sale_ret:"(-) Sales Returns", net_sales:"Net Sales", cogs:"(-) Cost of Goods Sold (COGS)", gross_prof:"Gross Profit", other_inc:"(+) Other Income", foc_cost:"(-) FOC Cost", dmg_loss:"(-) Damage / Reject Loss", op_exp:"(-) Operating Expenses", net_prof:"NET PROFIT / LOSS" },
-  mm: { sale:"အရောင်း (Sale)", pur:"အဝယ် (Purchase)", ret:"အရောင်းပြန်သွင်း", dmg:"ပျက်စီး/ရက်လွန်", stk:"လက်ကျန်စတော့", prc:"ပစ္စည်းနှင့် ယူနစ်", out:"ကြွေးကျန်စာရင်း", cust:"ဖောက်သည်များ", supp:"ကုန်ပေးသွင်းသူများ", sman:"အရောင်းအဖွဲ့ (SR)", acc:"ငွေစာရင်း (Accounting)", rep:"အစီရင်ခံစာ (BI & P&L)", usr:"အသုံးပြုသူ အခွင့်အရေး", set:"ဆက်တင် (Setup)", bk:"အရန်သိမ်းဆည်းခြင်း", sel:"-- ရွေးချယ်ပါ --", code:"ကုဒ်", desc:"ပစ္စည်းအမည်", bal:"လက်ကျန်", sval:"တန်ဖိုး", tsval:"စုစုပေါင်း စတော့တန်ဖိုး", noit:"ပစ္စည်းစာရင်း မရှိသေးပါ", pname:"အမည်", phone:"ဖုန်းနံပါတ်", tw:"မြို့နယ်", addr:"လိပ်စာ", addp:"+ အသစ်ထည့်မည်", type:"အမျိုးအစား", due:"ကြွေးကျန်ငွေ", comp:"ဆိုင်/ကုမ္ပဏီ အမည်", sinfo:"အချက်အလက် သိမ်းမည်", reset:"အားလုံး 0 ပြန်လုပ်မည်", dlbk:"⬇ Backup ဖိုင်သိမ်းမည်", ulbk:"⬆ Backup ပြန်တင်မည်", pnl_true:"💰 အရှုံးအမြတ် ရှင်းတမ်း", raw_data:"📋 အချက်အလက် အကြမ်းအားလုံး", stk_mov:"📦 စတော့ အဝင်/အထွက်", amt_only:"💵 ရောင်းရငွေ သီးသန့်", amt_cust:"👥 ဖောက်သည်အလိုက် ငွေပမာဏ", by_code:"🏷 ပစ္စည်းကုဒ်အလိုက် အရောင်း", by_cust:"🛍 ဖောက်သည်အလိုက် အရောင်း", no_sales:"🚫 အဝယ်မရှိသေးသော ဖောက်သည်များ", by_tw:"📍 မြို့နယ်အလိုက် အရောင်း", by_foc:"🎁 အပိုဆု (FOC) စာရင်း", by_inv:"🧾 ဘောက်ချာအလိုက် အရောင်း", sm_amt:"🧑💼 SR အရောင်းစွမ်းဆောင်ရည်", pur_rep:"📥 အဝယ် အစီရင်ခံစာ", due_rep:"⏳ ကြွေးကျန် သက်တမ်းစာရင်း", gross_sales:"စုစုပေါင်း ရောင်းရငွေ (Gross Sales)", sale_ret:"(-) အရောင်းပြန်သွင်းငွေ", net_sales:"အသားတင် ရောင်းရငွေ (Net Sales)", cogs:"(-) ရောင်းကုန် အရင်းတန်ဖိုး (COGS)", gross_prof:"အကြမ်းဖျင်း အမြတ်ငွေ (Gross Profit)", other_inc:"(+) အခြားဝင်ငွေ", foc_cost:"(-) အပိုဆု (FOC) အရင်းကုန်ကျစရိတ်", dmg_loss:"(-) ပျက်စီး/ဆုံးရှုံးမှု တန်ဖိုး", op_exp:"(-) လုပ်ငန်းလည်ပတ်မှု ကုန်ကျစရိတ်", net_prof:"အသားတင် အမြတ် / အရှုံး" }
+var MASTER_CLOUD_URL = "https://google.com";
+var lang = "en", page = "dash", user = null, rows = [], editVouNo = null;
+var MODS = ["dash","sale","pur","ret","dmg","stk","prc","unt","out","cust","supp","sman","acc","rep","usr","set","bk"];
+
+var DICT = {
+  en: {
+    dash:"Dashboard", sale:"Sale", pur:"Purchase", ret:"Sale Return", dmg:"Damage/Reject",
+    stk:"Stock Status", prc:"Product / Unit", unt:"Unit Setup", out:"Outstanding",
+    cust:"Customers", supp:"Suppliers", sman:"Sales Team", acc:"Accounting",
+    rep:"BI & P&L", usr:"User Rights", set:"Setup", bk:"Backup",
+    tsval:"Total Stock Value", code:"Code", desc:"Description", sval:"Stock Value", noit:"No Products Found",
+    type:"Type", pname:"Name", phone:"Phone", tw:"Township", addr:"Address", due:"Balance/Due", addp:"+ Save",
+    pnl_true:"True Profit & Loss", raw_data:"Raw Data (Galaxy)", stk_mov:"Stock Movement",
+    amt_only:"Amount Only", amt_cust:"Amount Only (Cust)", by_code:"Sales (By Code)",
+    by_cust:"Sales (By Customer)", no_sales:"No Sales Customers", by_tw:"Sales (By Township)",
+    by_foc:"FOC Report", by_inv:"Sales (By Invoice)", sm_amt:"SR Performance",
+    pur_rep:"Purchase Report", due_rep:"Aging / Due",
+    gross_sales:"Gross Sales", sale_ret:"(-) Sales Returns", net_sales:"Net Sales",
+    cogs:"(-) Cost of Goods Sold (COGS)", gross_prof:"Gross Profit", other_inc:"(+) Other Income",
+    foc_cost:"(-) FOC Cost", dmg_loss:"(-) Damage / Reject Loss", op_exp:"(-) Operating Expenses",
+    net_prof:"NET PROFIT / LOSS", comp:"Company Name", sinfo:"Save Info", reset:"Reset All Data",
+    dlbk:"⬇ Download Backup (.json)", ulbk:"⬆ Restore Backup"
+  },
+  mm: {
+    dash:"ဒက်ရှ်ဘုတ်", sale:"အရောင်း", pur:"အဝယ်", ret:"အရောင်းပြန်သွင်း", dmg:"ပျက်စီး/ဆုံးရှုံး",
+    stk:"လက်ကျန်စာရင်း", prc:"ပစ္စည်း/ယူနစ်", unt:"ယူနစ်သတ်မှတ်ရန်", out:"ကြွေးကျန်စာရင်း",
+    cust:"ဖောက်သည်များ", supp:"ကုန်ပေးသွင်းသူ", sman:"အရောင်းအဖွဲ့", acc:"ငွေစာရင်း",
+    rep:"အစီရင်ခံစာများ", usr:"အသုံးပြုခွင့်", set:"ပြင်ဆင်ရန်", bk:"အရန်သိမ်းရန်",
+    tsval:"စုစုပေါင်းကုန်တန်ဖိုး", code:"ကုဒ်", desc:"ပစ္စည်းအမည်", sval:"တန်ဖိုး", noit:"ပစ္စည်းမရှိသေးပါ",
+    type:"အမျိုးအစား", pname:"အမည်", phone:"ဖုန်း", tw:"မြို့နယ်", addr:"လိပ်စာ", due:"လက်ကျန်ငွေ", addp:"+ သိမ်းမည်",
+    pnl_true:"အသားတင်အရှုံးအမြတ်", raw_data:"Raw Data (Galaxy)", stk_mov:"ပစ္စည်းအဝင်အထွက်",
+    amt_only:"ငွေပမာဏသီးသန့်", amt_cust:"ဖောက်သည်အလိုက်ငွေစာရင်း", by_code:"ပစ္စည်းအလိုက်အရောင်း",
+    by_cust:"ဖောက်သည်အလိုက်အရောင်း", no_sales:"အဝယ်မရှိသေးသောဖောက်သည်", by_tw:"မြို့နယ်အလိုက်အရောင်း",
+    by_foc:"FOC စာရင်း", by_inv:"ဘောင်ချာအလိုက်အရောင်း", sm_amt:"SR အရောင်းစွမ်းဆောင်ရည်",
+    pur_rep:"အဝယ်စာရင်း", due_rep:"ကြွေးကျန်စာရင်း",
+    gross_sales:"စုစုပေါင်းအရောင်း", sale_ret:"(-) အရောင်းပြန်သွင်း", net_sales:"အသားတင်အရောင်း",
+    cogs:"(-) အရင်းတန်ဖိုး (COGS)", gross_prof:"အကြမ်းဖျင်းအမြတ်", other_inc:"(+) အခြားဝင်ငွေ",
+    foc_cost:"(-) FOC ကုန်ကျစရိတ်", dmg_loss:"(-) ပျက်စီးဆုံးရှုံးမှု", op_exp:"(-) အထွေထွေအသုံးစရိတ်",
+    net_prof:"အသားတင်အမြတ် / အရှုံး", comp:"ဆိုင်/ကုမ္ပဏီအမည်", sinfo:"သိမ်းဆည်းမည်", reset:"ဒေတာအားလုံးဖျက်မည်",
+    dlbk:"⬇ Backup ဖိုင်ဒေါင်းမည်", ulbk:"⬆ Backup ပြန်တင်မည်"
+  }
 };
-let lang = "en", page = "sale", rows = [], user = null, editVouNo = null;
-let defaultDB = { lic: null, cloudUrl: "", items: [], vous: [], dmgs: [], accs: [], parties: [{name:"Walk-in Customer",type:"Customer",phone:"-",tw:"General",addr:"-",bal:0}], townships: ["Myeik","Dawei","Kawthaung","Yangon","Mandalay"], smen: ["SR-1","SR-2","SR-3"], srList: [{name:"SR-1",phone:"09-0000001",tw:"All",target:0},{name:"SR-2",phone:"09-0000002",tw:"All",target:0}], locs: ["Main Store","Branch-1"], accCats: ["Fuel / Delivery","Salary / Commission","Rent / Utilities","Marketing / Promo","General Expense"], printCfg: { size:"A4", customW:210, design:"v-d1", headerNote:"Thank you for your business!", footerNote:"Goods once sold cannot be returned.", showSR:true, showDisc:true, showQR:true, qrImg:"", qrLabel:"Scan to Pay (KBZPay / Wave)" }, users: [ {user:"boss",pass:"1234",role:"Boss",srName:"Boss (Owner)"}, {user:"admin",pass:"1234",role:"Admin",srName:"Admin Office"}, {user:"manager",pass:"1234",role:"Manager",srName:"Manager (MG)"} ], perms: { Boss: [...MODS], Admin: ["sale","pur","ret","dmg","stk","prc","out","cust","supp","sman","acc","rep","set","bk"], Manager: ["sale","pur","ret","dmg","stk","prc","out","cust","supp","sman","acc","rep"], SR: ["sale","ret","stk","cust"] }, allowZero: { Boss:true, Admin:false, Manager:false, SR:false }, allowEditVou: { Boss:true, Admin:true, Manager:false, SR:false }, allowDelVou: { Boss:true, Admin:false, Manager:false, SR:false } };
-let db = JSON.parse(localStorage.getItem("omini_v17_db") || localStorage.getItem("omini_v16_db") || "null") || defaultDB;
-if(!db.accCats) db.accCats = defaultDB.accCats; if(!db.printCfg) db.printCfg = defaultDB.printCfg; if(!db.townships) db.townships = defaultDB.townships; if(!db.srList) db.srList = db.smen.map(s=>({name:s,phone:"-",tw:"All",target:0})); if(!db.allowEditVou) db.allowEditVou = { Boss:true, Admin:true, Manager:false, SR:false }; if(!db.allowDelVou) db.allowDelVou = { Boss:true, Admin:false, Manager:false, SR:false };
-function L(k){ return (LANG[lang] && LANG[lang][k]) || LANG.en[k] || k; }
-function save(renderSide){ localStorage.setItem("omini_v17_db", JSON.stringify(db)); if(renderSide) drawSide(); }
-function getUnitInfo(it, u){ if(it.units && it.units[u]) return it.units[u]; return { mult:1, buy:it.buy||0, sell:it.sell||0 }; }
-function nextNo(t){ var pfx = t==="sale"?"INV-":t==="pur"?"PUR-":"RET-"; var cnt = db.vous.filter(v=>v.type===t).length + 1; return pfx + String(cnt).padStart(5,"0"); }
-function drawVou(m){ var pType = (page==="pur") ? "Supplier" : "Customer"; var pOpts = db.parties.filter(p=>p.type===pType).map(p=>"<option value='"+p.name+"'>").join(""); var iOpts = db.items.map(i=>"<option value='"+i.code+"'>"+i.code+" - "+i.name+" (Stk:"+i.stock+")</option>").join(""); var sOpts = db.smen.map(s=>"<option value='"+s+"'>"+s+"</option>").join(""); var lOpts = db.locs.map(l=>"<option value='"+l+"'>"+l+"</option>").join(""); var vTitle = editVouNo ? ("✏ EDITING: " + editVouNo) : nextNo(page); m.innerHTML = "<div class='h1'><span>"+(page==="sale"?"🛒":page==="pur"?"📥":"↩")+" "+L(page)+" <span class='badge' style='background:#dbeafe;color:#1e40af;font-size:12px'>"+vTitle+"</span></span><div>"+(editVouNo?"<button type='button' class='btn br' onclick='resetVou()'>Cancel Edit</button> ":"")+"<button type='button' class='btn bg' onclick='saveVou()'>💾 Save & Print</button></div></div>" + "<div class='fgrid'>" + "<div class='frow'><label>Voucher No</label><b id='f-no'>"+vTitle.replace("✏ EDITING: ","")+"</b></div>" + "<div class='frow'><label>Date</label><input type='date' id='f-dt' value='"+new Date().toISOString().split("T")[0]+"'></div>" + "<div class='frow'><label>"+pType+" *</label><input list='dl-pty' id='f-pty' placeholder='Search "+pType+"...'><datalist id='dl-pty'>"+pOpts+"</datalist></div>" + "<div class='frow'><label>Sales Team</label><select id='f-sm'>"+sOpts+"</select></div>" + "<div class='frow'><label>Location</label><select id='f-loc'>"+lOpts+"</select></div>" + "<div class='frow'><label>Payment</label><select id='f-pay'><option value='Cash'>Cash</option><option value='Credit'>Credit</option><option value='KBZPay/Bank'>KBZPay/Bank</option></select></div>" + "<div class='frow' style='grid-column:span 3'><label>Remark</label><input id='f-rem' placeholder='Note / Delivery info...'></div>" + "</div>" + "<datalist id='dl-items'>"+iOpts+"</datalist>" + "<div class='tbox'><table><thead><tr><th style='width:35px'>No</th><th style='width:220px'>Item Code (Data Validation)</th><th style='width:95px'>Unit</th><th style='width:70px'>Qty</th><th style='width:65px'>FOC</th><th style='width:95px'>Price</th><th style='width:80px'>Disc</th><th style='width:105px'>Amount</th><th style='width:45px'>Act</th></tr></thead>" + "<tbody id='v-rows'></tbody>" + "<tfoot><tr class='in-tr'><td>+</td>" + "<td><input list='dl-items' id='ic-s' placeholder='Type Code/Name...' onchange='onItemPick(this.value)'></td>" + "<td><select id='ic-u' onchange='onUnitPick(this.value)'><option value='PCS'>PCS</option></select></td>" + "<td><input type='number' id='ic-q' value='1' min='0' oninput='calcIn()'></td>" + "<td><input type='number' id='ic-f' value='0' min='0'></td>" + "<td><input type='number' id='ic-p' value='0' min='0' oninput='calcIn()'></td>" + "<td><input type='number' id='ic-d' value='0' min='0' oninput='calcIn()'></td>" + "<td><input type='number' id='ic-a' value='0' readonly style='background:#e2e8f0;font-weight:bold'></td>" + "<td><button type='button' class='btn bp' onclick='addR()'>Add</button></td>" + "</tr></tfoot></table></div>" + "<div class='sum'><div class='sgrid'>" + "<span>Total Qty:</span><b id='sm-q'>0</b><span>Sub Total:</span><b id='sm-sub'>0</b>" + "<span>Total FOC:</span><b id='sm-foc'>0</b><span>Item Disc:</span><b id='sm-id'>0</b>" + "<span>Vou Disc %:</span><input type='number' id='sm-vp' value='0' min='0' max='100' style='width:60px;text-align:right' oninput='calcTot()'><span>NET TOTAL:</span><b id='sm-net' style='color:#16a34a;font-size:15px'>0</b>" + "</div></div>"; drawRows(); }
-function onItemPick(val){ var code = val.split(" - ")[0].trim(); document.getElementById("ic-s").value = code; var it = db.items.find(i=>i.code===code); if(it) setIn(it); }
-function onUnitPick(u){ var it = db.items.find(i=>i.code===document.getElementById("ic-s").value); if(it) setUnitPrice(it, u); }
-function setIn(it){ var uSel = document.getElementById("ic-u"); var uList = it.units ? Object.keys(it.units) : ["PCS"]; uSel.innerHTML = uList.map(u=>"<option value='"+u+"'>"+u+"</option>").join(""); setUnitPrice(it, uList[0]); }
-function setUnitPrice(it, u){ var ui = getUnitInfo(it, u); document.getElementById("ic-p").value = (page==="pur") ? ui.buy : ui.sell; calcIn(); }
-function calcIn(){ var q=Number(document.getElementById("ic-q").value)||0, p=Number(document.getElementById("ic-p").value)||0, d=Number(document.getElementById("ic-d").value)||0; document.getElementById("ic-a").value = Math.max(0,(q*p)-d); }
-function addR(){ var it=db.items.find(i=>i.code===document.getElementById("ic-s").value.trim()); var u=document.getElementById("ic-u").value, q=Number(document.getElementById("ic-q").value)||0, f=Number(document.getElementById("ic-f").value)||0, p=Number(document.getElementById("ic-p").value)||0, d=Number(document.getElementById("ic-d").value)||0; if(!it){ alert("⚠ ပစ္စည်း အရင်ရွေးပါ!"); return; } if(q<0 || f<0 || p<0 || d<0){ alert("⚠ အနုတ်ဂဏန်း (-) ထည့်၍ မရပါ!"); return; } if(q===0 && f===0){ alert("⚠ Qty သို့မဟုတ် FOC အရေအတွက် ထည့်ပါ!"); return; } var ui = getUnitInfo(it, u); var baseQty = (q + f) * ui.mult; var allowZ = db.allowZero && db.allowZero[user.role]; if(page==="sale" && !allowZ && it.stock < baseQty){ alert("⛔ Stock မလုံလောက်ပါ! (လက်ကျန်: "+it.stock+" PCS, လိုအပ်ချက်: "+baseQty+" PCS)"); return; } rows.push({code:it.code,name:it.name,unit:u,mult:ui.mult,qty:q,focQty:f,baseQty:baseQty,price:p,cost:ui.buy,disc:d,amt:Math.max(0,(q*p)-d),focVal:(f*ui.buy)}); document.getElementById("ic-s").value = ""; document.getElementById("ic-q").value = 1; document.getElementById("ic-f").value = 0; document.getElementById("ic-d").value = 0; drawRows(); }
-function drawRows(){ var tb = document.getElementById("v-rows"); if(!tb) return; tb.innerHTML = rows.map((r,i)=>"<tr><td>"+(i+1)+"</td><td><b>"+r.code+"</b> - "+r.name+"</td><td>"+r.unit+"</td><td>"+r.qty+"</td><td>"+r.focQty+"</td><td>"+r.price.toLocaleString()+"</td><td>"+r.disc.toLocaleString()+"</td><td><b>"+r.amt.toLocaleString()+"</b></td><td><button type='button' class='btn br' onclick='rows.splice("+i+",1);drawRows()'>X</button></td></tr>").join(""); calcTot(); }
-function calcTot(){ var q=rows.reduce((s,r)=>s+r.qty,0), f=rows.reduce((s,r)=>s+r.focQty,0), sub=rows.reduce((s,r)=>s+r.amt,0), id=rows.reduce((s,r)=>s+r.disc,0); var vp=Number(document.getElementById("sm-vp")?document.getElementById("sm-vp").value:0)||0; var net=Math.max(0,sub-Math.round(sub*vp/100)); if(document.getElementById("sm-q")){ document.getElementById("sm-q").innerText=q; document.getElementById("sm-foc").innerText=f; document.getElementById("sm-sub").innerText=sub.toLocaleString(); document.getElementById("sm-id").innerText=id.toLocaleString(); document.getElementById("sm-net").innerText=net.toLocaleString(); } return {q:q,f:f,sub:sub,id:id,vp:vp,net:net}; }
-function resetVou(){ rows=[]; editVouNo=null; go(page); }
-function revertVouStock(v){ var pt = db.parties.find(p=>p.name===v.party); v.rows.forEach(r=>{ var it = db.items.find(i=>i.code===r.code); if(it){ if(v.type==="sale") it.stock += r.baseQty; else it.stock -= r.baseQty; } }); if(v.pay==="Credit" && pt){ if(v.type==="ret") pt.bal = (pt.bal||0) + v.net; else pt.bal = Math.max(0, (pt.bal||0) - v.net); } }
-function saveVou(){ if(!rows.length){ alert("⚠ ဘောင်ချာထဲသို့ ပစ္စည်း အရင်ထည့်ပါ!"); return; } var pty=document.getElementById("f-pty").value.trim(); if(!pty){ alert("⚠ Customer / Supplier ရွေးပါ!"); return; } if(editVouNo){ var oldIdx = db.vous.findIndex(x=>x.no===editVouNo); if(oldIdx !== -1){ revertVouStock(db.vous[oldIdx]); db.vous.splice(oldIdx, 1); } } var s=calcTot(), pay=document.getElementById("f-pay").value, pt=db.parties.find(p=>p.name===pty); rows.forEach(r=>{ var it=db.items.find(i=>i.code===r.code); if(it){ if(page==="sale") it.stock-=r.baseQty; else it.stock+=r.baseQty; } }); if(pay==="Credit" && pt){ if(page==="ret") pt.bal = Math.max(0, (pt.bal||0) - s.net); else pt.bal = (pt.bal||0) + s.net; } var v={no:document.getElementById("f-no").innerText,type:page,date:document.getElementById("f-dt").value,party:pty,tw:(pt&&pt.tw?pt.tw:"-"),sman:document.getElementById("f-sm").value,loc:document.getElementById("f-loc").value,pay:pay,rem:document.getElementById("f-rem").value,rows:JSON.parse(JSON.stringify(rows)),sub:s.sub,vp:s.vp,net:s.net,by:user.user}; db.vous.unshift(v); save(true); openPrint(v.no); resetVou(); }
-function loadEditVou(no){ if(!(db.allowEditVou && db.allowEditVou[user.role])){ alert("⛔ ဘောင်ချာ ပြင်ဆင်ခွင့် (Edit Permission) မရှိပါ!"); return; } var v = db.vous.find(x=>x.no===no); if(!v) return; page = v.type; editVouNo = v.no; rows = JSON.parse(JSON.stringify(v.rows)); go(page); document.getElementById("f-dt").value = v.date; document.getElementById("f-pty").value = v.party; document.getElementById("f-sm").value = v.sman; document.getElementById("f-loc").value = v.loc; document.getElementById("f-pay").value = v.pay; document.getElementById("f-rem").value = v.rem||""; document.getElementById("sm-vp").value = v.vp||0; calcTot(); }
-function delVou(no){ if(!(db.allowDelVou && db.allowDelVou[user.role])){ alert("⛔ ဘောင်ချာ ဖျက်ခွင့် (Delete Permission) မရှိပါ!"); return; } if(!confirm("⚠ ဘောင်ချာ ("+no+") ကို ဖျက်မည်မှာ သေချာပါသလား? Stock နှင့် ငွေစာရင်းများ ပြန်နုတ်/ပေါင်း ပေးပါမည်။")) return; var idx = db.vous.findIndex(x=>x.no===no); if(idx !== -1){ revertVouStock(db.vous[idx]); db.vous.splice(idx, 1); save(true); go(page); } }
-function openPrint(no){ var v=db.vous.find(x=>x.no===no); if(!v) return; var cfg = db.printCfg || defaultDB.printCfg; var pt = db.parties.find(p=>p.name===v.party) || {}; var pTs = v.tw && v.tw!=="-" ? v.tw : (pt.tw || "-"); var pPh = pt.phone || "-"; var pAdd = pt.addr || "-"; var sz = cfg.size || "A4"; var dsn = cfg.design || "v-d1"; var pCls = sz==="80mm"?"paper-80mm":sz==="58mm"?"paper-58mm":sz==="A5"?"paper-a5":sz==="B5"?"paper-b5":"paper-a4"; var customStyle = (sz==="Custom" && cfg.customW) ? ("width:"+cfg.customW+"mm;margin:auto;") : ""; document.getElementById("p-sz-lbl").innerText = sz + " | All Printers Ready"; var qrHtml = (cfg.showQR && cfg.qrImg) ? ("<div style='text-align:center;margin-top:6px'><img src='"+cfg.qrImg+"' style='width:95px;height:95px;border:1px solid #ccc;padding:2px'><div style='font-size:10px;font-weight:bold'>"+(cfg.qrLabel||"")+"</div></div>") : ""; var srTxt = cfg.showSR ? (" | <b>SR:</b> "+v.sman) : ""; var discTh = cfg.showDisc ? "<th>Disc</th>" : ""; var colspan = cfg.showDisc ? 8 : 7; var signHtml = (dsn==="v-d10") ? "<div style='display:flex;justify-content:space-between;margin-top:25px;text-align:center;font-size:11px'><div>___________________<br>Prepared By</div><div>___________________<br>Delivered By</div><div>___________________<br>Customer Signature</div></div>" : ""; document.getElementById("p-body").innerHTML = "<div class='"+pCls+" "+dsn+"' style='"+customStyle+"'>" + "<div style='text-align:center;border-bottom:2px solid #000;padding-bottom:6px'>" + "<h2>"+db.lic.comp+"</h2><p>"+db.lic.addr+"</p>" + (cfg.headerNote ? "<p style='font-style:italic;font-size:11px'>"+cfg.headerNote+"</p>" : "") + "<h3 style='margin-top:4px'>"+v.no+" ("+v.date+")</h3>" + "</div>" + "<div style='margin:6px 0;line-height:1.5;border-bottom:1px dashed #94a3b8;padding-bottom:5px'>" + "<div><b>Customer/Party:</b> "+v.party+srTxt+" | <b>Pay:</b> "+v.pay+"</div>" + "<div><b>Phone:</b> "+pPh+" | <b>Township (TS):</b> "+pTs+"</div>" + "<div><b>Address (ADD):</b> "+pAdd+"</div>" + "</div>" + "<table class='inv-tbl'><thead><tr><th>No</th><th>Code</th><th>Description</th><th>Unit</th><th>Qty</th><th>FOC</th><th>Price</th>"+discTh+"<th>Amount</th></tr></thead><tbody>" + v.rows.map((r,i)=>"<tr><td>"+(i+1)+"</td><td>"+r.code+"</td><td>"+r.name+"</td><td>"+r.unit+"</td><td>"+r.qty+"</td><td>"+(r.focQty||0)+"</td><td>"+r.price.toLocaleString()+"</td>"+(cfg.showDisc?"<td>"+r.disc.toLocaleString()+"</td>":"")+"<td>"+r.amt.toLocaleString()+"</td></tr>").join("") + "</tbody><tfoot>" + (v.vp>0 ? "<tr><td colspan='"+colspan+"' style='text-align:right'>Sub Total / Vou Disc ("+v.vp+"%):</td><td>"+v.sub.toLocaleString()+"</td></tr>" : "") + "<tr><td colspan='"+colspan+"' style='text-align:right'><b>NET AMOUNT:</b></td><td><b>"+v.net.toLocaleString()+" Ks</b></td></tr>" + "</tfoot></table>" + "<div style='display:flex;justify-content:space-between;align-items:flex-end;margin-top:8px'>" + "<div style='font-size:11px'>"+(v.rem?"<b>Remark:</b> "+v.rem+"<br>":"")+"<p style='margin-top:4px'>"+(cfg.footerNote||"")+"</p></div>" + qrHtml + "</div>"+signHtml+"</div>"; document.getElementById("pmod").classList.remove("hidden"); }
-function onDmgPick(val){ var code = val.split(" - ")[0].trim(); document.getElementById("d-i").value = code; var it = db.items.find(i=>i.code===code); var uSel = document.getElementById("d-u"); if(it && uSel){ var uList = it.units ? Object.keys(it.units) : ["PCS"]; uSel.innerHTML = uList.map(u=>"<option value='"+u+"'>"+u+"</option>").join(""); } }
-function drawDmg(m){ var opts=db.items.map(i=>"<option value='"+i.code+"'>"+i.code+" - "+i.name+" (Stk:"+i.stock+" PCS)</option>").join(""); m.innerHTML = "<div class='h1'><span>⚠ "+L("dmg")+"</span></div>" + "<div class='fgrid'><div class='frow'><label>Product</label><input list='dl-dmg' id='d-i' placeholder='Code/Name...' onchange='onDmgPick(this.value)'><datalist id='dl-dmg'>"+opts+"</datalist></div>" + "<div class='frow'><label>Unit</label><select id='d-u'><option value='PCS'>PCS</option></select></div>" + "<div class='frow'><label>Damage Qty</label><input type='number' id='d-q' value='1' min='1'></div>" + "<div class='frow'><label>Reason</label><select id='d-r'><option>Damaged / Broken</option><option>Expired</option><option>Lost / Missing</option></select></div>" + "<div class='frow'><label>Note</label><input id='d-nt' placeholder='Remark...'></div>" + "<div><button type='button' class='btn br' id='btn-sdmg'>⚠ Record Damage</button></div></div>" + "<div class='tbox'><table><thead><tr><th>Date</th><th>Code</th><th>Name</th><th>Unit</th><th>Qty</th><th>Loss Value</th><th>Reason</th><th>Note</th></tr></thead><tbody>" + db.dmgs.map(d=>"<tr><td>"+d.date+"</td><td><b>"+d.code+"</b></td><td>"+d.name+"</td><td>"+d.unit+"</td><td>"+d.qty+"</td><td style='color:#dc2626'><b>"+(d.loss||0).toLocaleString()+"</b></td><td>"+d.reason+"</td><td>"+(d.note||"-")+"</td></tr>").join("") + "</tbody></table></div>"; document.getElementById("btn-sdmg").onclick = function(){ var code = document.getElementById("d-i").value.trim(); var it = db.items.find(i=>i.code===code); if(!it){ alert("⚠ ပစ္စည်း ရွေးချယ်ပါ!"); return; } var u = document.getElementById("d-u").value; var q = Number(document.getElementById("d-q").value)||0; if(q<=0){ alert("⚠ အရေအတွက် မှန်ကန်စွာ ထည့်ပါ!"); return; } var ui = getUnitInfo(it, u); var baseQ = q * ui.mult; if(it.stock < baseQ){ alert("⛔ Stock မလုံလောက်ပါ! (လက်ကျန်: "+it.stock+" PCS)"); return; } it.stock -= baseQ; var loss = q * ui.buy; db.dmgs.unshift({date:new Date().toISOString().split("T")[0], code:it.code, name:it.name, unit:u, qty:q, baseQty:baseQ, loss:loss, reason:document.getElementById("d-r").value, note:document.getElementById("d-nt").value.trim()}); save(false); go("dmg"); }; }
-function drawStk(m){ var totVal = db.items.reduce((s,i)=>s+(i.stock*(i.buy||0)),0); m.innerHTML = "<div class='h1'><span>📊 "+L("stk")+"</span><span class='badge' style='background:#dbeafe;color:#1e3a8a;font-size:12px'>"+L("tsval")+": "+totVal.toLocaleString()+" Ks</span></div>" + "<div class='tbox'><table><thead><tr><th>"+L("code")+"</th><th>"+L("desc")+"</th><th>Stock (PCS)</th><th>Buy Price</th><th>Sell Price</th><th>"+L("sval")+"</th></tr></thead><tbody>" + (db.items.length ? db.items.map(i=>"<tr><td><b>"+i.code+"</b></td><td>"+i.name+"</td><td style='font-weight:bold;color:"+(i.stock<=5?"#dc2626":"#16a34a")+"'>"+i.stock.toLocaleString()+"</td><td>"+(i.buy||0).toLocaleString()+"</td><td>"+(i.sell||0).toLocaleString()+"</td><td><b>"+(i.stock*(i.buy||0)).toLocaleString()+"</b></td></tr>").join("") : "<tr><td colspan='6' style='text-align:center'>"+L("noit")+"</td></tr>") + "</tbody></table></div>"; }
-function drawPrc(m){ m.innerHTML = "<div class='h1'><span>🏷 "+L("prc")+"</span></div>" + "<div class='fgrid'>" + "<div class='frow'><label>Item Code *</label><input id='p-cd' placeholder='P-001'></div>" + "<div class='frow'><label>Item Name *</label><input id='p-nm' placeholder='Product Name'></div>" + "<div class='frow'><label>Opening Stk</label><input type='number' id='p-st' value='0'></div>" + "<div class='frow'><label>Buy Price (PCS)</label><input type='number' id='p-by' value='0'></div>" + "<div class='frow'><label>Sell Price (PCS)</label><input type='number' id='p-sl' value='0'></div>" + "<div class='frow'><label>Box/Pack Unit</label><input id='p-u2' placeholder='e.g. BOX (optional)'></div>" + "<div class='frow'><label>PCS per Box</label><input type='number' id='p-m2' value='1'></div>" + "<div class='frow'><label>Box Buy</label><input type='number' id='p-b2' value='0'></div>" + "<div class='frow'><label>Box Sell</label><input type='number' id='p-s2' value='0'></div>" + "<div style='grid-column:span 3;text-align:right'><button type='button' class='btn bg' id='btn-addit'>+ Save Product</button></div>" + "</div>" + "<div class='tbox'><table><thead><tr><th>Code</th><th>Name</th><th>Units</th><th>Buy</th><th>Sell</th><th>Stock</th><th>Act</th></tr></thead><tbody>" + db.items.map((it,idx)=>{ var uTxt = it.units ? Object.keys(it.units).map(u=>u+"("+it.units[u].mult+")").join(", ") : "PCS(1)"; return "<tr><td><b>"+it.code+"</b></td><td>"+it.name+"</td><td>"+uTxt+"</td><td>"+(it.buy||0).toLocaleString()+"</td><td>"+(it.sell||0).toLocaleString()+"</td><td><b>"+it.stock+"</b></td><td><button type='button' class='btn br delit' data-i='"+idx+"'>X</button></td></tr>"; }).join("") + "</tbody></table></div>"; document.getElementById("btn-addit").onclick = function(){ var cd=document.getElementById("p-cd").value.trim(), nm=document.getElementById("p-nm").value.trim(); if(!cd || !nm){ alert("⚠ Code နှင့် Name ထည့်ပါ!"); return; } var st=Number(document.getElementById("p-st").value)||0, by=Number(document.getElementById("p-by").value)||0, sl=Number(document.getElementById("p-sl").value)||0; var units = { PCS: { mult:1, buy:by, sell:sl } }; var u2=document.getElementById("p-u2").value.trim().toUpperCase(), m2=Number(document.getElementById("p-m2").value)||1; if(u2 && m2>1){ units[u2] = { mult:m2, buy:Number(document.getElementById("p-b2").value)||(by*m2), sell:Number(document.getElementById("p-s2").value)||(sl*m2) }; } var ex = db.items.find(i=>i.code===cd); if(ex){ ex.name=nm; ex.buy=by; ex.sell=sl; ex.units=units; } else { db.items.push({code:cd,name:nm,stock:st,buy:by,sell:sl,units:units}); } save(false); go("prc"); }; m.querySelectorAll(".delit").forEach(b=>b.onclick=function(){ if(confirm("Delete Product?")){ db.items.splice(Number(this.getAttribute("data-i")),1); save(false); go("prc"); } }); }
-function drawOut(m){ var dueList = db.parties.filter(p=>(p.bal||0)>0); m.innerHTML = "<div class='h1'><span>💰 "+L("out")+"</span></div>" + "<div class='tbox'><table><thead><tr><th>"+L("type")+"</th><th>"+L("pname")+"</th><th>"+L("phone")+"</th><th>"+L("tw")+"</th><th>"+L("due")+"</th><th>Action</th></tr></thead><tbody>" + (dueList.length ? dueList.map(p=>"<tr><td><span class='badge'>"+p.type+"</span></td><td><b>"+p.name+"</b></td><td>"+p.phone+"</td><td>"+p.tw+"</td><td style='color:#dc2626'><b>"+p.bal.toLocaleString()+" Ks</b></td><td><button type='button' class='btn bg paydue' data-n='"+p.name+"'>💵 Receive/Pay</button></td></tr>").join("") : "<tr><td colspan='6' style='text-align:center'>ကြွေးကျန်စာရင်း မရှိပါ</td></tr>") + "</tbody></table></div>"; m.querySelectorAll(".paydue").forEach(b=>b.onclick=function(){ var nm=this.getAttribute("data-n"), pt=db.parties.find(p=>p.name===nm); if(!pt) return; var amt=Number(prompt(nm+" အတွက် ငွေပေးချေမည့် ပမာဏ ထည့်ပါ (လက်ရှိကြွေးကျန်: "+pt.bal+"):", pt.bal))||0; if(amt>0){ pt.bal=Math.max(0,pt.bal-amt); save(false); go("out"); } }); }
-function drawPty(m, pType){ var list = db.parties.filter(p=>p.type===pType); var twOpts = (db.townships||[]).map(t=>"<option value='"+t+"'>").join(""); m.innerHTML = "<div class='h1'><span>"+(pType==="Customer"?"👥 "+L("cust"):"🏭 "+L("supp"))+"</span></div>" + "<div class='fgrid'>" + "<div class='frow'><label>"+L("pname")+" *</label><input id='pt-n' placeholder='Name...'></div>" + "<div class='frow'><label>"+L("phone")+"</label><input id='pt-p' placeholder='09-...'></div>" + "<div class='frow'><label>"+L("tw")+"</label><input list='dl-tw' id='pt-tw' placeholder='Township...'><datalist id='dl-tw'>"+twOpts+"</datalist></div>" + "<div class='frow' style='grid-column:span 2'><label>"+L("addr")+"</label><input id='pt-a' placeholder='Address...'></div>" + "<div><button type='button' class='btn bp' id='btn-addp'>"+L("addp")+"</button></div>" + "</div>" + "<div class='tbox'><table><thead><tr><th>"+L("pname")+"</th><th>"+L("phone")+"</th><th>"+L("tw")+"</th><th>"+L("addr")+"</th><th>"+L("due")+"</th><th>Act</th></tr></thead><tbody>" + list.map(p=>{ var realIdx = db.parties.indexOf(p); return "<tr><td><b>"+p.name+"</b></td><td>"+p.phone+"</td><td>"+p.tw+"</td><td>"+p.addr+"</td><td>"+(p.bal||0).toLocaleString()+"</td><td>"+(realIdx>0?"<button type='button' class='btn br delpt' data-i='"+realIdx+"'>X</button>":"")+"</td></tr>"; }).join("") + "</tbody></table></div>"; document.getElementById("btn-addp").onclick = function(){ var n=document.getElementById("pt-n").value.trim(), twVal=document.getElementById("pt-tw").value.trim()||"-"; if(!n){alert("⚠ အမည် ထည့်ပါ!");return;} if(twVal!=="-" && db.townships.indexOf(twVal)===-1) db.townships.push(twVal); db.parties.push({name:n,type:pType,phone:document.getElementById("pt-p").value.trim()||"-",tw:twVal,addr:document.getElementById("pt-a").value.trim()||"-",bal:0}); save(true); go(pType==="Customer"?"cust":"supp"); }; m.querySelectorAll(".delpt").forEach(b=>b.onclick = function(){ if(confirm("Delete?")){ db.parties.splice(Number(this.getAttribute("data-i")),1); save(true); go(pType==="Customer"?"cust":"supp"); } }); }
-function drawSman(m){ m.innerHTML = "<div class='h1'><span>🧑💼 "+L("sman")+"</span></div>" + "<div class='fgrid'><div class='frow'><label>SR Name *</label><input id='sr-n' placeholder='SR-4'></div><div class='frow'><label>Phone</label><input id='sr-p' placeholder='09-...'></div><div class='frow'><label>Target</label><input type='number' id='sr-t' value='0'></div><div><button type='button' class='btn bp' id='btn-adsr'>+ Add SR</button></div></div>" + "<div class='tbox'><table><thead><tr><th>SR Name</th><th>Phone</th><th>Sales Target</th><th>Total Sold</th><th>Act</th></tr></thead><tbody>" + db.srList.map((s,i)=>{ var sold = db.vous.filter(v=>v.type==="sale"&&v.sman===s.name).reduce((sum,v)=>sum+v.net,0); return "<tr><td><b>"+s.name+"</b></td><td>"+s.phone+"</td><td>"+(s.target||0).toLocaleString()+"</td><td style='color:#16a34a'><b>"+sold.toLocaleString()+"</b></td><td><button type='button' class='btn br delsr' data-i='"+i+"'>X</button></td></tr>"; }).join("") + "</tbody></table></div>"; document.getElementById("btn-adsr").onclick = function(){ var n=document.getElementById("sr-n").value.trim(); if(!n) return; if(db.smen.indexOf(n)===-1) db.smen.push(n); db.srList.push({name:n,phone:document.getElementById("sr-p").value.trim()||"-",tw:"All",target:Number(document.getElementById("sr-t").value)||0}); save(false); go("sman"); }; m.querySelectorAll(".delsr").forEach(b=>b.onclick=function(){ var idx=Number(this.getAttribute("data-i")), nm=db.srList[idx].name; db.srList.splice(idx,1); var si=db.smen.indexOf(nm); if(si!==-1) db.smen.splice(si,1); save(false); go("sman"); }); }
-function drawAcc(m){ var cOpts = db.accCats.map(c=>"<option value='"+c+"'>"+c+"</option>").join(""); m.innerHTML = "<div class='h1'><span>📒 "+L("acc")+"</span></div>" + "<div class='fgrid'><div class='frow'><label>Type</label><select id='ac-t'><option value='Expense'>Expense (-)</option><option value='Income'>Other Income (+)</option></select></div><div class='frow'><label>Category</label><select id='ac-c'>"+cOpts+"</select></div><div class='frow'><label>Amount *</label><input type='number' id='ac-a' value='0'></div><div class='frow' style='grid-column:span 2'><label>Note</label><input id='ac-n' placeholder='Description...'></div><div><button type='button' class='btn bg' id='btn-adac'>+ Save Entry</button></div></div>" + "<div class='tbox'><table><thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Amount</th><th>Note</th></tr></thead><tbody>" + db.accs.map(a=>"<tr><td>"+a.date+"</td><td><span class='badge' style='background:"+(a.type==="Income"?"#dcfce7":"#fee2e2")+"'>"+a.type+"</span></td><td>"+a.cat+"</td><td><b>"+a.amt.toLocaleString()+"</b></td><td>"+(a.note||"-")+"</td></tr>").join("") + "</tbody></table></div>"; document.getElementById("btn-adac").onclick = function(){ var amt=Number(document.getElementById("ac-a").value)||0; if(amt<=0) return; db.accs.unshift({date:new Date().toISOString().split("T")[0],type:document.getElementById("ac-t").value,cat:document.getElementById("ac-c").value,amt:amt,note:document.getElementById("ac-n").value.trim()}); save(false); go("acc"); }; }
-function drawRep(m){ var reps = [ ["pnl", L("pnl_true")], ["raw", L("raw_data")], ["smov", L("stk_mov")], ["amt", L("amt_only")], ["amtc", L("amt_cust")], ["bycd", L("by_code")], ["bycu", L("by_cust")], ["nocu", L("no_sales")], ["bytw", L("by_tw")], ["foc", L("by_foc")], ["inv", L("by_inv")], ["sm", L("sm_amt")], ["pur", L("pur_rep")], ["due", L("due_rep")] ]; m.innerHTML = "<div class='h1'><span>📑 "+L("rep")+"</span></div>" + "<div class='bi-wrap'><div class='bi-side'>" + reps.map((r,i)=>"<div class='bitm "+(i===0?"act":"")+"' data-r='"+r[0]+"'>"+r[1]+"</div>").join("") + "</div><div class='bi-body' id='bi-out'></div></div>"; m.querySelectorAll(".bitm").forEach(b=>b.onclick=function(){ m.querySelectorAll(".bitm").forEach(x=>x.classList.remove("act")); this.classList.add("act"); renderRep(this.getAttribute("data-r")); }); renderRep("pnl"); }
-function renderRep(k){ var out = document.getElementById("bi-out"); if(!out) return; var sales = db.vous.filter(v=>v.type==="sale"); var rets = db.vous.filter(v=>v.type==="ret"); var purs = db.vous.filter(v=>v.type==="pur"); if(k==="pnl"){ var gSales = sales.reduce((s,v)=>s+v.net,0); var sRet = rets.reduce((s,v)=>s+v.net,0); var nSales = gSales - sRet; var cogs = sales.reduce((s,v)=>s+v.rows.reduce((rs,r)=>rs+(r.qty*(r.cost||0)*r.mult),0),0) - rets.reduce((s,v)=>s+v.rows.reduce((rs,r)=>rs+(r.qty*(r.cost||0)*r.mult),0),0); var gProf = nSales - cogs; var oInc = db.accs.filter(a=>a.type==="Income").reduce((s,a)=>s+a.amt,0); var focC = sales.reduce((s,v)=>s+v.rows.reduce((rs,r)=>rs+(r.focVal||0),0),0); var dmgL = db.dmgs.reduce((s,d)=>s+(d.loss||0),0); var opEx = db.accs.filter(a=>a.type==="Expense").reduce((s,a)=>s+a.amt,0); var netP = gProf + oInc - focC - dmgL - opEx; out.innerHTML = "<h3>"+L("pnl_true")+"</h3><table class='inv-tbl' style='max-width:520px'>" + "<tr><td>"+L("gross_sales")+"</td><td style='text-align:right'><b>"+gSales.toLocaleString()+"</b></td></tr>" + "<tr><td>"+L("sale_ret")+"</td><td style='text-align:right;color:#dc2626'>-"+sRet.toLocaleString()+"</td></tr>" + "<tr style='background:#f1f5f9'><td><b>"+L("net_sales")+"</b></td><td style='text-align:right'><b>"+nSales.toLocaleString()+"</b></td></tr>" + "<tr><td>"+L("cogs")+"</td><td style='text-align:right;color:#dc2626'>-"+cogs.toLocaleString()+"</td></tr>" + "<tr style='background:#eff6ff'><td><b>"+L("gross_prof")+"</b></td><td style='text-align:right;color:#1d4ed8'><b>"+gProf.toLocaleString()+"</b></td></tr>" + "<tr><td>"+L("other_inc")+"</td><td style='text-align:right;color:#16a34a'>+"+oInc.toLocaleString()+"</td></tr>" + "<tr><td>"+L("foc_cost")+"</td><td style='text-align:right;color:#dc2626'>-"+focC.toLocaleString()+"</td></tr>" + "<tr><td>"+L("dmg_loss")+"</td><td style='text-align:right;color:#dc2626'>-"+dmgL.toLocaleString()+"</td></tr>" + "<tr><td>"+L("op_exp")+"</td><td style='text-align:right;color:#dc2626'>-"+opEx.toLocaleString()+"</td></tr>" + "<tr style='background:"+(netP>=0?"#dcfce7":"#fee2e2")+";font-size:14px'><td><b>"+L("net_prof")+"</b></td><td style='text-align:right;color:"+(netP>=0?"#15803d":"#b91c1c")+"'><b>"+netP.toLocaleString()+" Ks</b></td></tr>" + "</table>"; } else if(k==="inv" || k==="pur" || k==="raw"){ var list = k==="pur"?purs:k==="inv"?sales:db.vous; out.innerHTML = "<table><thead><tr><th>Voucher</th><th>Type</th><th>Date</th><th>Party</th><th>SR</th><th>Pay</th><th>Net Amount</th></tr></thead><tbody>" + list.map(v=>"<tr><td><b>"+v.no+"</b></td><td>"+v.type.toUpperCase()+"</td><td>"+v.date+"</td><td>"+v.party+"</td><td>"+v.sman+"</td><td>"+v.pay+"</td><td><b>"+v.net.toLocaleString()+"</b></td></tr>").join("") + "</tbody></table>"; } else if(k==="bycd" || k==="foc"){ var map = {}; sales.forEach(v=>v.rows.forEach(r=>{ if(!map[r.code]) map[r.code]={code:r.code,name:r.name,qty:0,foc:0,amt:0}; map[r.code].qty += r.qty*r.mult; map[r.code].foc += (r.focQty||0)*r.mult; map[r.code].amt += r.amt; })); var arr = Object.values(map); out.innerHTML = "<table><thead><tr><th>Code</th><th>Product</th><th>Sold (PCS)</th><th>FOC (PCS)</th><th>Total Amount</th></tr></thead><tbody>" + arr.map(x=>"<tr><td><b>"+x.code+"</b></td><td>"+x.name+"</td><td>"+x.qty+"</td><td>"+x.foc+"</td><td><b>"+x.amt.toLocaleString()+"</b></td></tr>").join("") + "</tbody></table>"; } else if(k==="bycu" || k==="amtc"){ var cmap = {}; sales.forEach(v=>{ cmap[v.party]=(cmap[v.party]||0)+v.net; }); out.innerHTML = "<table><thead><tr><th>Customer</th><th>Total Sales</th></tr></thead><tbody>" + Object.keys(cmap).map(c=>"<tr><td><b>"+c+"</b></td><td><b>"+cmap[c].toLocaleString()+" Ks</b></td></tr>").join("") + "</tbody></table>"; } else if(k==="nocu"){ var active = new Set(sales.map(v=>v.party)); var noS = db.parties.filter(p=>p.type==="Customer" && !active.has(p.name)); out.innerHTML = "<table><thead><tr><th>Customer</th><th>Phone</th><th>Township</th></tr></thead><tbody>" + noS.map(c=>"<tr><td><b>"+c.name+"</b></td><td>"+c.phone+"</td><td>"+c.tw+"</td></tr>").join("") + "</tbody></table>"; } else if(k==="bytw"){ var tmap = {}; sales.forEach(v=>{ var t=v.tw||"-"; tmap[t]=(tmap[t]||0)+v.net; }); out.innerHTML = "<table><thead><tr><th>Township</th><th>Total Sales</th></tr></thead><tbody>" + Object.keys(tmap).map(t=>"<tr><td><b>"+t+"</b></td><td><b>"+tmap[t].toLocaleString()+" Ks</b></td></tr>").join("") + "</tbody></table>"; } else if(k==="sm"){ var smap = {}; sales.forEach(v=>{ smap[v.sman]=(smap[v.sman]||0)+v.net; }); out.innerHTML = "<table><thead><tr><th>Sales Team (SR)</th><th>Total Sales</th></tr></thead><tbody>" + Object.keys(smap).map(s=>"<tr><td><b>"+s+"</b></td><td><b>"+smap[s].toLocaleString()+" Ks</b></td></tr>").join("") + "</tbody></table>"; } else if(k==="due"){ var dues = db.parties.filter(p=>(p.bal||0)>0); out.innerHTML = "<table><thead><tr><th>Type</th><th>Party</th><th>Phone</th><th>Due Amount</th></tr></thead><tbody>" + dues.map(p=>"<tr><td>"+p.type+"</td><td><b>"+p.name+"</b></td><td>"+p.phone+"</td><td style='color:#dc2626'><b>"+p.bal.toLocaleString()+" Ks</b></td></tr>").join("") + "</tbody></table>"; } else { var tot = sales.reduce((s,v)=>s+v.net,0); out.innerHTML = "<h3>"+L(k)+"</h3><p style='font-size:16px;margin-top:10px'>Total Sales Amount: <b style='color:#16a34a'>"+tot.toLocaleString()+" Ks</b> ("+sales.length+" Invoices)</p>"; } }
-function drawUsr(m){ var roles=Object.keys(db.perms); m.innerHTML = "<div class='h1'><span>🔐 "+L("usr")+"</span></div><div style='background:#f8fafc;border:1px solid #cbd5e1;padding:8px'><div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px'><b>Role Permission, Zero-Stock & Voucher Edit/Delete Control</b><button type='button' class='btn bg' id='btn-svperm'>💾 Save Permissions</button></div><div style='overflow-x:auto'><table><thead><tr><th>Role</th><th style='background:#fee2e2;color:#991b1b'>Allow 0 Stock</th><th style='background:#fef3c7;color:#92400e'>Edit Vou</th><th style='background:#fef3c7;color:#92400e'>Del Vou</th>"+MODS.map(md=>"<th style='font-size:10.5px'>"+L(md)+"</th>").join("")+"</tr></thead><tbody>"+ roles.map(rl=>{ var al=db.perms[rl]||[], az=db.allowZero&&db.allowZero[rl]?"checked":"", ae=db.allowEditVou&&db.allowEditVou[rl]?"checked":"", ad=db.allowDelVou&&db.allowDelVou[rl]?"checked":""; return "<tr><td><span class='badge'>"+rl+"</span></td><td style='text-align:center;background:#fef2f2'><input type='checkbox' class='z-chk' data-r='"+rl+"' "+az+"></td><td style='text-align:center;background:#fffbeb'><input type='checkbox' class='e-chk' data-r='"+rl+"' "+ae+"></td><td style='text-align:center;background:#fffbeb'><input type='checkbox' class='d-chk' data-r='"+rl+"' "+ad+"></td>"+MODS.map(md=>{var chk=al.indexOf(md)!==-1?"checked":"",dis=(rl==="Boss"&&md==="usr")?"disabled":"";return "<td style='text-align:center'><input type='checkbox' class='p-chk' data-r='"+rl+"' data-m='"+md+"' "+chk+" "+dis+"></td>";}).join("")+"</tr>"; }).join("")+"</tbody></table></div></div><div class='fgrid'><div class='frow'><label>User ID</label><input id='nu-id'></div><div class='frow'><label>Password</label><input id='nu-pw'></div><div class='frow'><label>Role</label><select id='nu-rl'>"+roles.map(r=>"<option value='"+r+"'>"+r+"</option>").join("")+"</select></div><div class='frow'><label>SR Name</label><input id='nu-sr'></div><div><button type='button' class='btn bp' id='btn-au'>+ Add User</button></div></div><div class='tbox'><table><thead><tr><th>User ID</th><th>Pass</th><th>Role</th><th>SR / Display Name</th><th>Modules</th><th>Action</th></tr></thead><tbody>"+ db.users.map((u,idx)=>"<tr><td><b>"+u.user+"</b></td><td>"+u.pass+"</td><td><span class='badge'>"+u.role+"</span></td><td>"+(u.srName||u.user)+"</td><td style='font-size:10.5px'>"+(db.perms[u.role]||[]).join(", ")+"</td><td><button type='button' class='btn bo edu' data-i='"+idx+"' title='Edit User'>✏ Edit</button> "+(idx>0?"<button type='button' class='btn br delu' data-i='"+idx+"' title='Delete'>X</button>":"")+"</td></tr>").join("")+"</tbody></table></div>"; document.getElementById("btn-svperm").onclick = function(){ roles.forEach(r=>{ db.perms[r]=[]; db.allowZero[r]=false; db.allowEditVou[r]=false; db.allowDelVou[r]=false; }); m.querySelectorAll(".p-chk:checked").forEach(cb=>db.perms[cb.getAttribute("data-r")].push(cb.getAttribute("data-m"))); m.querySelectorAll(".z-chk:checked").forEach(cb=>db.allowZero[cb.getAttribute("data-r")]=true); m.querySelectorAll(".e-chk:checked").forEach(cb=>db.allowEditVou[cb.getAttribute("data-r")]=true); m.querySelectorAll(".d-chk:checked").forEach(cb=>db.allowDelVou[cb.getAttribute("data-r")]=true); save(true); alert("✅ Permissions Saved!"); startApp(); go("usr"); }; document.getElementById("btn-au").onclick = function(){ var i=document.getElementById("nu-id").value.trim().toLowerCase(),p=document.getElementById("nu-pw").value.trim(),r=document.getElementById("nu-rl").value,sn=document.getElementById("nu-sr").value.trim()||i.toUpperCase(); if(!i||!p)return; db.users.push({user:i,pass:p,role:r,srName:sn}); if(db.smen.indexOf(sn)===-1){ db.smen.push(sn); db.srList.push({name:sn,phone:"-",tw:"All",target:0}); } save(true); go("usr"); }; m.querySelectorAll(".edu").forEach(b=>b.onclick = function(){ var idx=Number(this.getAttribute("data-i")), uObj=db.users[idx]; var newId=prompt("1/3: User ID (Login အမည်) အသစ် ထည့်ပါ:", uObj.user); if(!newId || !newId.trim()) return; var newPw=prompt("2/3: Password အသစ် ထည့်ပါ:", uObj.pass); if(!newPw || !newPw.trim()) return; var newNm=prompt("3/3: SR / Display Name အသစ် ထည့်ပါ:", uObj.srName||uObj.user); if(!newNm || !newNm.trim()) return; uObj.user=newId.trim().toLowerCase(); uObj.pass=newPw.trim(); uObj.srName=newNm.trim(); save(false); alert("✅ User အချက်အလက်များ ပြောင်းလဲပြီးပါပြီ!"); go("usr"); }); m.querySelectorAll(".delu").forEach(b=>b.onclick = function(){ if(confirm("ဤ User ကို ဖျက်မည်မှာ သေချာပါသလား?")){ db.users.splice(Number(this.getAttribute("data-i")),1); save(true); go("usr"); } }); }
-function drawSet(m){ var cfg = db.printCfg || defaultDB.printCfg; var sizes = ["A4","A5","B5","Letter","Legal","80mm","58mm","Custom"]; var designs = [ ["v-d1","1. Classic Standard"],["v-d2","2. Modern Blue"],["v-d3","3. Royal Gold & Dark"], ["v-d4","4. Emerald Green"],["v-d5","5. Elegant Crimson"],["v-d6","6. Minimalist Clean"], ["v-d7","7. Boxed Grid Pro"],["v-d8","8. Thermal 80mm POS"],["v-d9","9. Compact 58mm Mini"], ["v-d10","10. Delivery / Signature Note"] ]; m.innerHTML = "<div class='h1'><span>⚙ "+L("set")+"</span><button type='button' class='btn br' id='btn-rst'>"+L("reset")+"</button></div>" + "<div style='background:#ecfdf5;border:1px solid #10b981;padding:8px'><b>☁ Cloud Sync (Company Key: <span style='color:#b91c1c'>"+(db.lic?db.lic.key:"")+"</span>)</b><div class='frow' style='margin-top:4px'><label>Cloud URL</label><input id='s-url' value='"+(db.cloudUrl||"")+"'><button type='button' class='btn bg' id='btn-surl'>🔗 Save URL</button></div></div>" + "<div class='fgrid'><div class='frow'><label>"+L("comp")+"</label><input id='s-c' value='"+db.lic.comp+"'></div><div class='frow'><label>"+L("addr")+"</label><input id='s-a' value='"+db.lic.addr+"'></div><div><button type='button' class='btn bp' id='btn-sc'>"+L("sinfo")+"</button></div></div>" + "<div class='fgrid'>" + "<div class='frow'><label>Township (မြို့နယ်)</label><input id='tw-in' placeholder='Add Township...'><button type='button' class='btn bp' id='btn-addtw'>+</button></div>" + "<div style='grid-column:span 2;display:flex;flex-wrap:wrap;gap:4px;align-items:center'>"+db.townships.map((t,i)=>"<span class='badge' style='background:#e0e7ff;color:#1e3a8a'>"+t+" <b style='cursor:pointer;color:red' class='deltw' data-i='"+i+"'>×</b></span>").join("")+"</div>" + "<div class='frow'><label>Location (ဆိုင်ခွဲ)</label><input id='lc-in' placeholder='Add Location...'><button type='button' class='btn bp' id='btn-addlc'>+</button></div>" + "<div style='grid-column:span 2;display:flex;flex-wrap:wrap;gap:4px;align-items:center'>"+db.locs.map((l,i)=>"<span class='badge' style='background:#dcfce7;color:#166534'>"+l+" <b style='cursor:pointer;color:red' class='dellc' data-i='"+i+"'>×</b></span>").join("")+"</div>" + "</div>" + "<div style='background:#eff6ff;border:1px solid #93c5fd;padding:10px'><b>🖨 All Printers Setup, 10 Voucher Designs & Banking QR</b>" + "<div class='fgrid' style='margin-top:6px;background:transparent;border:none;padding:0'>" + "<div class='frow'><label>Paper Size</label><select id='pr-sz'>"+sizes.map(s=>"<option value='"+s+"' "+(cfg.size===s?"selected":"")+">"+s+"</option>").join("")+"</select></div>" + "<div class='frow'><label>Voucher Design</label><select id='pr-ds'>"+designs.map(d=>"<option value='"+d[0]+"' "+(cfg.design===d[0]?"selected":"")+">"+d[1]+"</option>").join("")+"</select></div>" + "<div class='frow'><label>Header Note</label><input id='pr-hn' value='"+(cfg.headerNote||"")+"'></div>" + "<div class='frow'><label>Footer Note</label><input id='pr-fn' value='"+(cfg.footerNote||"")+"'></div>" + "<div class='frow'><label>QR Label</label><input id='pr-ql' value='"+(cfg.qrLabel||"")+"'></div>" + "<div class='frow'><label>Payment QR</label><input type='file' id='pr-qf' accept='image/*'></div>" + "<div style='grid-column:span 3;display:flex;gap:12px;align-items:center;flex-wrap:wrap'>" + "<label><input type='checkbox' id='pr-sr' "+(cfg.showSR?"checked":"")+"> Show SR</label>" + "<label><input type='checkbox' id='pr-dc' "+(cfg.showDisc?"checked":"")+"> Show Disc</label>" + "<label><input type='checkbox' id='pr-qr' "+(cfg.showQR?"checked":"")+"> Show QR</label>" + "<button type='button' class='btn bg' id='btn-spr'>💾 Save Print Settings</button>" + "</div>" + "</div>" + "</div>"; document.getElementById("btn-surl").onclick = function(){ db.cloudUrl=document.getElementById("s-url").value.trim(); save(false); alert("✅ Cloud URL Saved!"); }; document.getElementById("btn-sc").onclick = function(){ db.lic.comp=document.getElementById("s-c").value.trim(); db.lic.addr=document.getElementById("s-a").value.trim(); save(false); alert("✅ Company Info Saved!"); }; document.getElementById("btn-addtw").onclick = function(){ var v=document.getElementById("tw-in").value.trim(); if(v && db.townships.indexOf(v)===-1){ db.townships.push(v); save(false); go("set"); } }; m.querySelectorAll(".deltw").forEach(b=>b.onclick=function(){ db.townships.splice(Number(this.getAttribute("data-i")),1); save(false); go("set"); }); document.getElementById("btn-addlc").onclick = function(){ var v=document.getElementById("lc-in").value.trim(); if(v && db.locs.indexOf(v)===-1){ db.locs.push(v); save(false); go("set"); } }; m.querySelectorAll(".dellc").forEach(b=>b.onclick=function(){ db.locs.splice(Number(this.getAttribute("data-i")),1); save(false); go("set"); }); document.getElementById("pr-qf").onchange = function(e){ var f=e.target.files[0]; if(!f) return; var r=new FileReader(); r.onload=function(){ cfg.qrImg=r.result; }; r.readAsDataURL(f); }; document.getElementById("btn-spr").onclick = function(){ cfg.size=document.getElementById("pr-sz").value; cfg.design=document.getElementById("pr-ds").value; cfg.headerNote=document.getElementById("pr-hn").value; cfg.footerNote=document.getElementById("pr-fn").value; cfg.qrLabel=document.getElementById("pr-ql").value; cfg.showSR=document.getElementById("pr-sr").checked; cfg.showDisc=document.getElementById("pr-dc").checked; cfg.showQR=document.getElementById("pr-qr").checked; db.printCfg=cfg; save(false); alert("✅ Print Settings Saved!"); }; document.getElementById("btn-rst").onclick = function(){ if(confirm("⚠ အချက်အလက်အားလုံး (0) ပြန်ဖြစ်သွားပါမည်! သေချာပါသလား?")){ localStorage.removeItem("omini_v17_db"); location.reload(); } }; }
-function drawBk(m){ m.innerHTML = "<div class='h1'><span>💾 "+L("bk")+"</span></div>" + "<div style='display:flex;gap:10px;padding:15px;background:#f8fafc;border:1px solid #cbd5e1'>" + "<button type='button' class='btn bg' id='btn-dlbk'>"+L("dlbk")+"</button>" + "<label class='btn bp' style='cursor:pointer'>"+L("ulbk")+"<input type='file' id='ul-bk' accept='.json' style='display:none'></label>" + "</div>"; document.getElementById("btn-dlbk").onclick = function(){ var a=document.createElement("a"); a.href="data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(db)); a.download="OMINI_ERP_Backup_"+new Date().toISOString().split("T")[0]+".json"; a.click(); }; document.getElementById("ul-bk").onchange = function(e){ var f=e.target.files[0]; if(!f) return; var r=new FileReader(); r.onload=function(){ try{ var d=JSON.parse(r.result); if(d.users){ db=d; save(true); alert("✅ Restore Success!"); location.reload(); } }catch(err){ alert("Invalid Backup File!"); } }; r.readAsText(f); }; }
-function drawSide(){ var vl = document.getElementById("v-list"); if(!vl) return; vl.innerHTML = db.vous.slice(0,40).map(v=>"<div class='v-item'><div><b>"+v.no+"</b><br><span style='font-size:10.5px;color:#64748b'>"+v.party+" ("+v.date+")</span></div><div style='text-align:right'><b>"+v.net.toLocaleString()+"</b><br><button type='button' class='btn' style='padding:1px 5px;font-size:10px' onclick='openPrint(\""+v.no+"\")'>🖨</button> <button type='button' class='btn bo' style='padding:1px 5px;font-size:10px' onclick='loadEditVou(\""+v.no+"\")'>✏</button> <button type='button' class='btn br' style='padding:1px 5px;font-size:10px' onclick='delVou(\""+v.no+"\")'>X</button></div></div>").join("") || "<div style='padding:10px;color:#94a3b8;text-align:center'>No Vouchers</div>"; }
+function L(k){ return (DICT[lang] && DICT[lang][k]) || (DICT.en[k] || k); }
+
+var defaultDB = {
+  lic: null,
+  cloudUrl: MASTER_CLOUD_URL,
+  unitList: ["CTN", "PKT", "PCS", "DZ", "BOX", "ဖာ", "ဗူး", "ထုပ်", "ကဒ်"],
+  users: [
+    {user:"boss", pass:"1234", role:"Boss", srName:"Boss (Owner)"},
+    {user:"admin", pass:"0001", role:"Admin", srName:"Admin Office"},
+    {user:"manager", pass:"0002", role:"Manager", srName:"Manager (MG)"},
+    {user:"sr1", pass:"0003", role:"SR", srName:"SR-1"}
+  ],
+  perms: {
+    Boss: MODS.slice(),
+    Admin: ["dash","sale","pur","ret","dmg","stk","prc","unt","out","cust","supp","sman","acc","rep","set","bk"],
+    Manager: ["dash","sale","pur","ret","dmg","stk","prc","unt","out","cust","supp","sman","acc","rep"],
+    SR: ["dash","sale","ret","stk","cust"]
+  },
+  allowZero: { Boss:true, Admin:false, Manager:false, SR:true },
+  allowEditVou: { Boss:true, Admin:true, Manager:false, SR:false },
+  allowDelVou: { Boss:true, Admin:false, Manager:false, SR:false },
+  allowEditPrice: { Boss:true, Admin:true, Manager:true, SR:false },
+  allowFOC: { Boss:true, Admin:true, Manager:true, SR:false },
+  allowDisc: { Boss:true, Admin:true, Manager:true, SR:false },
+  items: [
+    {
+      code:"RD001", name:"Royal-D (Org)", category:"Beverage", stock:125, buy:1800, sell:2000,
+      batches:[{qty:125, cost:1800, date:"Opening"}],
+      hierarchy:[ {unit:"CTN", qty:10, childUnit:"PKT", buy:216000, sell:240000}, {unit:"PKT", qty:12, childUnit:"PCS", buy:21600, sell:24000}, {unit:"PCS", qty:1, childUnit:"", buy:1800, sell:2000} ],
+      units:{ CTN:{mult:120,buy:216000,sell:240000}, PKT:{mult:12,buy:21600,sell:24000}, PCS:{mult:1,buy:1800,sell:2000} }
+    }
+  ],
+  parties: [
+    {name:"Walk-in Customer", type:"Customer", group:"Retail", phone:"-", tw:"Magway", addr:"Magway", bal:0},
+    {name:"Main Supplier", type:"Supplier", group:"Wholesale", phone:"09-000000", tw:"Yangon", addr:"Yangon", bal:0}
+  ],
+  townships: ["Magway", "Minbu", "Yenangyaung", "Chauk", "Pakokku", "Yangon", "Mandalay"],
+  locs: ["Main Store", "Shop 2", "Warehouse"],
+  smen: ["SR-1", "SR-2", "Van Sales"],
+  srList: [{name:"SR-1", phone:"-", tw:"All", target:0}, {name:"Van Sales", phone:"-", tw:"All", target:0}],
+  accCats: ["Transport / Fuel", "Salary / Wage", "Rent / Electricity", "Commission", "Other Income"],
+  vous: [], dmgs: [], accs: [],
+  printCfg: { size:"A4", design:"v-d1", headerNote:"", footerNote:"ကျေးဇူးတင်ပါသည်", qrLabel:"KPay / Wave", qrImg:"", showSR:true, showDisc:true, showQR:false }
+};
+
+var db = null;
+try {
+  var saved = localStorage.getItem("omini_v18_db") || localStorage.getItem("omini_v17_db");
+  db = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(defaultDB));
+} catch(e) { db = JSON.parse(JSON.stringify(defaultDB)); }
+
+function ensureDBFields(){
+  if(!db.unitList) db.unitList = defaultDB.unitList.slice();
+  if(!db.allowEditPrice) db.allowEditPrice = { Boss:true, Admin:true, Manager:true, SR:false };
+  if(!db.allowFOC) db.allowFOC = { Boss:true, Admin:true, Manager:true, SR:false };
+  if(!db.allowDisc) db.allowDisc = { Boss:true, Admin:true, Manager:true, SR:false };
+  if(!db.perms) db.perms = JSON.parse(JSON.stringify(defaultDB.perms));
+  Object.keys(db.perms).forEach(function(r){
+    if(db.perms[r].indexOf("dash")===-1) db.perms[r].unshift("dash");
+    if(r==="Boss" && db.perms[r].indexOf("unt")===-1) db.perms[r].push("unt");
+  });
+}
+ensureDBFields();
+
+function save(silent){
+  try { localStorage.setItem("omini_v18_db", JSON.stringify(db)); } catch(e){}
+  if(!silent){ var st=document.getElementById("cloud-st"); if(st) st.innerText="💾 Saved Locally"; }
+}
+
+function getUnitInfo(it, u){
+  if(it && it.units && it.units[u]) return it.units[u];
+  return { mult:1, buy:(it?it.buy:0)||0, sell:(it?it.sell:0)||0 };
+}
+
+function getQtyInUnit(it, targetU){
+  var rem = Number(it.stock)||0;
+  if(!it.units || !it.units[targetU]) return 0;
+  var arr = Object.keys(it.units).map(function(u){ return { u:u, mult:Number(it.units[u].mult)||1 }; }).sort(function(a,b){ return b.mult - a.mult; });
+  for(var i=0; i<arr.length; i++){
+    var x = arr[i];
+    var q = (x.mult > 1) ? Math.floor(rem / x.mult) : rem;
+    rem = (x.mult > 1) ? (rem % x.mult) : 0;
+    if(x.u === targetU) return q;
+  }
+  return 0;
+}
+
+function formatStockByUnits(it){
+  var rem = Number(it.stock)||0;
+  if(!it.units || Object.keys(it.units).length <= 1) return rem.toLocaleString() + " PCS";
+  var arr = Object.keys(it.units).map(function(u){ return { u:u, mult:Number(it.units[u].mult)||1 }; }).sort(function(a,b){ return b.mult - a.mult; });
+  var parts = [];
+  arr.forEach(function(x){
+    if(rem >= x.mult && x.mult > 1){
+      var q = Math.floor(rem / x.mult);
+      rem = rem % x.mult;
+      parts.push("<b>"+q+"</b> "+x.u);
+    }
+  });
+  if(rem > 0 || parts.length === 0){
+    var smallest = arr[arr.length-1].u;
+    parts.push("<b>"+rem+"</b> "+smallest);
+  }
+  return parts.join(", ");
+}
+
+function ensureItemBatches(it){
+  if(!it.batches){
+    it.batches = (Number(it.stock)||0) > 0 ? [{ qty: Number(it.stock)||0, cost: Number(it.buy)||0, date: "Opening" }] : [];
+  }
+}
+function getItemTotalValue(it){
+  ensureItemBatches(it);
+  return it.batches.reduce(function(s,b){ return s + (b.qty * b.cost); }, 0);
+}
+function consumeItemBatches(it, qtyToRemove){
+  ensureItemBatches(it);
+  var rem = qtyToRemove;
+  var removedCost = 0;
+  while(rem > 0 && it.batches.length > 0){
+    var b = it.batches[0];
+    if(b.qty <= rem){
+      removedCost += (b.qty * b.cost);
+      rem -= b.qty;
+      it.batches.shift();
+    } else {
+      removedCost += (rem * b.cost);
+      b.qty -= rem;
+      rem = 0;
+    }
+  }
+  if(rem > 0) removedCost += rem * (Number(it.buy)||0);
+  it.stock = Math.max(0, (Number(it.stock)||0) - qtyToRemove);
+  return removedCost;
+}
+function genVouNo(t){
+  var pfx = t==="pur"?"PUR-":t==="ret"?"RET-":"INV-";
+  var cnt = db.vous.filter(function(v){ return v.type===t; }).length + 1;
+  var no = pfx + String(cnt).padStart(5,"0");
+  while(db.vous.some(function(v){ return v.no===no; })){ cnt++; no = pfx + String(cnt).padStart(5,"0"); }
+  return no;
+}
+
+function resetVou(){
+  rows = []; editVouNo = null;
+  if(page==="sale"||page==="pur"||page==="ret") drawVou(document.getElementById("main-area"));
+}
+
+function drawVou(m){
+  var isPur = (page==="pur");
+  var vNo = editVouNo || genVouNo(page);
+  var today = new Date().toISOString().split("T")[0];
+  var pType = isPur ? "Supplier" : "Customer";
+  var pList = db.parties.filter(function(p){ return p.type===pType; });
+  var pOpts = pList.length ? pList.map(function(p){ return "<option value='"+p.name+"'>"+p.name+" ("+p.tw+")</option>"; }).join("") : "<option value='Default "+pType+"'>Default "+pType+"</option>";
+  var smOpts = db.smen.map(function(s){ return "<option value='"+s+"'>"+s+"</option>"; }).join("");
+  var lcOpts = db.locs.map(function(l){ return "<option value='"+l+"'>"+l+"</option>"; }).join("");
+
+  var canPrice = db.allowEditPrice && db.allowEditPrice[user.role];
+  var canFOC = db.allowFOC && db.allowFOC[user.role];
+  var canDisc = db.allowDisc && db.allowDisc[user.role];
+  var srField = isPur ? "" : "<div class='frow'><label>Sales Team</label><select id='f-sm'>"+smOpts+"</select></div>";
+
+  m.innerHTML = "<div class='h1'><span>"+(page==="sale"?"🛒 "+L("sale"):page==="pur"?"📥 "+L("pur"):"↩ "+L("ret"))+" <span class='badge'>"+vNo+"</span></span><button type='button' class='btn bg' onclick='saveVou()'>💾 Save & Print</button></div>" +
+    "<div class='fgrid'>" +
+    "<div class='frow'><label>Voucher No</label><input id='f-no' value='"+vNo+"' readonly style='background:#f1f5f9;font-weight:bold'></div>" +
+    "<div class='frow'><label>Date</label><input type='date' id='f-dt' value='"+today+"'></div>" +
+    "<div class='frow'><label>"+pType+" *</label><select id='f-pty'>"+pOpts+"</select></div>" +
+    srField +
+    "<div class='frow'><label>Location</label><select id='f-loc'>"+lcOpts+"</select></div>" +
+    "<div class='frow'><label>Payment</label><select id='f-pay'><option value='Cash'>Cash</option><option value='Credit'>Credit (အကြွေး)</option><option value='KPay/Bank'>KPay / Bank</option></select></div>" +
+    "<div class='frow' style='grid-column:span "+(isPur?"2":"3")+"'><label>Remark</label><input id='f-rem' placeholder='Note / Delivery info...'></div>" +
+    "</div>" +
+    "<div class='tbox' style='overflow:visible'><table><thead><tr><th>No</th><th style='width:240px'>Item Code / Name (Auto Search)</th><th>Qty</th><th>Unit</th><th>FOC</th><th>Price</th><th>Disc</th><th>Amount</th><th>Act</th></tr></thead>" +
+    "<tbody id='v-rows'></tbody>" +
+    "<tfoot><tr class='in-tr'>" +
+    "<td>+</td>" +
+    "<td style='position:relative'>" +
+      "<input id='in-cd' autocomplete='off' placeholder='စာလုံးအစရိုက်ပါ / Click...' onfocus='filterItemBox(this.value)' oninput='filterItemBox(this.value)'>" +
+      "<div id='itm-suggest' class='hidden' style='position:absolute;left:0;top:100%;width:360px;max-height:210px;overflow-y:auto;background:#fff;border:2px solid #0284c7;box-shadow:0 8px 20px rgba(0,0,0,0.25);z-index:999'></div>" +
+    "</td>" +
+    "<td><input type='number' id='in-qt' value='1' min='1' oninput='calcLine()'></td>" +
+    "<td><select id='in-un' onchange='onChangeUnit()'><option value='PCS'>PCS</option></select></td>" +
+    "<td><input type='number' id='in-fc' value='0' min='0' "+(canFOC?"":"readonly style='background:#e2e8f0' title='No FOC Permission'")+"></td>" +
+    "<td><input type='number' id='in-pr' value='0' oninput='calcLine()' "+(canPrice?"":"readonly style='background:#e2e8f0' title='No Price Edit Permission'")+"></td>" +
+    "<td><input type='number' id='in-dc' value='0' oninput='calcLine()' "+(canDisc?"":"readonly style='background:#e2e8f0' title='No Discount Permission'")+"></td>" +
+    "<td><input type='number' id='in-am' value='0' readonly style='background:#f1f5f9;font-weight:bold'></td>" +
+    "<td><button type='button' class='btn bp' onclick='addLine()'>Add</button></td>" +
+    "</tr></tfoot></table></div>" +
+    "<div class='sum'><div class='sgrid'>" +
+    "<span>Total Qty:</span><b id='sm-qt'>0</b><span>Sub Total:</span><b id='sm-sb'>0</b>" +
+    "<span>Total FOC:</span><b id='sm-fc'>0</b><span>Item Disc:</span><b id='sm-dc'>0</b>" +
+    "<span>Vou Disc %:</span><input type='number' id='sm-vp' value='0' min='0' max='100' oninput='calcTot()' "+(canDisc?"":"readonly style='background:#e2e8f0'")+"><span>NET TOTAL:</span><b id='sm-nt' style='color:#16a34a;font-size:15px'>0</b>" +
+    "</div></div>";
+  renderRows();
+}
+
+function filterItemBox(q){
+  var box = document.getElementById("itm-suggest");
+  if(!box) return;
+  var kw = (q||"").trim().toLowerCase();
+  var matches = db.items.filter(function(i){
+    return !kw || i.code.toLowerCase().indexOf(kw)!==-1 || i.name.toLowerCase().indexOf(kw)!==-1;
+  });
+  if(!matches.length){
+    box.innerHTML = "<div style='padding:8px;color:#94a3b8;text-align:center'>မတွေ့ပါ (No Product)</div>";
+  } else {
+    box.innerHTML = "<table style='width:100%;border-collapse:collapse'><thead><tr style='background:#0284c7;color:#fff;font-size:11px'><th style='background:#0284c7;color:#fff'>Code</th><th style='background:#0284c7;color:#fff'>Description</th><th style='background:#0284c7;color:#fff'>Stock</th></tr></thead><tbody>" +
+      matches.map(function(it){
+        return "<tr style='cursor:pointer' onmouseover='this.style.background=\"#dbeafe\"' onmouseout='this.style.background=\"#fff\"' onclick='selectItemFromBox(\""+it.code+"\")'>" +
+          "<td><b>"+it.code+"</b></td><td>"+it.name+"</td><td style='font-size:11px;color:#16a34a'>"+formatStockByUnits(it)+"</td></tr>";
+      }).join("") + "</tbody></table>";
+  }
+  box.classList.remove("hidden");
+}
+
+function selectItemFromBox(code){
+  var box = document.getElementById("itm-suggest");
+  if(box) box.classList.add("hidden");
+  onPickItem(code);
+  var qt = document.getElementById("in-qt");
+  if(qt){ qt.focus(); qt.select(); }
+}
+
+document.addEventListener("click", function(e){
+  var box = document.getElementById("itm-suggest");
+  var inp = document.getElementById("in-cd");
+  if(box && inp && !box.contains(e.target) && e.target !== inp){
+    box.classList.add("hidden");
+  }
+});
+
+function onPickItem(val){
+  var code = val.split(" - ")[0].trim();
+  var it = db.items.find(function(i){ return i.code===code || i.name===val; });
+  if(!it) return;
+  document.getElementById("in-cd").value = it.code;
+  var uSel = document.getElementById("in-un");
+  var uKeys = it.units ? Object.keys(it.units) : ["PCS"];
+  uSel.innerHTML = uKeys.map(function(u){ return "<option value='"+u+"'>"+u+"</option>"; }).join("");
+  onChangeUnit();
+}
+
+function onChangeUnit(){
+  var code = document.getElementById("in-cd").value.trim();
+  var it = db.items.find(function(i){ return i.code===code; });
+  if(!it) return;
+  var u = document.getElementById("in-un").value;
+  var ui = getUnitInfo(it, u);
+  document.getElementById("in-pr").value = (page==="pur") ? ui.buy : ui.sell;
+  calcLine();
+}
+
+function calcLine(){
+  var q = Number(document.getElementById("in-qt").value)||0;
+  var p = Number(document.getElementById("in-pr").value)||0;
+  var d = Number(document.getElementById("in-dc").value)||0;
+  document.getElementById("in-am").value = Math.max(0, (q * p) - d);
+}
+
+function addLine(){
+  var code = document.getElementById("in-cd").value.trim();
+  var it = db.items.find(function(i){ return i.code===code; });
+  if(!it){ alert("⚠ ပစ္စည်းကုဒ် မှန်ကန်စွာ ရွေးချယ်ပါ!"); return; }
+  var u = document.getElementById("in-un").value || "PCS";
+  var q = Number(document.getElementById("in-qt").value)||0;
+  var fc = Number(document.getElementById("in-fc").value)||0;
+  var pr = Number(document.getElementById("in-pr").value)||0;
+  var dc = Number(document.getElementById("in-dc").value)||0;
+  if(q<=0 && fc<=0){ alert("⚠ အရေအတွက် ထည့်ပါ!"); return; }
+  var ui = getUnitInfo(it, u);
+  var reqBase = (q + fc) * ui.mult;
+  if(page==="sale" && !(db.allowZero && db.allowZero[user.role]) && it.stock < reqBase){
+    alert("⛔ Stock မလုံလောက်ပါ! (လက်ကျန်: " + formatStockByUnits(it).replace(/<[^>]*>/g,"") + ")");
+    return;
+  }
+  var amt = Math.max(0, (q*pr) - dc);
+  rows.push({ code:it.code, name:it.name, category:it.category||"General", unit:u, mult:ui.mult, qty:q, focQty:fc, price:pr, cost:ui.buy/ui.mult, disc:dc, amt:amt, focVal:fc*ui.buy });
+  document.getElementById("in-cd").value=""; document.getElementById("in-qt").value="1"; document.getElementById("in-fc").value="0"; document.getElementById("in-pr").value="0"; document.getElementById("in-dc").value="0"; document.getElementById("in-am").value="0";
+  renderRows();
+}
+
+function renderRows(){
+  var tb = document.getElementById("v-rows"); if(!tb) return;
+  tb.innerHTML = rows.map(function(r,i){ return "<tr><td>"+(i+1)+"</td><td><b>"+r.code+"</b> - "+r.name+"</td><td><b>"+r.qty+"</b></td><td><span class='badge'>"+r.unit+"</span></td><td>"+(r.focQty||0)+"</td><td>"+r.price.toLocaleString()+"</td><td>"+r.disc.toLocaleString()+"</td><td><b>"+r.amt.toLocaleString()+"</b></td><td><button type='button' class='btn br' style='padding:1px 6px' onclick='rows.splice("+i+",1);renderRows()'>X</button></td></tr>"; }).join("");
+  calcTot();
+}
+
+function calcTot(){
+  var tq=0, tf=0, sb=0, dc=0;
+  rows.forEach(function(r){ tq+=r.qty; tf+=(r.focQty||0); sb+=(r.qty*r.price); dc+=r.disc; });
+  var vp = Number(document.getElementById("sm-vp") ? document.getElementById("sm-vp").value : 0)||0;
+  var afterItem = Math.max(0, sb - dc);
+  var vDiscAmt = Math.round(afterItem * vp / 100);
+  var net = Math.max(0, afterItem - vDiscAmt);
+  if(document.getElementById("sm-qt")) document.getElementById("sm-qt").innerText = tq;
+  if(document.getElementById("sm-fc")) document.getElementById("sm-fc").innerText = tf;
+  if(document.getElementById("sm-sb")) document.getElementById("sm-sb").innerText = sb.toLocaleString();
+  if(document.getElementById("sm-dc")) document.getElementById("sm-dc").innerText = (dc + vDiscAmt).toLocaleString();
+  if(document.getElementById("sm-nt")) document.getElementById("sm-nt").innerText = net.toLocaleString();
+}
+function applyVouStock(v){
+  v.rows.forEach(function(r){
+    var it = db.items.find(function(i){ return i.code===r.code; });
+    if(it){
+      ensureItemBatches(it);
+      var baseQ = (r.qty + (r.focQty||0)) * (r.mult||1);
+      if(v.type==="sale"){
+        var cogsAmt = consumeItemBatches(it, baseQ);
+        r.cost = baseQ > 0 ? (cogsAmt / baseQ) : (Number(it.buy)||0);
+      }
+      else if(v.type==="pur"){
+        var unitBuy = Number(r.price)||0;
+        var baseBuy = unitBuy / (r.mult||1);
+        it.stock = (Number(it.stock)||0) + baseQ;
+        it.batches.push({ qty: baseQ, cost: baseBuy, date: v.date, unitPrice: unitBuy, unit: r.unit });
+        if(unitBuy > 0){
+          it.buy = baseBuy;
+          if(it.units && it.units[r.unit]) it.units[r.unit].buy = unitBuy;
+          if(!it.buyLog) it.buyLog = [];
+          var logTxt = v.date + ": " + r.qty + " " + r.unit + " @ " + unitBuy.toLocaleString() + " Ks" + (v.rem ? " ("+v.rem+")" : "");
+          it.buyLog.unshift(logTxt);
+          if(it.buyLog.length > 6) it.buyLog.length = 6;
+        }
+      }
+      else if(v.type==="ret"){
+        var retCost = Number(r.cost)||Number(it.buy)||0;
+        it.stock = (Number(it.stock)||0) + baseQ;
+        it.batches.unshift({ qty: baseQ, cost: retCost, date: v.date });
+      }
+    }
+  });
+  if(v.pay==="Credit"){
+    var pt = db.parties.find(function(p){ return p.name===v.party; });
+    if(pt){
+      if(v.type==="ret") pt.bal = Math.max(0, (pt.bal||0) - v.net);
+      else pt.bal = (pt.bal||0) + v.net;
+    }
+  }
+}
+
+function revertVouStock(v){
+  v.rows.forEach(function(r){
+    var it = db.items.find(function(i){ return i.code===r.code; });
+    if(it){
+      ensureItemBatches(it);
+      var baseQ = (r.qty + (r.focQty||0)) * (r.mult||1);
+      if(v.type==="sale"){
+        it.stock += baseQ;
+        it.batches.unshift({ qty: baseQ, cost: Number(r.cost)||Number(it.buy)||0, date: v.date });
+      }
+      else if(v.type==="pur" || v.type==="ret"){
+        consumeItemBatches(it, baseQ);
+      }
+    }
+  });
+  if(v.pay==="Credit"){
+    var pt = db.parties.find(function(p){ return p.name===v.party; });
+    if(pt){
+      if(v.type==="ret") pt.bal = (pt.bal||0) + v.net;
+      else pt.bal = Math.max(0, (pt.bal||0) - v.net);
+    }
+  }
+}
+
+function saveVou(){
+  if(!rows.length){ alert("⚠ ပစ္စည်းအနည်းဆုံး ၁ မျိုး ထည့်ပါ!"); return; }
+  var pty = document.getElementById("f-pty").value.trim() || (page==="pur"?"Main Supplier":"Walk-in Customer");
+  var ptObj = db.parties.find(function(p){ return p.name===pty; }) || { tw:"-" };
+  var sb=0, dc=0;
+  rows.forEach(function(r){ sb+=(r.qty*r.price); dc+=r.disc; });
+  var vp = Number(document.getElementById("sm-vp").value)||0;
+  var afterItem = Math.max(0, sb - dc);
+  var vDiscAmt = Math.round(afterItem * vp / 100);
+  var net = Math.max(0, afterItem - vDiscAmt);
+
+  if(editVouNo){
+    var oldIdx = db.vous.findIndex(function(x){ return x.no===editVouNo; });
+    if(oldIdx!==-1){ revertVouStock(db.vous[oldIdx]); db.vous.splice(oldIdx,1); }
+  }
+  var v = {
+    no: document.getElementById("f-no").value,
+    type: page,
+    date: document.getElementById("f-dt").value,
+    party: pty,
+    tw: ptObj.tw || "-",
+    sman: document.getElementById("f-sm") ? document.getElementById("f-sm").value : "-",
+    loc: document.getElementById("f-loc").value,
+    pay: document.getElementById("f-pay").value,
+    rem: document.getElementById("f-rem").value.trim(),
+    rows: JSON.parse(JSON.stringify(rows)),
+    sub: sb, disc: dc, vp: vp, vDiscAmt: vDiscAmt, net: net,
+    ts: Date.now()
+  };
+  applyVouStock(v);
+  db.vous.unshift(v);
+  save(true); openPrint(v.no); resetVou(); drawSide();
+}
+
+function loadEditVou(no){
+  if(!(db.allowEditVou && db.allowEditVou[user.role])){ alert("⛔ ဘောင်ချာ ပြင်ဆင်ခွင့် (Edit Permission) မရှိပါ!"); return; }
+  var v = db.vous.find(function(x){ return x.no===no; }); if(!v) return;
+  page = v.type; editVouNo = v.no; rows = JSON.parse(JSON.stringify(v.rows));
+  go(page);
+  document.getElementById("f-dt").value = v.date;
+  document.getElementById("f-pty").value = v.party;
+  if(document.getElementById("f-sm")) document.getElementById("f-sm").value = v.sman;
+  document.getElementById("f-loc").value = v.loc;
+  document.getElementById("f-pay").value = v.pay;
+  document.getElementById("f-rem").value = v.rem||"";
+  document.getElementById("sm-vp").value = v.vp||0;
+  calcTot();
+}
+
+function delVou(no){
+  if(!(db.allowDelVou && db.allowDelVou[user.role])){ alert("⛔ ဘောင်ချာ ဖျက်ခွင့် (Delete Permission) မရှိပါ!"); return; }
+  if(!confirm("⚠ ဘောင်ချာ ("+no+") ကို ဖျက်မည်မှာ သေချာပါသလား?")) return;
+  var idx = db.vous.findIndex(function(x){ return x.no===no; });
+  if(idx !== -1){ revertVouStock(db.vous[idx]); db.vous.splice(idx, 1); save(true); go(page); }
+}
+
+function openPrint(no){
+  var v=db.vous.find(function(x){ return x.no===no; }); if(!v) return;
+  var cfg = db.printCfg || defaultDB.printCfg;
+  var pt = db.parties.find(function(p){ return p.name===v.party; }) || {};
+  var pTs = v.tw && v.tw!=="-" ? v.tw : (pt.tw || "-");
+  var pPh = pt.phone || "-";
+  var pAdd = pt.addr || "-";
+  var sz = cfg.size || "A4";
+  var dsn = cfg.design || "v-d1";
+  var pCls = sz==="80mm"?"paper-80mm":sz==="58mm"?"paper-58mm":sz==="A5"?"paper-a5":sz==="B5"?"paper-b5":"paper-a4";
+  document.getElementById("p-sz-lbl").innerText = sz + " | All Printers Ready";
+  var qrHtml = (cfg.showQR && cfg.qrImg) ? ("<div style='text-align:center;margin-top:6px'><img src='"+cfg.qrImg+"' style='width:95px;height:95px;border:1px solid #ccc;padding:2px'><div style='font-size:10px;font-weight:bold'>"+(cfg.qrLabel||"")+"</div></div>") : "";
+  var srTxt = (cfg.showSR && v.type!=="pur") ? (" | <b>SR:</b> "+v.sman) : "";
+  var discTh = cfg.showDisc ? "<th>Disc</th>" : "";
+  var colspan = cfg.showDisc ? 8 : 7;
+  var signHtml = (dsn==="v-d10") ? "<div style='display:flex;justify-content:space-between;margin-top:25px;text-align:center;font-size:11px'><div>___________________<br>Prepared By</div><div>___________________<br>Delivered By</div><div>___________________<br>Customer Signature</div></div>" : "";
+  document.getElementById("p-body").innerHTML = "<div class='"+pCls+" "+dsn+"'>" +
+    "<div style='text-align:center;border-bottom:2px solid #000;padding-bottom:6px'>" +
+    "<h2>"+db.lic.comp+"</h2><p>"+db.lic.addr+"</p>" +
+    (cfg.headerNote ? "<p style='font-style:italic;font-size:11px'>"+cfg.headerNote+"</p>" : "") +
+    "<h3 style='margin-top:4px'>"+v.no+" ("+v.date+")</h3></div>" +
+    "<div style='margin:6px 0;line-height:1.5;border-bottom:1px dashed #94a3b8;padding-bottom:5px'>" +
+    "<div><b>Party:</b> "+v.party+srTxt+" | <b>Pay:</b> "+v.pay+"</div>" +
+    "<div><b>Phone:</b> "+pPh+" | <b>Township (TS):</b> "+pTs+"</div>" +
+    "<div><b>Address (ADD):</b> "+pAdd+"</div></div>" +
+    "<table class='inv-tbl'><thead><tr><th>No</th><th>Code</th><th>Description</th><th>Qty</th><th>Unit</th><th>FOC</th><th>Price</th>"+discTh+"<th>Amount</th></tr></thead><tbody>" +
+    v.rows.map(function(r,i){ return "<tr><td>"+(i+1)+"</td><td>"+r.code+"</td><td>"+r.name+"</td><td>"+r.qty+"</td><td>"+r.unit+"</td><td>"+(r.focQty||0)+"</td><td>"+r.price.toLocaleString()+"</td>"+(cfg.showDisc?"<td>"+r.disc.toLocaleString()+"</td>":"")+"<td>"+r.amt.toLocaleString()+"</td></tr>"; }).join("") +
+    "</tbody><tfoot>" +
+    (v.vp>0 ? "<tr><td colspan='"+colspan+"' style='text-align:right'>Sub Total / Vou Disc ("+v.vp+"%):</td><td>"+v.sub.toLocaleString()+"</td></tr>" : "") +
+    "<tr><td colspan='"+colspan+"' style='text-align:right'><b>NET AMOUNT:</b></td><td><b>"+v.net.toLocaleString()+" Ks</b></td></tr></tfoot></table>" +
+    "<div style='display:flex;justify-content:space-between;align-items:flex-end;margin-top:8px'>" +
+    "<div style='font-size:11px'>"+(v.rem?"<b>Remark:</b> "+v.rem+"<br>":"")+"<p style='margin-top:4px'>"+(cfg.footerNote||"")+"</p></div>" + qrHtml + "</div>"+signHtml+"</div>";
+  document.getElementById("pmod").classList.remove("hidden");
+}
+
+var dfMode = "all", dfFrom = "", dfTo = "";
+function getFilterRange(){
+  var now = new Date();
+  var y = now.getFullYear(), m = String(now.getMonth()+1).padStart(2,"0"), d = String(now.getDate()).padStart(2,"0");
+  var today = y + "-" + m + "-" + d;
+  if(dfMode === "day") return { from: today, to: today };
+  if(dfMode === "month") return { from: y + "-" + m + "-01", to: y + "-" + m + "-31" };
+  if(dfMode === "year") return { from: y + "-01-01", to: y + "-12-31" };
+  if(dfMode === "custom") return { from: dfFrom || "0000-01-01", to: dfTo || "9999-12-31" };
+  return { from: "0000-01-01", to: "9999-12-31" };
+}
+function filterByDate(arr){
+  if(dfMode === "all") return arr;
+  var rng = getFilterRange();
+  return arr.filter(function(x){ return (!x.date || (x.date >= rng.from && x.date <= rng.to)); });
+}
+function renderDateBar(onChangeFn){
+  return "<div style='display:flex;flex-wrap:wrap;gap:5px;align-items:center;background:#f1f5f9;padding:6px 8px;border:1px solid #cbd5e1;margin-bottom:8px'>" +
+    "<b>📅 Date Filter:</b> " +
+    "<button type='button' class='btn "+(dfMode==="all"?"bp":"")+"' onclick='dfMode=\"all\";"+onChangeFn+"'>All</button>" +
+    "<button type='button' class='btn "+(dfMode==="day"?"bp":"")+"' onclick='dfMode=\"day\";"+onChangeFn+"'>Day (Today)</button>" +
+    "<button type='button' class='btn "+(dfMode==="month"?"bp":"")+"' onclick='dfMode=\"month\";"+onChangeFn+"'>Month</button>" +
+    "<button type='button' class='btn "+(dfMode==="year"?"bp":"")+"' onclick='dfMode=\"year\";"+onChangeFn+"'>Year</button>" +
+    "<span style='margin-left:6px'>Custom:</span>" +
+    "<input type='date' value='"+dfFrom+"' onchange='dfMode=\"custom\";dfFrom=this.value;"+onChangeFn+"' style='padding:3px;border:1px solid #94a3b8'>" +
+    "<span>to</span>" +
+    "<input type='date' value='"+dfTo+"' onchange='dfMode=\"custom\";dfTo=this.value;"+onChangeFn+"' style='padding:3px;border:1px solid #94a3b8'>" +
+    "</div>";
+}
+
+function drawDash(m){
+  var sales = filterByDate(db.vous.filter(function(v){ return v.type==="sale"; }));
+  var purs = filterByDate(db.vous.filter(function(v){ return v.type==="pur"; }));
+  var totSale = sales.reduce(function(s,v){ return s+v.net; },0);
+  var totPur = purs.reduce(function(s,v){ return s+v.net; },0);
+  var totDue = db.parties.filter(function(p){ return p.type==="Customer"; }).reduce(function(s,p){ return s+(p.bal||0); },0);
+  var totStk = db.items.reduce(function(s,i){ return s + getItemTotalValue(i); },0);
+
+  var twMap={}, prMap={}, tmMap={};
+  sales.forEach(function(v){
+    var tw = v.tw || "Unknown"; twMap[tw] = (twMap[tw]||0) + v.net;
+    var tm = v.sman || "Unknown"; tmMap[tm] = (tmMap[tm]||0) + v.net;
+    v.rows.forEach(function(r){ prMap[r.name] = (prMap[r.name]||0) + r.amt; });
+  });
+
+  function renderBars(obj, color){
+    var entries = Object.keys(obj).map(function(k){ return {k:k, v:obj[k]}; }).sort(function(a,b){ return b.v - a.v; }).slice(0,8);
+    if(!entries.length) return "<p style='color:#94a3b8;padding:15px;text-align:center'>No Sales Data In Selected Date</p>";
+    var max = Math.max.apply(null, entries.map(function(x){ return x.v; })) || 1;
+    return entries.map(function(x){
+      var pct = Math.round((x.v / max)*100);
+      return "<div class='bar-row'><div class='bar-lbl' title='"+x.k+"'>"+x.k+"</div><div class='bar-track'><div class='bar-fill' style='width:"+pct+"%;background:"+color+"'></div></div><div class='bar-val'>"+x.v.toLocaleString()+"</div></div>";
+    }).join("");
+  }
+
+  m.innerHTML = "<div class='h1'><span>📈 "+L("dash")+"</span><span class='badge' style='background:#dcfce7;color:#166534'>"+(db.lic?db.lic.comp:"OMINI ERP")+"</span></div>" +
+    renderDateBar("drawDash(document.getElementById(\"main-area\"))") +
+    "<div class='dash-cards'>" +
+    "<div class='dcard' style='border-left-color:#0284c7'><div>Total Sales</div><h2 style='color:#0284c7;font-size:17px'>"+totSale.toLocaleString()+" Ks</h2></div>" +
+    "<div class='dcard' style='border-left-color:#4338ca'><div>Total Purchase</div><h2 style='color:#4338ca;font-size:17px'>"+totPur.toLocaleString()+" Ks</h2></div>" +
+    "<div class='dcard' style='border-left-color:#dc2626'><div>Customer Due</div><h2 style='color:#dc2626;font-size:17px'>"+totDue.toLocaleString()+" Ks</h2></div>" +
+    "<div class='dcard' style='border-left-color:#16a34a'><div>Stock Value (FIFO)</div><h2 style='color:#16a34a;font-size:17px'>"+Math.round(totStk).toLocaleString()+" Ks</h2></div>" +
+    "</div>" +
+    "<div class='chart-grid'>" +
+    "<div class='cbox'><h4>📍 Sales by Township (မြို့နယ်အလိုက်)</h4>"+renderBars(twMap, "#0284c7")+"</div>" +
+    "<div class='cbox'><h4>📦 Top Products (ပစ္စည်းအလိုက်)</h4>"+renderBars(prMap, "#16a34a")+"</div>" +
+    "<div class='cbox'><h4>🧑‍💼 Sales by Team (SR အဖွဲ့အလိုက်)</h4>"+renderBars(tmMap, "#d97706")+"</div>" +
+    "<div class='cbox'><h4>📊 Low Stock Alert (လက်ကျန်နည်းပစ္စည်းများ)</h4>" +
+      (db.items.filter(function(i){ return i.stock<=20; }).map(function(i){ return "<div style='display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f1f5f9'><span><b>"+i.code+"</b> - "+i.name+"</span><span style='color:#dc2626'>"+formatStockByUnits(i)+"</span></div>"; }).join("") || "<p style='color:#16a34a;padding:15px;text-align:center'>All Stocks Healthy</p>") +
+    "</div></div>";
+}
+function drawUnt(m){
+  m.innerHTML = "<div class='h1'><span>📏 "+L("unt")+" (Custom Units)</span></div>" +
+    "<div class='fgrid'><div class='frow'><label>Unit Name *</label><input id='un-nm' placeholder='e.g. CTN, PKT, PCS, DZ, ဖာ, ဗူး'></div><div><button type='button' class='btn bg' id='btn-adun'>+ Add Unit</button></div></div>" +
+    "<div class='tbox'><table><thead><tr><th>No</th><th>Unit Name</th><th>Action</th></tr></thead><tbody>" +
+    db.unitList.map(function(u,i){ return "<tr><td>"+(i+1)+"</td><td><b>"+u+"</b></td><td><button type='button' class='btn br delun' data-i='"+i+"'>X</button></td></tr>"; }).join("") +
+    "</tbody></table></div>";
+  document.getElementById("btn-adun").onclick = function(){
+    var v = document.getElementById("un-nm").value.trim();
+    if(!v) return;
+    if(db.unitList.indexOf(v)===-1){ db.unitList.push(v); save(false); go("unt"); }
+  };
+  m.querySelectorAll(".delun").forEach(function(b){ b.onclick=function(){
+    db.unitList.splice(Number(this.getAttribute("data-i")),1); save(false); go("unt");
+  }; });
+}
+
+var tempHier = [];
+function drawPrc(m){
+  if(!tempHier.length){
+    tempHier = [
+      {unit:"CTN", qty:10, childUnit:"PKT", buy:0, sell:0},
+      {unit:"PKT", qty:12, childUnit:"PCS", buy:0, sell:0},
+      {unit:"PCS", qty:1, childUnit:"", buy:0, sell:0}
+    ];
+  }
+  var uOpts = db.unitList.map(function(u){ return "<option value='"+u+"'>"+u+"</option>"; }).join("");
+  m.innerHTML = "<div class='h1'><span>🏷 "+L("prc")+" (ကြီးစဉ်ငယ်လိုက် Unit သတ်မှတ်ရန်)</span></div>" +
+    "<div class='fgrid'>" +
+    "<div class='frow'><label>Item Code *</label><input id='p-cd' placeholder='P-001'></div>" +
+    "<div class='frow'><label>Item Name *</label><input id='p-nm' placeholder='Product Name'></div>" +
+    "<div class='frow'><label>Category</label><input id='p-cat' placeholder='e.g. Beverage' value='General'></div>" +
+    "<div class='frow'><label>Opening Stk</label><input type='number' id='p-st' value='0'></div>" +
+    "<div class='frow'><label>Opening Unit</label><select id='p-stu'>"+uOpts+"</select></div>" +
+    "<div></div></div>" +
+    "<div style='background:#f0fdf4;border:1px solid #86efac;padding:8px'>" +
+    "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:5px'><b>📊 အပေါ်/အောက် ကြီးစဉ်ငယ်လိုက် Unit သတ်မှတ်ခြင်း (ဥပမာ: 1 CTN = 10 PKT, 1 PKT = 12 PCS)</b><button type='button' class='btn bp' onclick='addHierRow()'>+ Add Level</button></div>" +
+    "<table style='background:#fff'><thead><tr><th>Level</th><th>Unit (အကြီး)</th><th>ပါဝင် Qty</th><th>Sub Unit (အသေး)</th><th>Buy Price</th><th>Sell Price</th><th>Act</th></tr></thead>" +
+    "<tbody id='h-rows'></tbody></table>" +
+    "<div style='text-align:right;margin-top:6px'><button type='button' class='btn bg' id='btn-addit'>💾 Save Product & Units</button></div>" +
+    "</div>" +
+    "<div class='tbox'><table><thead><tr><th>Code</th><th>Name</th><th>Category</th><th>Unit Hierarchy</th><th>Stock Balance</th><th>Act</th></tr></thead><tbody>" +
+    db.items.map(function(it,idx){
+      var uTxt = it.units ? Object.keys(it.units).map(function(u){ return u+"("+it.units[u].mult+")"; }).join(" > ") : "PCS(1)";
+      return "<tr><td><b>"+it.code+"</b></td><td>"+it.name+"</td><td>"+(it.category||"General")+"</td><td>"+uTxt+"</td><td>"+formatStockByUnits(it)+"</td><td><button type='button' class='btn bo editit' data-i='"+idx+"'>✏</button> <button type='button' class='btn br delit' data-i='"+idx+"'>X</button></td></tr>";
+    }).join("") + "</tbody></table></div>";
+
+  renderHierRows();
+
+  document.getElementById("btn-addit").onclick = function(){
+    var cd=document.getElementById("p-cd").value.trim(), nm=document.getElementById("p-nm").value.trim();
+    var cat=document.getElementById("p-cat").value.trim()||"General";
+    if(!cd || !nm){ alert("⚠ Code နှင့် Name ထည့်ပါ!"); return; }
+    syncHierFromDOM();
+    if(!tempHier.length){ alert("⚠ Unit အနည်းဆုံး ၁ ခု ထည့်ပါ!"); return; }
+
+    var units = {};
+    var multAcc = 1;
+    for(var i = tempHier.length - 1; i >= 0; i--){
+      var row = tempHier[i];
+      if(i < tempHier.length - 1){
+        multAcc = multAcc * (Number(row.qty)||1);
+      } else {
+        multAcc = 1;
+      }
+      units[row.unit] = { mult: multAcc, buy: Number(row.buy)||0, sell: Number(row.sell)||0 };
+    }
+    var smallest = tempHier[tempHier.length - 1];
+    var baseBuy = Number(smallest.buy)||0;
+    var baseSell = Number(smallest.sell)||0;
+
+    var openQty = Number(document.getElementById("p-st").value)||0;
+    var openU = document.getElementById("p-stu").value;
+    var openMult = (units[openU] && units[openU].mult) ? units[openU].mult : 1;
+    var totalBaseStk = openQty * openMult;
+
+    var ex = db.items.find(function(i){ return i.code===cd; });
+    if(ex){
+      ex.name=nm; ex.category=cat; ex.buy=baseBuy; ex.sell=baseSell; ex.units=units; ex.hierarchy=JSON.parse(JSON.stringify(tempHier));
+      if(openQty > 0){ ex.stock = totalBaseStk; ex.batches = [{ qty: totalBaseStk, cost: baseBuy, date: "Opening" }]; }
+    } else {
+      db.items.push({ code:cd, name:nm, category:cat, stock:totalBaseStk, buy:baseBuy, sell:baseSell, batches: totalBaseStk>0?[{qty:totalBaseStk,cost:baseBuy,date:"Opening"}]:[], units:units, hierarchy:JSON.parse(JSON.stringify(tempHier)) });
+    }
+    tempHier = [];
+    save(false); go("prc");
+  };
+
+  m.querySelectorAll(".editit").forEach(function(b){ b.onclick=function(){
+    var it = db.items[Number(this.getAttribute("data-i"))];
+    document.getElementById("p-cd").value = it.code;
+    document.getElementById("p-nm").value = it.name;
+    document.getElementById("p-cat").value = it.category||"General";
+    if(it.hierarchy && it.hierarchy.length){ tempHier = JSON.parse(JSON.stringify(it.hierarchy)); renderHierRows(); }
+  }; });
+  m.querySelectorAll(".delit").forEach(function(b){ b.onclick=function(){
+    if(confirm("Delete Product?")){ db.items.splice(Number(this.getAttribute("data-i")),1); save(false); go("prc"); }
+  }; });
+}
+
+function syncHierFromDOM(){
+  var trs = document.querySelectorAll("#h-rows tr");
+  if(!trs.length) return;
+  tempHier = [];
+  trs.forEach(function(tr){
+    tempHier.push({
+      unit: tr.querySelector(".hu-u").value,
+      qty: Number(tr.querySelector(".hu-q").value)||1,
+      childUnit: tr.querySelector(".hu-c").value,
+      buy: Number(tr.querySelector(".hu-b").value)||0,
+      sell: Number(tr.querySelector(".hu-s").value)||0
+    });
+  });
+}
+
+function addHierRow(){
+  syncHierFromDOM();
+  tempHier.push({unit:"PCS", qty:1, childUnit:"", buy:0, sell:0});
+  renderHierRows();
+}
+
+function renderHierRows(){
+  var tb = document.getElementById("h-rows"); if(!tb) return;
+  tb.innerHTML = tempHier.map(function(h,i){
+    var isLast = (i === tempHier.length - 1);
+    return "<tr>" +
+      "<td>Level "+(i+1)+"</td>" +
+      "<td><select class='hu-u'>"+db.unitList.map(function(u){ return "<option value='"+u+"' "+(h.unit===u?"selected":"")+">"+u+"</option>"; }).join("")+"</select></td>" +
+      "<td><input type='number' class='hu-q' value='"+(isLast?1:h.qty)+"' "+(isLast?"readonly style='background:#f1f5f9'":"min='1'")+"></td>" +
+      "<td><select class='hu-c' "+(isLast?"disabled":"")+"><option value=''>- Base Unit -</option>"+db.unitList.map(function(u){ return "<option value='"+u+"' "+(h.childUnit===u?"selected":"")+">"+u+"</option>"; }).join("")+"</select></td>" +
+      "<td><input type='number' class='hu-b' value='"+h.buy+"'></td>" +
+      "<td><input type='number' class='hu-s' value='"+h.sell+"'></td>" +
+      "<td><button type='button' class='btn br' style='padding:1px 6px' onclick='syncHierFromDOM();tempHier.splice("+i+",1);renderHierRows()'>X</button></td>" +
+      "</tr>";
+  }).join("");
+}
+
+function viewCostLayers(code){
+  var it = db.items.find(function(i){ return i.code===code; });
+  if(!it) return;
+  ensureItemBatches(it);
+  var totQ = 0, totV = 0;
+  var rowsHtml = it.batches.map(function(b, idx){
+    var subV = b.qty * b.cost;
+    totQ += b.qty;
+    totV += subV;
+    return "<tr><td>"+(idx+1)+"</td><td>"+(b.date||"-")+"</td><td style='text-align:right'><b>"+b.qty.toLocaleString()+"</b> PCS</td><td style='text-align:right'>"+Math.round(b.cost).toLocaleString()+" Ks</td><td style='text-align:right;color:#16a34a'><b>"+Math.round(subV).toLocaleString()+" Ks</b></td></tr>";
+  }).join("");
+
+  document.getElementById("p-sz-lbl").innerText = "Exact Cost Layer (FIFO Valuation)";
+  document.getElementById("p-body").innerHTML = "<div class='paper-a4'>" +
+    "<h3>📦 "+it.code+" - "+it.name+" (လက်ကျန် အသုတ်အလိုက် တန်ဖိုးစာရင်း)</h3>" +
+    "<p style='color:#475569;margin:4px 0 8px'>* အရင်ဝယ်ထားသော ဈေးဟောင်းအသုတ် (Batch 1) မှ စတင်နုတ်ယူ (FIFO) တွက်ချက်ထားပါသည်။</p>" +
+    "<table class='inv-tbl'><thead><tr><th>No</th><th>Purchase Date</th><th>Remaining Qty (PCS)</th><th>Unit Cost (PCS)</th><th>Layer Value</th></tr></thead><tbody>" +
+    (rowsHtml || "<tr><td colspan='5' style='text-align:center'>လက်ကျန် Batch မရှိပါ</td></tr>") +
+    "</tbody><tfoot><tr style='background:#f1f5f9'><td colspan='2' style='text-align:right'><b>TOTAL:</b></td><td style='text-align:right'><b>"+totQ.toLocaleString()+" PCS</b></td><td></td><td style='text-align:right;color:#16a34a;font-size:14px'><b>"+Math.round(totV).toLocaleString()+" Ks</b></td></tr></tfoot></table>" +
+    "</div>";
+  document.getElementById("pmod").classList.remove("hidden");
+}
+
+function drawStk(m){
+  var totVal = db.items.reduce(function(s,i){ return s + getItemTotalValue(i); },0);
+  var totVol = db.items.reduce(function(s,i){ return s + (Number(i.stock)||0); },0);
+  var usedUnits = [];
+  db.items.forEach(function(it){
+    var uKeys = it.units ? Object.keys(it.units) : ["PCS"];
+    uKeys.forEach(function(u){ if(usedUnits.indexOf(u)===-1) usedUnits.push(u); });
+  });
+  if(!usedUnits.length) usedUnits = ["PCS"];
+
+  var uHeaders = usedUnits.map(function(u){ return "<th style='background:#dbeafe;color:#1e3a8a;text-align:center'>"+u+"</th>"; }).join("");
+
+  m.innerHTML = "<div class='h1'><span>📊 "+L("stk")+"</span>" +
+    "<div style='display:flex;gap:6px;flex-wrap:wrap'>" +
+    "<span class='badge' style='background:#fef3c7;color:#92400e;font-size:12px'>Total Volume: "+totVol.toLocaleString()+"</span>" +
+    "<span class='badge' style='background:#dcfce7;color:#166534;font-size:12px'>"+L("tsval")+": "+Math.round(totVal).toLocaleString()+" Ks</span>" +
+    "</div></div>" +
+    "<div class='tbox'><table><thead><tr><th>"+L("code")+"</th><th>"+L("desc")+"</th>"+uHeaders+"<th>Stock Volume</th><th>Latest Buy</th><th>Sell Price</th><th>Stock Value (FIFO)</th><th>Cost Layers</th><th>Purchase History (Remark)</th></tr></thead><tbody>" +
+    (db.items.length ? db.items.map(function(i){
+      var uCells = usedUnits.map(function(u){
+        var val = (i.units && i.units[u]) ? getQtyInUnit(i, u) : "-";
+        return "<td style='text-align:center;font-weight:bold;color:"+(val>0?"#0284c7":"#94a3b8")+"'>"+val+"</td>";
+      }).join("");
+      var stkVal = getItemTotalValue(i);
+      var histTxt = (i.buyLog && i.buyLog.length) ? i.buyLog.join(" | ") : "-";
+      return "<tr><td><b>"+i.code+"</b></td><td>"+i.name+"</td>"+uCells+
+        "<td style='text-align:right;font-weight:bold'>"+(i.stock||0).toLocaleString()+"</td>" +
+        "<td style='text-align:right'>"+(i.buy||0).toLocaleString()+"</td>" +
+        "<td style='text-align:right'>"+(i.sell||0).toLocaleString()+"</td>" +
+        "<td style='text-align:right;color:#16a34a'><b>"+Math.round(stkVal).toLocaleString()+"</b></td>" +
+        "<td style='text-align:center'><button type='button' class='btn bp' style='padding:2px 6px;font-size:11px' onclick='viewCostLayers(\""+i.code+"\")'>🔍 Layers</button></td>" +
+        "<td style='font-size:11px;color:#475569'>"+histTxt+"</td></tr>";
+    }).join("") : "<tr><td colspan='"+(8+usedUnits.length)+"' style='text-align:center'>"+L("noit")+"</td></tr>") +
+    "</tbody></table></div>";
+}
+
+function onDmgPick(val){
+  var code = val.split(" - ")[0].trim();
+  document.getElementById("d-i").value = code;
+  var it = db.items.find(function(i){ return i.code===code; });
+  var uSel = document.getElementById("d-u");
+  if(it && uSel){
+    var uList = it.units ? Object.keys(it.units) : ["PCS"];
+    uSel.innerHTML = uList.map(function(u){ return "<option value='"+u+"'>"+u+"</option>"; }).join("");
+  }
+}
+function drawDmg(m){
+  var opts=db.items.map(function(i){ return "<option value='"+i.code+"'>"+i.code+" - "+i.name+"</option>"; }).join("");
+  m.innerHTML = "<div class='h1'><span>⚠ "+L("dmg")+"</span></div>" +
+    "<div class='fgrid'><div class='frow'><label>Product</label><input list='dl-dmg' id='d-i' placeholder='Code/Name...' onchange='onDmgPick(this.value)'><datalist id='dl-dmg'>"+opts+"</datalist></div>" +
+    "<div class='frow'><label>Unit</label><select id='d-u'><option value='PCS'>PCS</option></select></div>" +
+    "<div class='frow'><label>Damage Qty</label><input type='number' id='d-q' value='1' min='1'></div>" +
+    "<div class='frow'><label>Reason</label><select id='d-r'><option>Damaged / Broken</option><option>Expired</option><option>Lost / Missing</option></select></div>" +
+    "<div class='frow'><label>Note</label><input id='d-nt' placeholder='Remark...'></div>" +
+    "<div><button type='button' class='btn br' id='btn-sdmg'>⚠ Record Damage</button></div></div>" +
+    "<div class='tbox'><table><thead><tr><th>Date</th><th>Code</th><th>Name</th><th>Unit</th><th>Qty</th><th>Loss Value</th><th>Reason</th><th>Note</th><th>Act</th></tr></thead><tbody>" +
+    db.dmgs.map(function(d, idx){ return "<tr><td>"+d.date+"</td><td><b>"+d.code+"</b></td><td>"+d.name+"</td><td>"+d.unit+"</td><td>"+d.qty+"</td><td style='color:#dc2626'><b>"+Math.round(d.loss||0).toLocaleString()+"</b></td><td>"+d.reason+"</td><td>"+(d.note||"-")+"</td><td><button type='button' class='btn br deldmg' data-i='"+idx+"'>X</button></td></tr>"; }).join("") +
+    "</tbody></table></div>";
+  document.getElementById("btn-sdmg").onclick = function(){
+    var code = document.getElementById("d-i").value.trim();
+    var it = db.items.find(function(i){ return i.code===code; });
+    if(!it){ alert("⚠ ပစ္စည်း ရွေးချယ်ပါ!"); return; }
+    var u = document.getElementById("d-u").value;
+    var q = Number(document.getElementById("d-q").value)||0;
+    if(q<=0){ alert("⚠ အရေအတွက် မှန်ကန်စွာ ထည့်ပါ!"); return; }
+    var ui = getUnitInfo(it, u);
+    var baseQ = q * ui.mult;
+    if(it.stock < baseQ){ alert("⛔ Stock မလုံလောက်ပါ!"); return; }
+    var loss = consumeItemBatches(it, baseQ);
+    db.dmgs.unshift({id:Date.now(), date:new Date().toISOString().split("T")[0], code:it.code, name:it.name, unit:u, qty:q, baseQty:baseQ, loss:loss, reason:document.getElementById("d-r").value, note:document.getElementById("d-nt").value.trim()});
+    save(false); go("dmg");
+  };
+  m.querySelectorAll(".deldmg").forEach(function(b){ b.onclick=function(){
+    if(confirm("Delete Damage Record?")){ db.dmgs.splice(Number(this.getAttribute("data-i")),1); save(false); go("dmg"); }
+  }; });
+}
+
+function drawOut(m){
+  var dueList = db.parties.filter(function(p){ return (p.bal||0)>0; });
+  m.innerHTML = "<div class='h1'><span>💰 "+L("out")+"</span></div>" +
+    "<div class='tbox'><table><thead><tr><th>"+L("type")+"</th><th>"+L("pname")+"</th><th>"+L("phone")+"</th><th>"+L("tw")+"</th><th>"+L("due")+"</th><th>Action</th></tr></thead><tbody>" +
+    (dueList.length ? dueList.map(function(p){ return "<tr><td><span class='badge'>"+p.type+"</span></td><td><b>"+p.name+"</b></td><td>"+p.phone+"</td><td>"+p.tw+"</td><td style='color:#dc2626'><b>"+p.bal.toLocaleString()+" Ks</b></td><td><button type='button' class='btn bg paydue' data-n='"+p.name+"'>💵 Receive/Pay</button></td></tr>"; }).join("") : "<tr><td colspan='6' style='text-align:center'>ကြွေးကျန်စာရင်း မရှိပါ</td></tr>") +
+    "</tbody></table></div>";
+  m.querySelectorAll(".paydue").forEach(function(b){ b.onclick=function(){
+    var nm=this.getAttribute("data-n"), pt=db.parties.find(function(p){ return p.name===nm; }); if(!pt) return;
+    var amt=Number(prompt(nm+" အတွက် ငွေပေးချေမည့် ပမာဏ ထည့်ပါ (လက်ရှိကြွေးကျန်: "+pt.bal+"):", pt.bal))||0;
+    if(amt>0){ pt.bal=Math.max(0,pt.bal-amt); save(false); go("out"); }
+  }; });
+}
+function drawPty(m, pType){
+  var list = db.parties.filter(function(p){ return p.type===pType; });
+  var twOpts = (db.townships||[]).map(function(t){ return "<option value='"+t+"'>"; }).join("");
+  m.innerHTML = "<div class='h1'><span>"+(pType==="Customer"?"👥 "+L("cust"):"🏭 "+L("supp"))+"</span></div>" +
+    "<div class='fgrid'>" +
+    "<div class='frow'><label>"+L("pname")+" *</label><input id='pt-n' placeholder='Name...'></div>" +
+    "<div class='frow'><label>"+L("phone")+"</label><input id='pt-p' placeholder='09-...'></div>" +
+    "<div class='frow'><label>"+L("tw")+"</label><input list='dl-tw' id='pt-tw' placeholder='Township...'><datalist id='dl-tw'>"+twOpts+"</datalist></div>" +
+    "<div class='frow'><label>Group</label><input id='pt-g' placeholder='e.g. Retail/Wholesale' value='General'></div>" +
+    "<div class='frow'><label>"+L("addr")+"</label><input id='pt-a' placeholder='Address...'></div>" +
+    "<div><button type='button' class='btn bp' id='btn-addp'>"+L("addp")+"</button></div>" +
+    "</div>" +
+    "<div class='tbox'><table><thead><tr><th>"+L("pname")+"</th><th>Group</th><th>"+L("phone")+"</th><th>"+L("tw")+"</th><th>"+L("addr")+"</th><th>"+L("due")+"</th><th>Act</th></tr></thead><tbody>" +
+    list.map(function(p){
+      var realIdx = db.parties.indexOf(p);
+      return "<tr><td><b>"+p.name+"</b></td><td>"+(p.group||"General")+"</td><td>"+p.phone+"</td><td>"+p.tw+"</td><td>"+p.addr+"</td><td>"+(p.bal||0).toLocaleString()+"</td>" +
+        "<td><button type='button' class='btn bo edpt' data-i='"+realIdx+"'>✏</button> <button type='button' class='btn br delpt' data-i='"+realIdx+"'>X</button></td></tr>";
+    }).join("") +
+    "</tbody></table></div>";
+  document.getElementById("btn-addp").onclick = function(){
+    var n=document.getElementById("pt-n").value.trim(), twVal=document.getElementById("pt-tw").value.trim()||"-";
+    if(!n){alert("⚠ အမည် ထည့်ပါ!");return;}
+    if(twVal!=="-" && db.townships.indexOf(twVal)===-1) db.townships.push(twVal);
+    var ex = db.parties.find(function(x){ return x.name===n && x.type===pType; });
+    if(ex){
+      ex.group = document.getElementById("pt-g").value.trim()||"General";
+      ex.phone = document.getElementById("pt-p").value.trim()||"-";
+      ex.tw = twVal;
+      ex.addr = document.getElementById("pt-a").value.trim()||"-";
+    } else {
+      db.parties.push({name:n,type:pType,group:document.getElementById("pt-g").value.trim()||"General",phone:document.getElementById("pt-p").value.trim()||"-",tw:twVal,addr:document.getElementById("pt-a").value.trim()||"-",bal:0});
+    }
+    save(true); go(pType==="Customer"?"cust":"supp");
+  };
+  m.querySelectorAll(".edpt").forEach(function(b){ b.onclick = function(){
+    var p = db.parties[Number(this.getAttribute("data-i"))];
+    document.getElementById("pt-n").value = p.name;
+    document.getElementById("pt-p").value = p.phone;
+    document.getElementById("pt-tw").value = p.tw;
+    document.getElementById("pt-g").value = p.group||"General";
+    document.getElementById("pt-a").value = p.addr;
+  }; });
+  m.querySelectorAll(".delpt").forEach(function(b){ b.onclick = function(){
+    if(confirm("ဤစာရင်းကို ဖျက်မည်မှာ သေချာပါသလား?")){ db.parties.splice(Number(this.getAttribute("data-i")),1); save(true); go(pType==="Customer"?"cust":"supp"); }
+  }; });
+}
+
+function drawSman(m){
+  m.innerHTML = "<div class='h1'><span>🧑💼 "+L("sman")+"</span></div>" +
+    "<div class='fgrid'><div class='frow'><label>SR Name *</label><input id='sr-n' placeholder='SR-4'></div><div class='frow'><label>Phone</label><input id='sr-p' placeholder='09-...'></div><div class='frow'><label>Target</label><input type='number' id='sr-t' value='0'></div><div><button type='button' class='btn bp' id='btn-adsr'>+ Add SR</button></div></div>" +
+    "<div class='tbox'><table><thead><tr><th>SR Name</th><th>Phone</th><th>Sales Target</th><th>Total Sold</th><th>Act</th></tr></thead><tbody>" +
+    db.srList.map(function(s,i){ var sold = db.vous.filter(function(v){ return v.type==="sale"&&v.sman===s.name; }).reduce(function(sum,v){ return sum+v.net; },0); return "<tr><td><b>"+s.name+"</b></td><td>"+s.phone+"</td><td>"+(s.target||0).toLocaleString()+"</td><td style='color:#16a34a'><b>"+sold.toLocaleString()+"</b></td><td><button type='button' class='btn br delsr' data-i='"+i+"'>X</button></td></tr>"; }).join("") +
+    "</tbody></table></div>";
+  document.getElementById("btn-adsr").onclick = function(){
+    var n=document.getElementById("sr-n").value.trim(); if(!n) return;
+    if(db.smen.indexOf(n)===-1) db.smen.push(n);
+    db.srList.push({name:n,phone:document.getElementById("sr-p").value.trim()||"-",tw:"All",target:Number(document.getElementById("sr-t").value)||0});
+    save(false); go("sman");
+  };
+  m.querySelectorAll(".delsr").forEach(function(b){ b.onclick=function(){
+    var idx=Number(this.getAttribute("data-i")), nm=db.srList[idx].name;
+    db.srList.splice(idx,1); var si=db.smen.indexOf(nm); if(si!==-1) db.smen.splice(si,1); save(false); go("sman");
+  }; });
+}
+
+function drawAcc(m){
+  var cOpts = db.accCats.map(function(c){ return "<option value='"+c+"'>"+c+"</option>"; }).join("");
+  m.innerHTML = "<div class='h1'><span>📒 "+L("acc")+"</span></div>" +
+    "<div class='fgrid'><div class='frow'><label>Type</label><select id='ac-t'><option value='Expense'>Expense (-)</option><option value='Income'>Other Income (+)</option></select></div><div class='frow'><label>Category</label><select id='ac-c'>"+cOpts+"</select></div><div class='frow'><label>Amount *</label><input type='number' id='ac-a' value='0'></div><div class='frow' style='grid-column:span 2'><label>Note</label><input id='ac-n' placeholder='Description...'></div><div><button type='button' class='btn bg' id='btn-adac'>+ Save Entry</button></div></div>" +
+    "<div class='tbox'><table><thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Amount</th><th>Note</th><th>Act</th></tr></thead><tbody>" +
+    db.accs.map(function(a, idx){ return "<tr><td>"+a.date+"</td><td><span class='badge' style='background:"+(a.type==="Income"?"#dcfce7":"#fee2e2")+"'>"+a.type+"</span></td><td>"+a.cat+"</td><td><b>"+a.amt.toLocaleString()+"</b></td><td>"+(a.note||"-")+"</td><td><button type='button' class='btn br delac' data-i='"+idx+"'>X</button></td></tr>"; }).join("") +
+    "</tbody></table></div>";
+  document.getElementById("btn-adac").onclick = function(){
+    var amt=Number(document.getElementById("ac-a").value)||0; if(amt<=0) return;
+    db.accs.unshift({id:Date.now(), date:new Date().toISOString().split("T")[0],type:document.getElementById("ac-t").value,cat:document.getElementById("ac-c").value,amt:amt,note:document.getElementById("ac-n").value.trim()});
+    save(false); go("acc");
+  };
+  m.querySelectorAll(".delac").forEach(function(b){ b.onclick=function(){
+    if(confirm("Delete Entry?")){ db.accs.splice(Number(this.getAttribute("data-i")),1); save(false); go("acc"); }
+  }; });
+}
+
+var curRepKey = "pnl";
+function exportReport(fmt){
+  var el = document.getElementById("rep-content"); if(!el) return;
+  var title = "OMINI_Report_" + curRepKey + "_" + new Date().toISOString().split("T")[0];
+  var htmlStr = "<html><head><meta charset='utf-8'><style>table{border-collapse:collapse;width:100%}th,td{border:1px solid #000;padding:5px;font-size:11px}</style></head><body><h2>"+(db.lic?db.lic.comp:"OMINI ERP")+" - "+curRepKey.toUpperCase()+"</h2>"+el.innerHTML+"</body></html>";
+  if(fmt === "excel"){
+    var a = document.createElement("a");
+    a.href = "data:application/vnd.ms-excel;charset=utf-8," + encodeURIComponent(htmlStr);
+    a.download = title + ".xls"; a.click();
+  } else if(fmt === "word"){
+    var a = document.createElement("a");
+    a.href = "data:application/msword;charset=utf-8," + encodeURIComponent(htmlStr);
+    a.download = title + ".doc"; a.click();
+  } else if(fmt === "ppt"){
+    var a = document.createElement("a");
+    a.href = "data:application/vnd.ms-powerpoint;charset=utf-8," + encodeURIComponent(htmlStr);
+    a.download = title + ".ppt"; a.click();
+  } else if(fmt === "pdf"){
+    document.getElementById("p-sz-lbl").innerText = "PDF Export";
+    document.getElementById("p-body").innerHTML = "<div class='paper-a4'><h2>"+(db.lic?db.lic.comp:"OMINI ERP")+"</h2>"+el.innerHTML+"</div>";
+    document.getElementById("pmod").classList.remove("hidden");
+    setTimeout(function(){ window.print(); }, 300);
+  }
+}
+
+function importCSVReport(e){
+  var f = e.target.files[0]; if(!f) return;
+  var r = new FileReader();
+  r.onload = function(){
+    var lines = r.result.split(/\r?\n/).filter(function(x){ return x.trim(); });
+    if(lines.length < 2){ alert("⚠ Import ဖိုင်ထဲတွင် ဒေတာ မရှိပါ!"); return; }
+    var added = 0;
+    for(var i=1; i<lines.length; i++){
+      var cols = lines[i].split(",");
+      if(cols.length >= 2 && cols[0].trim()){
+        var cd = cols[0].trim(), nm = cols[1].trim();
+        if(!db.items.some(function(x){ return x.code===cd; })){
+          var st = Number(cols[3])||0, by = Number(cols[4])||0, sl = Number(cols[5])||0;
+          db.items.push({ code:cd, name:nm, category:cols[2]?cols[2].trim():"General", stock:st, buy:by, sell:sl, batches:st>0?[{qty:st,cost:by,date:"Import"}]:[], units:{PCS:{mult:1,buy:by,sell:sl}} });
+          added++;
+        }
+      }
+    }
+    save(false);
+    alert("✅ CSV မှ ပစ္စည်း ("+added+") မျိုး Import သွင်းပြီးပါပြီ!");
+  };
+  r.readAsText(f);
+}
+
+function drawRep(m){
+  var reps = [ ["pnl", L("pnl_true")], ["raw", L("raw_data")], ["amt", L("amt_only")], ["amtc", L("amt_cust")], ["bycd", L("by_code")], ["bycu", L("by_cust")], ["nocu", L("no_sales")], ["bytw", L("by_tw")], ["foc", L("by_foc")], ["inv", L("by_inv")], ["sm", L("sm_amt")], ["pur", L("pur_rep")], ["due", L("due_rep")] ];
+  m.innerHTML = "<div class='h1'><span>📑 "+L("rep")+"</span></div>" +
+    "<div id='rep-dbar'>"+renderDateBar("drawRep(document.getElementById(\"main-area\"))")+"</div>" +
+    "<div class='bi-wrap'><div class='bi-side'>" + reps.map(function(r){ return "<div class='bitm "+(r[0]===curRepKey?"act":"")+"' data-r='"+r[0]+"'>"+r[1]+"</div>"; }).join("") + "</div>" +
+    "<div class='bi-body'>" +
+    "<div class='exp-bar'><b>Export / Import:</b> " +
+    "<button type='button' class='btn bg' onclick='exportReport(\"excel\")'>📊 Excel</button>" +
+    "<button type='button' class='btn bp' onclick='exportReport(\"word\")'>📝 Word</button>" +
+    "<button type='button' class='btn bo' onclick='exportReport(\"ppt\")'>📽 PowerPoint</button>" +
+    "<button type='button' class='btn br' onclick='exportReport(\"pdf\")'>📄 PDF</button>" +
+    "<label class='btn' style='cursor:pointer'>📥 Import CSV<input type='file' accept='.csv' onchange='importCSVReport(event)' style='display:none'></label>" +
+    "</div><div id='rep-content'></div></div></div>";
+  m.querySelectorAll(".bitm").forEach(function(b){ b.onclick=function(){
+    m.querySelectorAll(".bitm").forEach(function(x){ x.classList.remove("act"); });
+    this.classList.add("act");
+    renderRep(this.getAttribute("data-r"));
+  }; });
+  renderRep(curRepKey);
+}
+
+function renderRep(k){
+  curRepKey = k;
+  var out = document.getElementById("rep-content"); if(!out) return;
+  var sales = filterByDate(db.vous.filter(function(v){ return v.type==="sale"; }));
+  var rets = filterByDate(db.vous.filter(function(v){ return v.type==="ret"; }));
+  var purs = filterByDate(db.vous.filter(function(v){ return v.type==="pur"; }));
+  var fDmgs = filterByDate(db.dmgs);
+  var fAccs = filterByDate(db.accs);
+
+  if(k==="pnl"){
+    var gSales = sales.reduce(function(s,v){ return s+v.net; },0);
+    var sRet = rets.reduce(function(s,v){ return s+v.net; },0);
+    var nSales = gSales - sRet;
+    var cogs = sales.reduce(function(s,v){ return s+v.rows.reduce(function(rs,r){ return rs+(r.qty*(r.cost||0)*r.mult); },0); },0) - rets.reduce(function(s,v){ return s+v.rows.reduce(function(rs,r){ return rs+(r.qty*(r.cost||0)*r.mult); },0); },0);
+    var gProf = nSales - cogs;
+    var oInc = fAccs.filter(function(a){ return a.type==="Income"; }).reduce(function(s,a){ return s+a.amt; },0);
+    var focC = sales.reduce(function(s,v){ return s+v.rows.reduce(function(rs,r){ return rs+(r.focVal||0); },0); },0);
+    var dmgL = fDmgs.reduce(function(s,d){ return s+(d.loss||0); },0);
+    var opEx = fAccs.filter(function(a){ return a.type==="Expense"; }).reduce(function(s,a){ return s+a.amt; },0);
+    var netP = gProf + oInc - focC - dmgL - opEx;
+    out.innerHTML = "<h3>"+L("pnl_true")+" ("+dfMode.toUpperCase()+")</h3><table class='inv-tbl' style='max-width:520px'>" +
+      "<tr><td>"+L("gross_sales")+"</td><td style='text-align:right'><b>"+Math.round(gSales).toLocaleString()+"</b></td></tr>" +
+      "<tr><td>"+L("sale_ret")+"</td><td style='text-align:right;color:#dc2626'>-"+Math.round(sRet).toLocaleString()+"</td></tr>" +
+      "<tr style='background:#f1f5f9'><td><b>"+L("net_sales")+"</b></td><td style='text-align:right'><b>"+Math.round(nSales).toLocaleString()+"</b></td></tr>" +
+      "<tr><td>"+L("cogs")+"</td><td style='text-align:right;color:#dc2626'>-"+Math.round(cogs).toLocaleString()+"</td></tr>" +
+      "<tr style='background:#eff6ff'><td><b>"+L("gross_prof")+"</b></td><td style='text-align:right;color:#1d4ed8'><b>"+Math.round(gProf).toLocaleString()+"</b></td></tr>" +
+      "<tr><td>"+L("other_inc")+"</td><td style='text-align:right;color:#16a34a'>+"+Math.round(oInc).toLocaleString()+"</td></tr>" +
+      "<tr><td>"+L("foc_cost")+"</td><td style='text-align:right;color:#dc2626'>-"+Math.round(focC).toLocaleString()+"</td></tr>" +
+      "<tr><td>"+L("dmg_loss")+"</td><td style='text-align:right;color:#dc2626'>-"+Math.round(dmgL).toLocaleString()+"</td></tr>" +
+      "<tr><td>"+L("op_exp")+"</td><td style='text-align:right;color:#dc2626'>-"+Math.round(opEx).toLocaleString()+"</td></tr>" +
+      "<tr style='background:"+(netP>=0?"#dcfce7":"#fee2e2")+";font-size:14px'><td><b>"+L("net_prof")+"</b></td><td style='text-align:right;color:"+(netP>=0?"#15803d":"#b91c1c")+"'><b>"+Math.round(netP).toLocaleString()+" Ks</b></td></tr></table>";
+  } else if(k==="raw"){
+    var rawRows = [];
+    sales.forEach(function(v){
+      var pt = db.parties.find(function(p){ return p.name===v.party; }) || {};
+      v.rows.forEach(function(r){
+        rawRows.push("<tr>" +
+          "<td>"+v.date+"</td><td><b>"+v.no+"</b></td><td>"+(v.loc||"Main Store")+"</td><td>"+(v.sman||"-")+"</td>" +
+          "<td>"+v.party+"</td><td>"+(v.tw&&v.tw!=="-"?v.tw:(pt.tw||"-"))+"</td><td>"+(pt.group||"General")+"</td><td>"+v.pay+"</td>" +
+          "<td><b>"+r.code+"</b></td><td>"+r.name+"</td><td>"+(r.category||"General")+"</td><td>MMK</td>" +
+          "<td>"+r.unit+"</td><td>"+r.qty+"</td><td>"+r.price.toLocaleString()+"</td><td>"+(r.qty*r.price).toLocaleString()+"</td>" +
+          "<td>"+(r.disc||0).toLocaleString()+"</td><td>"+(v.vDiscAmt||0).toLocaleString()+"</td><td><b>"+v.net.toLocaleString()+"</b></td>" +
+          "</tr>");
+      });
+    });
+    out.innerHTML = "<h3 style='margin-bottom:6px'>Sales By Raw Data (Galaxy Format)</h3>" +
+      "<div style='overflow-x:auto'><table><thead><tr style='background:#bae6fd'>" +
+      "<th>date</th><th>reference</th><th>location</th><th>salesmen</th><th>customer</th><th>township</th><th>customergroup</th><th>paytype</th><th>code</th><th>description</th><th>category</th><th>currency</th><th>unit</th><th>qty</th><th>price</th><th>amount</th><th>itemdiscount</th><th>discount</th><th>netamount</th>" +
+      "</tr></thead><tbody>" + (rawRows.join("") || "<tr><td colspan='19' style='text-align:center'>No Sales Records</td></tr>") + "</tbody></table></div>";
+  } else if(k==="amtc" || k==="bycu"){
+    var cmap = {};
+    sales.forEach(function(v){ cmap[v.party]=(cmap[v.party]||0)+v.net; });
+    out.innerHTML = "<h3>Customer Amount Report (With ADD / TS / PH)</h3><table><thead><tr><th>Customer</th><th>Phone (PH)</th><th>Township (TS)</th><th>Address (ADD)</th><th>Total Sales</th></tr></thead><tbody>" +
+      Object.keys(cmap).map(function(c){
+        var pt = db.parties.find(function(p){ return p.name===c; }) || {};
+        return "<tr><td><b>"+c+"</b></td><td>"+(pt.phone||"-")+"</td><td>"+(pt.tw||"-")+"</td><td>"+(pt.addr||"-")+"</td><td><b>"+cmap[c].toLocaleString()+" Ks</b></td></tr>";
+      }).join("") + "</tbody></table>";
+  } else if(k==="inv" || k==="pur"){
+    var list = k==="pur"?purs:sales;
+    out.innerHTML = "<table><thead><tr><th>Voucher</th><th>Type</th><th>Date</th><th>Party</th><th>SR</th><th>Pay</th><th>Net Amount</th></tr></thead><tbody>" +
+      list.map(function(v){ return "<tr><td><b>"+v.no+"</b></td><td>"+v.type.toUpperCase()+"</td><td>"+v.date+"</td><td>"+v.party+"</td><td>"+v.sman+"</td><td>"+v.pay+"</td><td><b>"+v.net.toLocaleString()+"</b></td></tr>"; }).join("") + "</tbody></table>";
+  } else if(k==="bycd" || k==="foc"){
+    var map = {};
+    sales.forEach(function(v){ v.rows.forEach(function(r){
+      if(!map[r.code]) map[r.code]={code:r.code,name:r.name,qty:0,foc:0,amt:0};
+      map[r.code].qty += r.qty*r.mult; map[r.code].foc += (r.focQty||0)*r.mult; map[r.code].amt += r.amt;
+    }); });
+    out.innerHTML = "<table><thead><tr><th>Code</th><th>Product</th><th>Sold (PCS)</th><th>FOC (PCS)</th><th>Total Amount</th></tr></thead><tbody>" +
+      Object.values(map).map(function(x){ return "<tr><td><b>"+x.code+"</b></td><td>"+x.name+"</td><td>"+x.qty+"</td><td>"+x.foc+"</td><td><b>"+x.amt.toLocaleString()+"</b></td></tr>"; }).join("") + "</tbody></table>";
+  } else if(k==="nocu"){
+    var active = new Set(sales.map(function(v){ return v.party; }));
+    var noS = db.parties.filter(function(p){ return p.type==="Customer" && !active.has(p.name); });
+    out.innerHTML = "<table><thead><tr><th>Customer</th><th>Phone</th><th>Township</th><th>Address</th></tr></thead><tbody>" +
+      noS.map(function(c){ return "<tr><td><b>"+c.name+"</b></td><td>"+c.phone+"</td><td>"+c.tw+"</td><td>"+c.addr+"</td></tr>"; }).join("") + "</tbody></table>";
+  } else if(k==="bytw"){
+    var tmap = {}; sales.forEach(function(v){ var t=v.tw||"-"; tmap[t]=(tmap[t]||0)+v.net; });
+    out.innerHTML = "<table><thead><tr><th>Township</th><th>Total Sales</th></tr></thead><tbody>" +
+      Object.keys(tmap).map(function(t){ return "<tr><td><b>"+t+"</b></td><td><b>"+tmap[t].toLocaleString()+" Ks</b></td></tr>"; }).join("") + "</tbody></table>";
+  } else if(k==="sm"){
+    var smap = {}; sales.forEach(function(v){ smap[v.sman]=(smap[v.sman]||0)+v.net; });
+    out.innerHTML = "<table><thead><tr><th>Sales Team (SR)</th><th>Total Sales</th></tr></thead><tbody>" +
+      Object.keys(smap).map(function(s){ return "<tr><td><b>"+s+"</b></td><td><b>"+smap[s].toLocaleString()+" Ks</b></td></tr>"; }).join("") + "</tbody></table>";
+  } else if(k==="due"){
+    var dues = db.parties.filter(function(p){ return (p.bal||0)>0; });
+    out.innerHTML = "<table><thead><tr><th>Type</th><th>Party</th><th>Phone</th><th>Township</th><th>Due Amount</th></tr></thead><tbody>" +
+      dues.map(function(p){ return "<tr><td>"+p.type+"</td><td><b>"+p.name+"</b></td><td>"+p.phone+"</td><td>"+p.tw+"</td><td style='color:#dc2626'><b>"+p.bal.toLocaleString()+" Ks</b></td></tr>"; }).join("") + "</tbody></table>";
+  } else {
+    var tot = sales.reduce(function(s,v){ return s+v.net; },0);
+    out.innerHTML = "<h3>"+L(k)+" ("+dfMode.toUpperCase()+")</h3><p style='font-size:16px;margin-top:10px'>Total Sales Amount: <b style='color:#16a34a'>"+tot.toLocaleString()+" Ks</b> ("+sales.length+" Invoices)</p>";
+  }
+}
+function drawUsr(m){
+  var roles=Object.keys(db.perms);
+  m.innerHTML = "<div class='h1'><span>🔐 "+L("usr")+"</span></div>" +
+    "<div style='background:#f8fafc;border:1px solid #cbd5e1;padding:8px'>" +
+    "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px'><b>Role Permission, Price / FOC / Discount & Voucher Control</b><button type='button' class='btn bg' id='btn-svperm'>💾 Save Permissions</button></div>" +
+    "<div style='overflow-x:auto'><table><thead><tr><th>Role</th>" +
+    "<th style='background:#fee2e2;color:#991b1b'>0 Stock</th>" +
+    "<th style='background:#fef3c7;color:#92400e'>Edit Vou</th>" +
+    "<th style='background:#fef3c7;color:#92400e'>Del Vou</th>" +
+    "<th style='background:#dcfce7;color:#166534'>Edit Price</th>" +
+    "<th style='background:#dcfce7;color:#166534'>Allow FOC</th>" +
+    "<th style='background:#dcfce7;color:#166534'>Allow Disc</th>" +
+    MODS.map(function(md){ return "<th style='font-size:10.5px'>"+L(md)+"</th>"; }).join("") +
+    "</tr></thead><tbody>" +
+    roles.map(function(rl){
+      var al=db.perms[rl]||[];
+      var az=db.allowZero&&db.allowZero[rl]?"checked":"";
+      var ae=db.allowEditVou&&db.allowEditVou[rl]?"checked":"";
+      var ad=db.allowDelVou&&db.allowDelVou[rl]?"checked":"";
+      var ap=db.allowEditPrice&&db.allowEditPrice[rl]?"checked":"";
+      var af=db.allowFOC&&db.allowFOC[rl]?"checked":"";
+      var adc=db.allowDisc&&db.allowDisc[rl]?"checked":"";
+      return "<tr><td><span class='badge'>"+rl+"</span></td>" +
+        "<td style='text-align:center;background:#fef2f2'><input type='checkbox' class='z-chk' data-r='"+rl+"' "+az+"></td>" +
+        "<td style='text-align:center;background:#fffbeb'><input type='checkbox' class='e-chk' data-r='"+rl+"' "+ae+"></td>" +
+        "<td style='text-align:center;background:#fffbeb'><input type='checkbox' class='d-chk' data-r='"+rl+"' "+ad+"></td>" +
+        "<td style='text-align:center;background:#f0fdf4'><input type='checkbox' class='pr-chk' data-r='"+rl+"' "+ap+"></td>" +
+        "<td style='text-align:center;background:#f0fdf4'><input type='checkbox' class='fc-chk' data-r='"+rl+"' "+af+"></td>" +
+        "<td style='text-align:center;background:#f0fdf4'><input type='checkbox' class='dc-chk' data-r='"+rl+"' "+adc+"></td>" +
+        MODS.map(function(md){
+          var chk=al.indexOf(md)!==-1?"checked":"";
+          var dis=(rl==="Boss"&&md==="usr")?"disabled":"";
+          return "<td style='text-align:center'><input type='checkbox' class='p-chk' data-r='"+rl+"' data-m='"+md+"' "+chk+" "+dis+"></td>";
+        }).join("") + "</tr>";
+    }).join("") + "</tbody></table></div></div>" +
+    "<div class='fgrid'><div class='frow'><label>User ID</label><input id='nu-id'></div><div class='frow'><label>Password</label><input id='nu-pw'></div><div class='frow'><label>Role</label><select id='nu-rl'>"+roles.map(function(r){ return "<option value='"+r+"'>"+r+"</option>"; }).join("")+"</select></div><div class='frow'><label>SR Name</label><input id='nu-sr'></div><div><button type='button' class='btn bp' id='btn-au'>+ Add User</button></div></div>" +
+    "<div class='tbox'><table><thead><tr><th>User ID</th><th>Pass</th><th>Role</th><th>SR / Display Name</th><th>Modules</th><th>Action</th></tr></thead><tbody>" +
+    db.users.map(function(u,idx){ return "<tr><td><b>"+u.user+"</b></td><td>"+u.pass+"</td><td><span class='badge'>"+u.role+"</span></td><td>"+(u.srName||u.user)+"</td><td style='font-size:10.5px'>"+(db.perms[u.role]||[]).join(", ")+"</td><td><button type='button' class='btn bo edu' data-i='"+idx+"'>✏ Edit</button> "+(idx>0?"<button type='button' class='btn br delu' data-i='"+idx+"'>X</button>":"")+"</td></tr>"; }).join("") +
+    "</tbody></table></div>";
+
+  document.getElementById("btn-svperm").onclick = function(){
+    roles.forEach(function(r){
+      db.perms[r]=[]; db.allowZero[r]=false; db.allowEditVou[r]=false; db.allowDelVou[r]=false;
+      db.allowEditPrice[r]=false; db.allowFOC[r]=false; db.allowDisc[r]=false;
+    });
+    m.querySelectorAll(".p-chk:checked").forEach(function(cb){ db.perms[cb.getAttribute("data-r")].push(cb.getAttribute("data-m")); });
+    m.querySelectorAll(".z-chk:checked").forEach(function(cb){ db.allowZero[cb.getAttribute("data-r")]=true; });
+    m.querySelectorAll(".e-chk:checked").forEach(function(cb){ db.allowEditVou[cb.getAttribute("data-r")]=true; });
+    m.querySelectorAll(".d-chk:checked").forEach(function(cb){ db.allowDelVou[cb.getAttribute("data-r")]=true; });
+    m.querySelectorAll(".pr-chk:checked").forEach(function(cb){ db.allowEditPrice[cb.getAttribute("data-r")]=true; });
+    m.querySelectorAll(".fc-chk:checked").forEach(function(cb){ db.allowFOC[cb.getAttribute("data-r")]=true; });
+    m.querySelectorAll(".dc-chk:checked").forEach(function(cb){ db.allowDisc[cb.getAttribute("data-r")]=true; });
+    save(true); alert("✅ Permissions Saved!"); startApp(); go("usr");
+  };
+  document.getElementById("btn-au").onclick = function(){
+    var i=document.getElementById("nu-id").value.trim().toLowerCase(),p=document.getElementById("nu-pw").value.trim(),r=document.getElementById("nu-rl").value,sn=document.getElementById("nu-sr").value.trim()||i.toUpperCase();
+    if(!i||!p)return;
+    db.users.push({user:i,pass:p,role:r,srName:sn});
+    if(db.smen.indexOf(sn)===-1){ db.smen.push(sn); db.srList.push({name:sn,phone:"-",tw:"All",target:0}); }
+    save(true); go("usr");
+  };
+  m.querySelectorAll(".edu").forEach(function(b){ b.onclick = function(){
+    var idx=Number(this.getAttribute("data-i")), uObj=db.users[idx];
+    var newId=prompt("1/3: User ID အသစ်:", uObj.user); if(!newId || !newId.trim()) return;
+    var newPw=prompt("2/3: Password အသစ်:", uObj.pass); if(!newPw || !newPw.trim()) return;
+    var newNm=prompt("3/3: SR / Display Name အသစ်:", uObj.srName||uObj.user); if(!newNm || !newNm.trim()) return;
+    uObj.user=newId.trim().toLowerCase(); uObj.pass=newPw.trim(); uObj.srName=newNm.trim();
+    save(false); alert("✅ User ပြောင်းလဲပြီးပါပြီ!"); go("usr");
+  }; });
+  m.querySelectorAll(".delu").forEach(function(b){ b.onclick = function(){
+    if(confirm("ဤ User ကို ဖျက်မည်မှာ သေချာပါသလား?")){ db.users.splice(Number(this.getAttribute("data-i")),1); save(true); go("usr"); }
+  }; });
+}
+
+function drawSet(m){
+  var cfg = db.printCfg || defaultDB.printCfg;
+  var sizes = ["A4","A5","B5","Letter","Legal","80mm","58mm"];
+  var designs = [
+    ["v-d1","1. Classic Standard"],["v-d2","2. Modern Blue"],["v-d3","3. Royal Gold & Dark"],
+    ["v-d4","4. Emerald Green"],["v-d5","5. Elegant Crimson"],["v-d6","6. Minimalist Clean"],
+    ["v-d7","7. Boxed Grid Pro"],["v-d8","8. Thermal 80mm POS"],["v-d9","9. Compact 58mm Mini"],
+    ["v-d10","10. Delivery / Signature Note"]
+  ];
+  m.innerHTML = "<div class='h1'><span>⚙ "+L("set")+"</span><button type='button' class='btn br' id='btn-rst'>"+L("reset")+"</button></div>" +
+    "<div style='background:#ecfdf5;border:1px solid #10b981;padding:8px'><b>☁ Cloud Sync (Company Key: <span style='color:#b91c1c'>"+(db.lic?db.lic.key:"")+"</span>)</b><div class='frow' style='margin-top:4px'><label>Cloud URL</label><input id='s-url' value='"+(db.cloudUrl||MASTER_CLOUD_URL)+"'><button type='button' class='btn bg' id='btn-surl'>🔗 Save URL</button></div></div>" +
+    "<div class='fgrid'><div class='frow'><label>"+L("comp")+"</label><input id='s-c' value='"+(db.lic?db.lic.comp:"")+"'></div><div class='frow'><label>"+L("addr")+"</label><input id='s-a' value='"+(db.lic?db.lic.addr:"")+"'></div><div><button type='button' class='btn bp' id='btn-sc'>"+L("sinfo")+"</button></div></div>" +
+    "<div class='fgrid'>" +
+    "<div class='frow'><label>Township</label><input id='tw-in' placeholder='Add Township...'><button type='button' class='btn bp' id='btn-addtw'>+</button></div>" +
+    "<div style='grid-column:span 2;display:flex;flex-wrap:wrap;gap:4px;align-items:center'>"+db.townships.map(function(t,i){ return "<span class='badge' style='background:#e0e7ff;color:#1e3a8a'>"+t+" <b style='cursor:pointer;color:red' class='deltw' data-i='"+i+"'>×</b></span>"; }).join("")+"</div>" +
+    "<div class='frow'><label>Location</label><input id='lc-in' placeholder='Add Location...'><button type='button' class='btn bp' id='btn-addlc'>+</button></div>" +
+    "<div style='grid-column:span 2;display:flex;flex-wrap:wrap;gap:4px;align-items:center'>"+db.locs.map(function(l,i){ return "<span class='badge' style='background:#dcfce7;color:#166534'>"+l+" <b style='cursor:pointer;color:red' class='dellc' data-i='"+i+"'>×</b></span>"; }).join("")+"</div>" +
+    "</div>" +
+    "<div style='background:#eff6ff;border:1px solid #93c5fd;padding:10px'><b>🖨 Printers Setup, 10 Voucher Designs & Banking QR</b>" +
+    "<div class='fgrid' style='margin-top:6px;background:transparent;border:none;padding:0'>" +
+    "<div class='frow'><label>Paper Size</label><select id='pr-sz'>"+sizes.map(function(s){ return "<option value='"+s+"' "+(cfg.size===s?"selected":"")+">"+s+"</option>"; }).join("")+"</select></div>" +
+    "<div class='frow'><label>Design</label><select id='pr-ds'>"+designs.map(function(d){ return "<option value='"+d[0]+"' "+(cfg.design===d[0]?"selected":"")+">"+d[1]+"</option>"; }).join("")+"</select></div>" +
+    "<div class='frow'><label>Header Note</label><input id='pr-hn' value='"+(cfg.headerNote||"")+"'></div>" +
+    "<div class='frow'><label>Footer Note</label><input id='pr-fn' value='"+(cfg.footerNote||"")+"'></div>" +
+    "<div class='frow'><label>QR Label</label><input id='pr-ql' value='"+(cfg.qrLabel||"")+"'></div>" +
+    "<div class='frow'><label>Payment QR</label><input type='file' id='pr-qf' accept='image/*'></div>" +
+    "<div style='grid-column:span 3;display:flex;gap:12px;align-items:center;flex-wrap:wrap'>" +
+    "<label><input type='checkbox' id='pr-sr' "+(cfg.showSR?"checked":"")+"> Show SR</label>" +
+    "<label><input type='checkbox' id='pr-dc' "+(cfg.showDisc?"checked":"")+"> Show Disc</label>" +
+    "<label><input type='checkbox' id='pr-qr' "+(cfg.showQR?"checked":"")+"> Show QR</label>" +
+    "<button type='button' class='btn bg' id='btn-spr'>💾 Save Print Settings</button>" +
+    "</div></div></div>";
+
+  document.getElementById("btn-surl").onclick = function(){ db.cloudUrl=document.getElementById("s-url").value.trim(); save(false); alert("✅ Cloud URL Saved!"); };
+  document.getElementById("btn-sc").onclick = function(){ db.lic.comp=document.getElementById("s-c").value.trim(); db.lic.addr=document.getElementById("s-a").value.trim(); save(false); alert("✅ Company Info Saved!"); };
+  document.getElementById("btn-addtw").onclick = function(){ var v=document.getElementById("tw-in").value.trim(); if(v && db.townships.indexOf(v)===-1){ db.townships.push(v); save(false); go("set"); } };
+  m.querySelectorAll(".deltw").forEach(function(b){ b.onclick=function(){ db.townships.splice(Number(this.getAttribute("data-i")),1); save(false); go("set"); }; });
+  document.getElementById("btn-addlc").onclick = function(){ var v=document.getElementById("lc-in").value.trim(); if(v && db.locs.indexOf(v)===-1){ db.locs.push(v); save(false); go("set"); } };
+  m.querySelectorAll(".dellc").forEach(function(b){ b.onclick=function(){ db.locs.splice(Number(this.getAttribute("data-i")),1); save(false); go("set"); }; });
+  document.getElementById("pr-qf").onchange = function(e){ var f=e.target.files[0]; if(!f) return; var r=new FileReader(); r.onload=function(){ cfg.qrImg=r.result; }; r.readAsDataURL(f); };
+  document.getElementById("btn-spr").onclick = function(){
+    cfg.size=document.getElementById("pr-sz").value; cfg.design=document.getElementById("pr-ds").value;
+    cfg.headerNote=document.getElementById("pr-hn").value; cfg.footerNote=document.getElementById("pr-fn").value;
+    cfg.qrLabel=document.getElementById("pr-ql").value; cfg.showSR=document.getElementById("pr-sr").checked;
+    cfg.showDisc=document.getElementById("pr-dc").checked; cfg.showQR=document.getElementById("pr-qr").checked;
+    db.printCfg=cfg; save(false); alert("✅ Print Settings Saved!");
+  };
+  document.getElementById("btn-rst").onclick = function(){
+    if(confirm("⚠ အချက်အလက်အားလုံး (0) ပြန်ဖြစ်သွားပါမည်! သေချာပါသလား?")){
+      localStorage.removeItem("omini_v18_db"); localStorage.removeItem("omini_v17_db"); location.reload();
+    }
+  };
+}
+
+function drawBk(m){
+  m.innerHTML = "<div class='h1'><span>💾 "+L("bk")+"</span></div>" +
+    "<div style='display:flex;gap:10px;padding:15px;background:#f8fafc;border:1px solid #cbd5e1'>" +
+    "<button type='button' class='btn bg' id='btn-dlbk'>"+L("dlbk")+"</button>" +
+    "<label class='btn bp' style='cursor:pointer'>"+L("ulbk")+"<input type='file' id='ul-bk' accept='.json' style='display:none'></label></div>";
+  document.getElementById("btn-dlbk").onclick = function(){
+    var a=document.createElement("a");
+    a.href="data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(db));
+    a.download="OMINI_ERP_Backup_"+new Date().toISOString().split("T")[0]+".json"; a.click();
+  };
+  document.getElementById("ul-bk").onchange = function(e){
+    var f=e.target.files[0]; if(!f) return;
+    var r=new FileReader();
+    r.onload=function(){
+      try{ var d=JSON.parse(r.result); if(d.users){ db=d; ensureDBFields(); save(true); alert("✅ Restore Success!"); location.reload(); } }
+      catch(err){ alert("Invalid Backup File!"); }
+    };
+    r.readAsText(f);
+  };
+}
+function drawSide(){
+  var vl = document.getElementById("v-list"); if(!vl) return;
+  vl.innerHTML = db.vous.slice(0,40).map(function(v){ return "<div class='v-item'><div><b>"+v.no+"</b><br><span style='font-size:10.5px;color:#64748b'>"+v.party+" ("+v.date+")</span></div><div style='text-align:right'><b>"+v.net.toLocaleString()+"</b><br><button type='button' class='btn' style='padding:1px 5px;font-size:10px' onclick='openPrint(\""+v.no+"\")'>🖨</button> <button type='button' class='btn bo' style='padding:1px 5px;font-size:10px' onclick='loadEditVou(\""+v.no+"\")'>✏</button> <button type='button' class='btn br' style='padding:1px 5px;font-size:10px' onclick='delVou(\""+v.no+"\")'>X</button></div></div>"; }).join("") || "<div style='padding:10px;color:#94a3b8;text-align:center'>No Vouchers</div>";
+}
+function exportCurrentTable(){
+  var m = document.getElementById("main-area");
+  var tbl = m ? m.querySelector("table") : null;
+  if(!tbl){ alert("⚠ Export ထုတ်ရန် ဇယား (Table) မရှိပါ!"); return; }
+  var title = "OMINI_" + page.toUpperCase() + "_" + new Date().toISOString().split("T")[0];
+  var htmlStr = "<html><head><meta charset='utf-8'><style>table{border-collapse:collapse;width:100%}th,td{border:1px solid #000;padding:5px;font-size:11px}</style></head><body><h2>"+(db.lic?db.lic.comp:"OMINI ERP")+" - "+L(page)+"</h2>"+tbl.outerHTML+"</body></html>";
+  var a = document.createElement("a");
+  a.href = "data:application/vnd.ms-excel;charset=utf-8," + encodeURIComponent(htmlStr);
+  a.download = title + ".xls";
+  a.click();
+}
+
+function importCurrentCSV(e){
+  var f = e.target.files[0]; if(!f) return;
+  var r = new FileReader();
+  r.onload = function(){
+    var lines = r.result.split(/\r?\n/).filter(function(x){ return x.trim(); });
+    if(lines.length < 2){ alert("⚠ Import ဖိုင်ထဲတွင် ဒေတာ မရှိပါ!"); return; }
+    var added = 0;
+    for(var i=1; i<lines.length; i++){
+      var cols = lines[i].split(",");
+      if(!cols[0] || !cols[0].trim()) continue;
+      if(page === "cust" || page === "supp"){
+        var pType = (page==="cust") ? "Customer" : "Supplier";
+        var nm = cols[0].trim();
+        if(!db.parties.some(function(x){ return x.name===nm && x.type===pType; })){
+          db.parties.push({ name:nm, type:pType, group:cols[1]?cols[1].trim():"General", phone:cols[2]?cols[2].trim():"-", tw:cols[3]?cols[3].trim():"-", addr:cols[4]?cols[4].trim():"-", bal:Number(cols[5])||0 });
+          added++;
+        }
+      } else {
+        var cd = cols[0].trim(), nm2 = cols[1]?cols[1].trim():cd;
+        if(!db.items.some(function(x){ return x.code===cd; })){
+          var st = Number(cols[3])||0, by = Number(cols[4])||0, sl = Number(cols[5])||0;
+          db.items.push({ code:cd, name:nm2, category:cols[2]?cols[2].trim():"General", stock:st, buy:by, sell:sl, batches:st>0?[{qty:st,cost:by,date:"Import"}]:[], units:{PCS:{mult:1,buy:by,sell:sl}} });
+          added++;
+        }
+      }
+    }
+    save(false);
+    alert("✅ စာရင်း ("+added+") ခု Import သွင်းပြီးပါပြီ!");
+    go(page);
+  };
+  r.readAsText(f);
+}
+
+function attachModuleExportBar(m){
+  var h1 = m.querySelector(".h1");
+  if(!h1 || ["sale","pur","ret","rep","dash","set","bk"].indexOf(page) !== -1) return;
+  var bar = document.createElement("div");
+  bar.style.cssText = "display:flex;gap:5px;align-items:center";
+  var impHtml = (["stk","prc","cust","supp"].indexOf(page) !== -1) ? "<label class='btn bp' style='cursor:pointer'>📥 Import CSV<input type='file' accept='.csv' onchange='importCurrentCSV(event)' style='display:none'></label>" : "";
+  bar.innerHTML = "<button type='button' class='btn bg' onclick='exportCurrentTable()'>📊 Export Excel</button>" + impHtml;
+  h1.appendChild(bar);
+}
+
 function go(p){
   var al = (user && db.perms[user.role]) || [];
   if(al.indexOf(p)===-1){ alert("⛔ ဤအခန်းသို့ ဝင်ရောက်ခွင့် မရှိပါ!"); return; }
@@ -211,10 +1449,12 @@ function go(p){
   document.getElementById("cur-mod").innerText = L(p);
   document.getElementById("menu-box").classList.add("hidden");
   var m = document.getElementById("main-area");
-  if(p==="sale"||p==="pur"||p==="ret") drawVou(m);
+  if(p==="dash") drawDash(m);
+  else if(p==="sale"||p==="pur"||p==="ret") drawVou(m);
   else if(p==="dmg") drawDmg(m);
   else if(p==="stk") drawStk(m);
   else if(p==="prc") drawPrc(m);
+  else if(p==="unt") drawUnt(m);
   else if(p==="out") drawOut(m);
   else if(p==="cust") drawPty(m,"Customer");
   else if(p==="supp") drawPty(m,"Supplier");
@@ -224,16 +1464,8 @@ function go(p){
   else if(p==="usr") drawUsr(m);
   else if(p==="set") drawSet(m);
   else if(p==="bk") drawBk(m);
+  attachModuleExportBar(m);
   drawSide();
-}
-
-function getDevId(){
-  var id = localStorage.getItem("omini_dev_id");
-  if(!id){
-    id = "OMN-" + Math.random().toString(36).substring(2,10).toUpperCase();
-    localStorage.setItem("omini_dev_id", id);
-  }
-  return id;
 }
 
 function verifyCompanyKey(k) {
@@ -247,75 +1479,39 @@ function verifyCompanyKey(k) {
 }
 
 function startApp(){
-  MODS.forEach(md=>{ var el=document.getElementById("t-"+md); if(el) el.innerText=L(md); });
+  MODS.forEach(function(md){ var el=document.getElementById("t-"+md); if(el) el.innerText=L(md); });
   document.getElementById("usr-badge").innerText = user.role.toUpperCase();
-  var first = (db.perms[user.role] && db.perms[user.role][0]) || "sale";
+  var first = (db.perms[user.role] && db.perms[user.role][0]) || "dash";
   go(first);
 }
 
-var MASTER_CLOUD_URL = "https://script.google.com/macros/s/AKfycbxn2VtFJV1FfbkMNAAhXfeNldbVz4CDu270DWuQbLaFL1OR6rHnZM3OKFJX-hX0YubAzw/exec";
-
-(function buildAppIcon(){
+(function buildSafeIcon(){
   try {
     var c = document.createElement("canvas");
-    c.width = 512; c.height = 512;
+    c.width = 192; c.height = 192;
     var ctx = c.getContext("2d");
-    var g = ctx.createLinearGradient(0, 0, 512, 512);
-    g.addColorStop(0, "#1e3a8a");
-    g.addColorStop(1, "#0f172a");
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.roundRect(0, 0, 512, 512, 110);
-    ctx.fill();
+    ctx.fillStyle = "#1e3a8a";
+    ctx.fillRect(0, 0, 192, 192);
     ctx.strokeStyle = "#fbbf24";
-    ctx.lineWidth = 14;
-    ctx.beginPath();
-    ctx.roundRect(22, 22, 468, 468, 92);
-    ctx.stroke();
-    ctx.strokeStyle = "#fbbf24";
-    ctx.lineWidth = 26;
-    ctx.beginPath();
-    ctx.arc(256, 195, 82, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = "#38bdf8";
-    ctx.fillRect(216, 195, 20, 42);
-    ctx.fillStyle = "#4ade80";
-    ctx.fillRect(246, 170, 20, 67);
-    ctx.fillStyle = "#fbbf24";
-    ctx.fillRect(276, 150, 20, 87);
+    ctx.lineWidth = 8;
+    ctx.strokeRect(8, 8, 176, 176);
     ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 76px Arial, sans-serif";
+    ctx.font = "bold 36px Arial, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("OMINI", 256, 375);
+    ctx.fillText("OMINI", 96, 105);
     ctx.fillStyle = "#fbbf24";
-    ctx.font = "bold 34px Arial, sans-serif";
-    ctx.fillText("ERP V.17 PRO", 256, 430);
-
+    ctx.font = "bold 16px Arial, sans-serif";
+    ctx.fillText("ERP V.18", 96, 135);
     var pngUrl = c.toDataURL("image/png");
     var ico = document.getElementById("app-ico"); if(ico) ico.href = pngUrl;
     var apl = document.getElementById("app-apple"); if(apl) apl.href = pngUrl;
-    var man = {
-      name: "OMINI ERP V.17 Pro",
-      short_name: "OMINI ERP",
-      start_url: "./",
-      display: "standalone",
-      background_color: "#0f172a",
-      theme_color: "#1e3a8a",
-      icons: [{ src: pngUrl, sizes: "512x512", type: "image/png" }]
-    };
-    var manEl = document.getElementById("app-man");
-    if(manEl) manEl.href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(man));
   } catch(e) {}
 })();
 
 window.onload = function(){
-  if(!db.cloudUrl || db.cloudUrl.indexOf("http") !== 0){
+  if(!db.cloudUrl || db.cloudUrl.indexOf("google.com") === -1){
     db.cloudUrl = MASTER_CLOUD_URL;
   }
-  var devId = getDevId();
-  var devEl = document.getElementById("dev-txt");
-  if(devEl) devEl.innerText = "MULTI-DEVICE UNLIMITED";
-
   if(db.lic && db.lic.key){
     document.getElementById("lic-box").classList.add("hidden");
     document.getElementById("log-box").classList.remove("hidden");
@@ -325,7 +1521,7 @@ window.onload = function(){
     var c=document.getElementById("l-comp").value.trim();
     var a=document.getElementById("l-addr").value.trim();
     if(!verifyCompanyKey(k) || !c){ alert("⚠ မှန်ကန်သော Company License Key (OMN-CO-...) နှင့် Company Name ထည့်ပါ!"); return; }
-    db.lic = { key:k, comp:c, addr:a||"-", dev:devId };
+    db.lic = { key:k, comp:c, addr:a||"-" };
     db.cloudUrl = MASTER_CLOUD_URL;
     save(false);
     document.getElementById("lic-box").classList.add("hidden");
@@ -334,14 +1530,16 @@ window.onload = function(){
   document.getElementById("btn-log").onclick = function(){
     var u=document.getElementById("u-id").value.trim().toLowerCase();
     var p=document.getElementById("u-pw").value.trim();
-    var f=db.users.find(x=>x.user===u && x.pass===p);
+    var f=db.users.find(function(x){ return x.user===u && x.pass===p; });
     if(!f){ alert("⛔ User ID သို့မဟုတ် Password မှားယွင်းနေပါသည်!"); return; }
     user = f;
+    document.getElementById("u-id").value = "";
+    document.getElementById("u-pw").value = "";
     document.getElementById("log-box").classList.add("hidden");
     startApp();
   };
   document.getElementById("btn-menu").onclick = function(){ document.getElementById("menu-box").classList.toggle("hidden"); };
-  document.querySelectorAll(".tile").forEach(t=>t.onclick=function(){ go(this.getAttribute("data-p")); });
+  document.querySelectorAll(".tile").forEach(function(t){ t.onclick=function(){ go(this.getAttribute("data-p")); }; });
   document.getElementById("btn-lang").onclick = function(){
     lang = (lang==="en"?"mm":"en");
     this.innerText = (lang==="en"?"🇲🇲 မြန်မာ":"🇬🇧 English");
@@ -350,45 +1548,58 @@ window.onload = function(){
   document.getElementById("btn-new").onclick = function(){ resetVou(); };
   document.getElementById("btn-save").onclick = function(){ if(page==="sale"||page==="pur"||page==="ret") saveVou(); else save(true); };
   document.getElementById("btn-prt").onclick = function(){ if(db.vous.length) openPrint(db.vous[0].no); };
-  document.getElementById("btn-out").onclick = function(){ user=null; document.getElementById("log-box").classList.remove("hidden"); };
+  document.getElementById("btn-out").onclick = function(){
+    user=null;
+    document.getElementById("u-id").value = "";
+    document.getElementById("u-pw").value = "";
+    document.getElementById("log-box").classList.remove("hidden");
+  };
+
   document.getElementById("btn-sync").onclick = function(){
-    var targetUrl = (db.cloudUrl && db.cloudUrl.indexOf("http")===0) ? db.cloudUrl : MASTER_CLOUD_URL;
-    if(!targetUrl || targetUrl.indexOf("http")!==0){ alert("⚠ Setup -> Cloud URL အရင်ထည့်ပါ!"); return; }
-    var isPush = confirm("OK နှိပ်ပါက ☁ Cloud သို့ Data ပို့မည် (Push / Upload)\nCancel နှိပ်ပါက 📥 Cloud မှ Data ပြန်ဆွဲယူမည် (Pull / Download)");
+    var targetUrl = (db.cloudUrl && db.cloudUrl.indexOf("google.com") !== -1) ? db.cloudUrl : MASTER_CLOUD_URL;
+    if(!targetUrl || targetUrl.indexOf("google.com") === -1){
+      alert("⚠ Setup -> Cloud URL တွင် Google Apps Script URL အရင်ထည့်ပါ!");
+      return;
+    }
+    var sMod = document.getElementById("sync-mod");
+    var sMsg = document.getElementById("sync-msg");
+    var sOk = document.getElementById("sync-ok-btn");
+    sMsg.style.color = "#1e293b";
+    sMsg.innerText = "⏳ PC နှင့် Phone ဒေတာများ ချိတ်ဆက်နေပါသည်...";
+    sOk.classList.add("hidden");
+    sMod.classList.remove("hidden");
     document.getElementById("cloud-st").innerText = "☁ Syncing...";
-    var payload = isPush 
-      ? { action: "push", key: db.lic.key, data: db } 
-      : { action: "pull", key: db.lic.key };
 
     fetch(targetUrl, {
       method: "POST",
-      body: JSON.stringify(payload)
+      body: JSON.stringify({ action: "sync", key: db.lic.key, data: db })
     })
-    .then(r => r.json())
-    .then(res => {
-      if(res.status === "ok"){
-        if(isPush){
-          document.getElementById("cloud-st").innerText = "☁ Cloud Synced";
-          alert("✅ " + (res.msg || "Cloud သို့ သိမ်းဆည်းပြီးပါပြီ!"));
-        } else if(res.data && res.data.users){
-          var keepLic = db.lic;
-          db = res.data;
-          db.lic = keepLic;
-          db.cloudUrl = targetUrl;
-          save(true);
-          document.getElementById("cloud-st").innerText = "☁ Cloud Synced";
-          alert("✅ Cloud မှ Data များ ပြန်လည်ဆွဲယူပြီးပါပြီ!");
-          location.reload();
-        } else {
-          alert("⚠ Cloud ပေါ်တွင် Data မရှိသေးပါ (PC မှ အရင် Push လုပ်ပါ)");
-        }
+    .then(function(r){ return r.json(); })
+    .then(function(res){
+      if(res.status === "ok" && res.data){
+        var keepLic = db.lic;
+        db = res.data;
+        db.lic = keepLic;
+        db.cloudUrl = targetUrl;
+        ensureDBFields();
+        save(true);
+        document.getElementById("cloud-st").innerText = "☁ PC & Phone Synced";
+        sMsg.style.color = "#16a34a";
+        sMsg.innerText = "✅ " + (res.msg || "PC နှင့် Phone ဒေတာများ အောင်မြင်စွာ ချိတ်ဆက်ပြီးပါပြီ!");
+        sOk.classList.remove("hidden");
+        sOk.onclick = function(){ sMod.classList.add("hidden"); go(page); };
       } else {
-        alert("⛔ Error: " + (res.msg || "Sync Failed"));
+        document.getElementById("cloud-st").innerText = "⚠ Sync Error";
+        sMsg.style.color = "#dc2626";
+        sMsg.innerText = "⛔ " + (res.msg || "Sync မအောင်မြင်ပါ!");
+        sOk.classList.remove("hidden");
       }
     })
-    .catch(err => {
-      document.getElementById("cloud-st").innerText = "⚠ Sync Error";
-      alert("⛔ ချိတ်ဆက်မှု မအောင်မြင်ပါ (Internet နှင့် Cloud URL ပြန်စစ်ပါ)");
+    .catch(function(){
+      document.getElementById("cloud-st").innerText = "⚠ Connection Error";
+      sMsg.style.color = "#dc2626";
+      sMsg.innerText = "⛔ အင်တာနက် သို့မဟုတ် Cloud URL ပြန်စစ်ဆေးပါ!";
+      sOk.classList.remove("hidden");
     });
   };
 };
