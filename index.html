@@ -134,6 +134,7 @@ td{border:1px solid #e2e8f0;padding:4px 5px;white-space:nowrap}
   <div class="tile" style="background:#4338ca" data-p="pur"><span style="font-size:18px">📥</span><span id="t-pur">Purchase</span></div>
   <div class="tile" style="background:#db2777" data-p="ret"><span style="font-size:18px">↩</span><span id="t-ret">Sale Return</span></div>
   <div class="tile" style="background:#dc2626" data-p="dmg"><span style="font-size:18px">⚠</span><span id="t-dmg">Damage/Reject</span></div>
+  <div class="tile" style="background:#d97706" data-p="adj"><span style="font-size:18px">⚖</span><span id="t-adj">Stock Adjust</span></div>
   <div class="tile" style="background:#1e3a8a" data-p="stk"><span style="font-size:18px">📊</span><span id="t-stk">Stock Status</span></div>
   <div class="tile" style="background:#15803d" data-p="prc"><span style="font-size:18px">🏷</span><span id="t-prc">Product / Unit</span></div>
   <div class="tile" style="background:#65a30d" data-p="unt"><span style="font-size:18px">📏</span><span id="t-unt">Unit Setup</span></div>
@@ -141,6 +142,7 @@ td{border:1px solid #e2e8f0;padding:4px 5px;white-space:nowrap}
   <div class="tile" style="background:#7c3aed" data-p="cust"><span style="font-size:18px">👥</span><span id="t-cust">Customers</span></div>
   <div class="tile" style="background:#ea580c" data-p="supp"><span style="font-size:18px">🏭</span><span id="t-supp">Suppliers</span></div>
   <div class="tile" style="background:#0369a1" data-p="sman"><span style="font-size:18px">🧑💼</span><span id="t-sman">Sales Team</span></div>
+  <div class="tile" style="background:#059669" data-p="rte"><span style="font-size:18px">🗺</span><span id="t-rte">Route & GPS</span></div>
   <div class="tile" style="background:#047857" data-p="acc"><span style="font-size:18px">📒</span><span id="t-acc">Accounting</span></div>
   <div class="tile" style="background:#b45309" data-p="rep"><span style="font-size:18px">📑</span><span id="t-rep">BI & P&L</span></div>
   <div class="tile" style="background:#be123c" data-p="usr"><span style="font-size:18px">🔐</span><span id="t-usr">User Rights</span></div>
@@ -178,13 +180,13 @@ td{border:1px solid #e2e8f0;padding:4px 5px;white-space:nowrap}
 <script>
 var MASTER_CLOUD_URL = "https://google.com";
 var lang = "en", page = "dash", user = null, rows = [], editVouNo = null;
-var MODS = ["dash","sale","pur","ret","dmg","stk","prc","unt","out","cust","supp","sman","acc","rep","usr","set","bk"];
+var MODS = ["dash","sale","pur","ret","dmg","adj","stk","prc","unt","out","cust","supp","sman","rte","acc","rep","usr","set","bk"];
 
 var DICT = {
   en: {
-    dash:"Dashboard", sale:"Sale", pur:"Purchase", ret:"Sale Return", dmg:"Damage/Reject",
+    dash:"Dashboard", sale:"Sale", pur:"Purchase", ret:"Sale Return", dmg:"Damage/Reject", adj:"Stock Adjust",
     stk:"Stock Status", prc:"Product / Unit", unt:"Unit Setup", out:"Outstanding",
-    cust:"Customers", supp:"Suppliers", sman:"Sales Team", acc:"Accounting",
+    cust:"Customers", supp:"Suppliers", sman:"Sales Team", rte:"Route & GPS", acc:"Accounting",
     rep:"BI & P&L", usr:"User Rights", set:"Setup", bk:"Backup",
     tsval:"Total Stock Value", code:"Code", desc:"Description", sval:"Stock Value", noit:"No Products Found",
     type:"Type", pname:"Name", phone:"Phone", tw:"Township", addr:"Address", due:"Balance/Due", addp:"+ Save",
@@ -200,9 +202,9 @@ var DICT = {
     dlbk:"⬇ Download Backup (.json)", ulbk:"⬆ Restore Backup"
   },
   mm: {
-    dash:"ဒက်ရှ်ဘုတ်", sale:"အရောင်း", pur:"အဝယ်", ret:"အရောင်းပြန်သွင်း", dmg:"ပျက်စီး/ဆုံးရှုံး",
+    dash:"ဒက်ရှ်ဘုတ်", sale:"အရောင်း", pur:"အဝယ်", ret:"အရောင်းပြန်သွင်း", dmg:"ပျက်စီး/ဆုံးရှုံး", adj:"စာရင်းညှိနှိုင်းရန်",
     stk:"လက်ကျန်စာရင်း", prc:"ပစ္စည်း/ယူနစ်", unt:"ယူနစ်သတ်မှတ်ရန်", out:"ကြွေးကျန်စာရင်း",
-    cust:"ဖောက်သည်များ", supp:"ကုန်ပေးသွင်းသူ", sman:"အရောင်းအဖွဲ့", acc:"ငွေစာရင်း",
+    cust:"ဖောက်သည်များ", supp:"ကုန်ပေးသွင်းသူ", sman:"အရောင်းအဖွဲ့", rte:"လမ်းကြောင်း/GPS", acc:"ငွေစာရင်း",
     rep:"အစီရင်ခံစာများ", usr:"အသုံးပြုခွင့်", set:"ပြင်ဆင်ရန်", bk:"အရန်သိမ်းရန်",
     tsval:"စုစုပေါင်းကုန်တန်ဖိုး", code:"ကုဒ်", desc:"ပစ္စည်းအမည်", sval:"တန်ဖိုး", noit:"ပစ္စည်းမရှိသေးပါ",
     type:"အမျိုးအစား", pname:"အမည်", phone:"ဖုန်း", tw:"မြို့နယ်", addr:"လိပ်စာ", due:"လက်ကျန်ငွေ", addp:"+ သိမ်းမည်",
@@ -232,9 +234,9 @@ var defaultDB = {
   ],
   perms: {
     Boss: MODS.slice(),
-    Admin: ["dash","sale","pur","ret","dmg","stk","prc","unt","out","cust","supp","sman","acc","rep","set","bk"],
-    Manager: ["dash","sale","pur","ret","dmg","stk","prc","unt","out","cust","supp","sman","acc","rep"],
-    SR: ["dash","sale","ret","stk","cust"]
+    Admin: ["dash","sale","pur","ret","dmg","adj","stk","prc","unt","out","cust","supp","sman","rte","acc","rep","set","bk"],
+    Manager: ["dash","sale","pur","ret","dmg","adj","stk","prc","unt","out","cust","supp","sman","rte","acc","rep"],
+    SR: ["dash","sale","ret","stk","cust","rte"]
   },
   allowZero: { Boss:true, Admin:false, Manager:false, SR:true },
   allowEditVou: { Boss:true, Admin:true, Manager:false, SR:false },
@@ -251,15 +253,15 @@ var defaultDB = {
     }
   ],
   parties: [
-    {name:"Walk-in Customer", type:"Customer", group:"Retail", phone:"-", tw:"Magway", addr:"Magway", bal:0},
-    {name:"Main Supplier", type:"Supplier", group:"Wholesale", phone:"09-000000", tw:"Yangon", addr:"Yangon", bal:0}
+    {name:"Walk-in Customer", type:"Customer", group:"Retail", phone:"-", tw:"Magway", addr:"Magway", gps:"", bal:0},
+    {name:"Main Supplier", type:"Supplier", group:"Wholesale", phone:"09-000000", tw:"Yangon", addr:"Yangon", gps:"", bal:0}
   ],
   townships: ["Magway", "Minbu", "Yenangyaung", "Chauk", "Pakokku", "Yangon", "Mandalay"],
   locs: ["Main Store", "Shop 2", "Warehouse"],
   smen: ["SR-1", "SR-2", "Van Sales"],
   srList: [{name:"SR-1", phone:"-", tw:"All", target:0}, {name:"Van Sales", phone:"-", tw:"All", target:0}],
   accCats: ["Transport / Fuel", "Salary / Wage", "Rent / Electricity", "Commission", "Other Income"],
-  vous: [], dmgs: [], accs: [],
+  vous: [], dmgs: [], adjs: [], routes: [], gpsLogs: [], accs: [], deleted: [],
   printCfg: { size:"A4", design:"v-d1", headerNote:"", footerNote:"ကျေးဇူးတင်ပါသည်", qrLabel:"KPay / Wave", qrImg:"", showSR:true, showDisc:true, showQR:false }
 };
 
@@ -271,16 +273,27 @@ try {
 
 function ensureDBFields(){
   if(!db.unitList) db.unitList = defaultDB.unitList.slice();
+  if(!db.adjs) db.adjs = [];
+  if(!db.routes) db.routes = [];
+  if(!db.gpsLogs) db.gpsLogs = [];
+  if(!db.deleted) db.deleted = [];
   if(!db.allowEditPrice) db.allowEditPrice = { Boss:true, Admin:true, Manager:true, SR:false };
   if(!db.allowFOC) db.allowFOC = { Boss:true, Admin:true, Manager:true, SR:false };
   if(!db.allowDisc) db.allowDisc = { Boss:true, Admin:true, Manager:true, SR:false };
   if(!db.perms) db.perms = JSON.parse(JSON.stringify(defaultDB.perms));
   Object.keys(db.perms).forEach(function(r){
     if(db.perms[r].indexOf("dash")===-1) db.perms[r].unshift("dash");
-    if(r==="Boss" && db.perms[r].indexOf("unt")===-1) db.perms[r].push("unt");
+    if(r==="Boss"){
+      ["unt","adj","rte"].forEach(function(md){ if(db.perms[r].indexOf(md)===-1) db.perms[r].push(md); });
+    }
   });
 }
 ensureDBFields();
+
+function trackDel(id){
+  if(!db.deleted) db.deleted = [];
+  if(id && db.deleted.indexOf(id)===-1) db.deleted.push(id);
+}
 
 function save(silent){
   try { localStorage.setItem("omini_v18_db", JSON.stringify(db)); } catch(e){}
@@ -636,7 +649,13 @@ function delVou(no){
   if(!(db.allowDelVou && db.allowDelVou[user.role])){ alert("⛔ ဘောင်ချာ ဖျက်ခွင့် (Delete Permission) မရှိပါ!"); return; }
   if(!confirm("⚠ ဘောင်ချာ ("+no+") ကို ဖျက်မည်မှာ သေချာပါသလား?")) return;
   var idx = db.vous.findIndex(function(x){ return x.no===no; });
-  if(idx !== -1){ revertVouStock(db.vous[idx]); db.vous.splice(idx, 1); save(true); go(page); }
+  if(idx !== -1){
+    revertVouStock(db.vous[idx]);
+    trackDel(no);
+    db.vous.splice(idx, 1);
+    save(true);
+    go(page);
+  }
 }
 
 function openPrint(no){
@@ -839,7 +858,12 @@ function drawPrc(m){
     if(it.hierarchy && it.hierarchy.length){ tempHier = JSON.parse(JSON.stringify(it.hierarchy)); renderHierRows(); }
   }; });
   m.querySelectorAll(".delit").forEach(function(b){ b.onclick=function(){
-    if(confirm("Delete Product?")){ db.items.splice(Number(this.getAttribute("data-i")),1); save(false); go("prc"); }
+    if(confirm("Delete Product?")){
+      var idx = Number(this.getAttribute("data-i"));
+      if(db.items[idx]) trackDel(db.items[idx].code);
+      db.items.splice(idx,1);
+      save(false); go("prc");
+    }
   }; });
 }
 
@@ -939,6 +963,64 @@ function drawStk(m){
     "</tbody></table></div>";
 }
 
+function onAdjPick(val){
+  var code = val.split(" - ")[0].trim();
+  document.getElementById("aj-i").value = code;
+  var it = db.items.find(function(i){ return i.code===code; });
+  var uSel = document.getElementById("aj-u");
+  if(it && uSel){
+    var uList = it.units ? Object.keys(it.units) : ["PCS"];
+    uSel.innerHTML = uList.map(function(u){ return "<option value='"+u+"'>"+u+"</option>"; }).join("");
+  }
+}
+function drawAdj(m){
+  var opts = db.items.map(function(i){ return "<option value='"+i.code+"'>"+i.code+" - "+i.name+"</option>"; }).join("");
+  m.innerHTML = "<div class='h1'><span>⚖ "+L("adj")+" (Stock Adjustment)</span></div>" +
+    "<div class='fgrid'>" +
+    "<div class='frow'><label>Product *</label><input list='dl-adj' id='aj-i' placeholder='Code/Name...' onchange='onAdjPick(this.value)'><datalist id='dl-adj'>"+opts+"</datalist></div>" +
+    "<div class='frow'><label>Type *</label><select id='aj-t'><option value='add'>+ Add Stock (အတိုး)</option><option value='sub'>- Deduct Stock (အလျှော့)</option></select></div>" +
+    "<div class='frow'><label>Unit</label><select id='aj-u'><option value='PCS'>PCS</option></select></div>" +
+    "<div class='frow'><label>Adjust Qty *</label><input type='number' id='aj-q' value='1' min='1'></div>" +
+    "<div class='frow'><label>Reason</label><input id='aj-r' placeholder='e.g. Physical Count'></div>" +
+    "<div><button type='button' class='btn bo' id='btn-sadj'>💾 Save Adjustment</button></div>" +
+    "</div>" +
+    "<div class='tbox'><table><thead><tr><th>Date</th><th>Code</th><th>Name</th><th>Type</th><th>Unit</th><th>Qty</th><th>Reason</th><th>Act</th></tr></thead><tbody>" +
+    (db.adjs||[]).map(function(a, idx){
+      return "<tr><td>"+a.date+"</td><td><b>"+a.code+"</b></td><td>"+a.name+"</td><td><span class='badge' style='background:"+(a.type==="add"?"#dcfce7":"#fee2e2")+"'>"+(a.type==="add"?"+ ADD":"- DEDUCT")+"</span></td><td>"+a.unit+"</td><td><b>"+a.qty+"</b></td><td>"+(a.reason||"-")+"</td><td><button type='button' class='btn br deladj' data-i='"+idx+"'>X</button></td></tr>";
+    }).join("") +
+    "</tbody></table></div>";
+  document.getElementById("btn-sadj").onclick = function(){
+    var code = document.getElementById("aj-i").value.trim();
+    var it = db.items.find(function(i){ return i.code===code; });
+    if(!it){ alert("⚠ ပစ္စည်း ရွေးချယ်ပါ!"); return; }
+    var tp = document.getElementById("aj-t").value;
+    var u = document.getElementById("aj-u").value;
+    var q = Number(document.getElementById("aj-q").value)||0;
+    if(q<=0){ alert("⚠ အရေအတွက် မှန်ကန်စွာ ထည့်ပါ!"); return; }
+    var ui = getUnitInfo(it, u);
+    var baseQ = q * ui.mult;
+    ensureItemBatches(it);
+    if(tp === "add"){
+      it.stock = (Number(it.stock)||0) + baseQ;
+      it.batches.push({ qty: baseQ, cost: Number(it.buy)||0, date: new Date().toISOString().split("T")[0] + " (Adj)" });
+    } else {
+      if(it.stock < baseQ){ alert("⛔ Stock မလုံလောက်ပါ!"); return; }
+      consumeItemBatches(it, baseQ);
+    }
+    var aid = "ADJ-" + Date.now();
+    db.adjs.unshift({ id:aid, date:new Date().toISOString().split("T")[0], code:it.code, name:it.name, type:tp, unit:u, qty:q, baseQty:baseQ, reason:document.getElementById("aj-r").value.trim()||"Stock Count" });
+    save(false); go("adj");
+  };
+  m.querySelectorAll(".deladj").forEach(function(b){ b.onclick=function(){
+    if(confirm("Delete Adjustment Log?")){
+      var idx = Number(this.getAttribute("data-i"));
+      if(db.adjs[idx]) trackDel(db.adjs[idx].id);
+      db.adjs.splice(idx,1);
+      save(false); go("adj");
+    }
+  }; });
+}
+
 function onDmgPick(val){
   var code = val.split(" - ")[0].trim();
   document.getElementById("d-i").value = code;
@@ -976,7 +1058,12 @@ function drawDmg(m){
     save(false); go("dmg");
   };
   m.querySelectorAll(".deldmg").forEach(function(b){ b.onclick=function(){
-    if(confirm("Delete Damage Record?")){ db.dmgs.splice(Number(this.getAttribute("data-i")),1); save(false); go("dmg"); }
+    if(confirm("Delete Damage Record?")){
+      var idx = Number(this.getAttribute("data-i"));
+      if(db.dmgs[idx]) trackDel(db.dmgs[idx].id);
+      db.dmgs.splice(idx,1);
+      save(false); go("dmg");
+    }
   }; });
 }
 
@@ -992,6 +1079,16 @@ function drawOut(m){
     if(amt>0){ pt.bal=Math.max(0,pt.bal-amt); save(false); go("out"); }
   }; });
 }
+function captureGPS(cb){
+  if(!navigator.geolocation){ alert("⚠ ဤစက်တွင် GPS မရနိုင်ပါ!"); return; }
+  navigator.geolocation.getCurrentPosition(function(pos){
+    var coords = pos.coords.latitude.toFixed(6) + "," + pos.coords.longitude.toFixed(6);
+    cb(coords);
+  }, function(){
+    alert("⛔ GPS ဖွင့်ထားခြင်း ရှိ/မရှိ စစ်ဆေးပါ (Location Permission ခွင့်ပြုပေးပါ)!");
+  }, { enableHighAccuracy:true, timeout:10000 });
+}
+
 function drawPty(m, pType){
   var list = db.parties.filter(function(p){ return p.type===pType; });
   var twOpts = (db.townships||[]).map(function(t){ return "<option value='"+t+"'>"; }).join("");
@@ -1002,12 +1099,14 @@ function drawPty(m, pType){
     "<div class='frow'><label>"+L("tw")+"</label><input list='dl-tw' id='pt-tw' placeholder='Township...'><datalist id='dl-tw'>"+twOpts+"</datalist></div>" +
     "<div class='frow'><label>Group</label><input id='pt-g' placeholder='e.g. Retail/Wholesale' value='General'></div>" +
     "<div class='frow'><label>"+L("addr")+"</label><input id='pt-a' placeholder='Address...'></div>" +
-    "<div><button type='button' class='btn bp' id='btn-addp'>"+L("addp")+"</button></div>" +
+    "<div class='frow'><label>GPS Pin</label><input id='pt-gps' placeholder='Lat,Lng'><button type='button' class='btn bp' onclick='captureGPS(function(c){document.getElementById(\"pt-gps\").value=c;})'>📍</button></div>" +
+    "<div style='grid-column:span 3;text-align:right'><button type='button' class='btn bg' id='btn-addp'>"+L("addp")+"</button></div>" +
     "</div>" +
-    "<div class='tbox'><table><thead><tr><th>"+L("pname")+"</th><th>Group</th><th>"+L("phone")+"</th><th>"+L("tw")+"</th><th>"+L("addr")+"</th><th>"+L("due")+"</th><th>Act</th></tr></thead><tbody>" +
+    "<div class='tbox'><table><thead><tr><th>"+L("pname")+"</th><th>Group</th><th>"+L("phone")+"</th><th>"+L("tw")+"</th><th>"+L("addr")+"</th><th>GPS Map</th><th>"+L("due")+"</th><th>Act</th></tr></thead><tbody>" +
     list.map(function(p){
       var realIdx = db.parties.indexOf(p);
-      return "<tr><td><b>"+p.name+"</b></td><td>"+(p.group||"General")+"</td><td>"+p.phone+"</td><td>"+p.tw+"</td><td>"+p.addr+"</td><td>"+(p.bal||0).toLocaleString()+"</td>" +
+      var mapBtn = p.gps ? "<a href='https://google.com"+p.gps+"' target='_blank' class='btn bp' style='padding:1px 6px;text-decoration:none;font-size:10.5px'>🗺 Map</a>" : "-";
+      return "<tr><td><b>"+p.name+"</b></td><td>"+(p.group||"General")+"</td><td>"+p.phone+"</td><td>"+p.tw+"</td><td>"+p.addr+"</td><td>"+mapBtn+"</td><td>"+(p.bal||0).toLocaleString()+"</td>" +
         "<td><button type='button' class='btn bo edpt' data-i='"+realIdx+"'>✏</button> <button type='button' class='btn br delpt' data-i='"+realIdx+"'>X</button></td></tr>";
     }).join("") +
     "</tbody></table></div>";
@@ -1015,14 +1114,16 @@ function drawPty(m, pType){
     var n=document.getElementById("pt-n").value.trim(), twVal=document.getElementById("pt-tw").value.trim()||"-";
     if(!n){alert("⚠ အမည် ထည့်ပါ!");return;}
     if(twVal!=="-" && db.townships.indexOf(twVal)===-1) db.townships.push(twVal);
+    var gpsVal = document.getElementById("pt-gps").value.trim();
     var ex = db.parties.find(function(x){ return x.name===n && x.type===pType; });
     if(ex){
       ex.group = document.getElementById("pt-g").value.trim()||"General";
       ex.phone = document.getElementById("pt-p").value.trim()||"-";
       ex.tw = twVal;
       ex.addr = document.getElementById("pt-a").value.trim()||"-";
+      if(gpsVal) ex.gps = gpsVal;
     } else {
-      db.parties.push({name:n,type:pType,group:document.getElementById("pt-g").value.trim()||"General",phone:document.getElementById("pt-p").value.trim()||"-",tw:twVal,addr:document.getElementById("pt-a").value.trim()||"-",bal:0});
+      db.parties.push({name:n,type:pType,group:document.getElementById("pt-g").value.trim()||"General",phone:document.getElementById("pt-p").value.trim()||"-",tw:twVal,addr:document.getElementById("pt-a").value.trim()||"-",gps:gpsVal,bal:0});
     }
     save(true); go(pType==="Customer"?"cust":"supp");
   };
@@ -1033,9 +1134,80 @@ function drawPty(m, pType){
     document.getElementById("pt-tw").value = p.tw;
     document.getElementById("pt-g").value = p.group||"General";
     document.getElementById("pt-a").value = p.addr;
+    document.getElementById("pt-gps").value = p.gps||"";
   }; });
   m.querySelectorAll(".delpt").forEach(function(b){ b.onclick = function(){
-    if(confirm("ဤစာရင်းကို ဖျက်မည်မှာ သေချာပါသလား?")){ db.parties.splice(Number(this.getAttribute("data-i")),1); save(true); go(pType==="Customer"?"cust":"supp"); }
+    if(confirm("ဤစာရင်းကို ဖျက်မည်မှာ သေချာပါသလား?")){
+      var idx = Number(this.getAttribute("data-i"));
+      if(db.parties[idx]) trackDel(db.parties[idx].name);
+      db.parties.splice(idx,1);
+      save(true); go(pType==="Customer"?"cust":"supp");
+    }
+  }; });
+}
+
+function drawRte(m){
+  var days = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+  var smOpts = db.smen.map(function(s){ return "<option value='"+s+"'>"+s+"</option>"; }).join("");
+  var twOpts = db.townships.map(function(t){ return "<option value='"+t+"'>"+t+"</option>"; }).join("");
+  var cList = db.parties.filter(function(p){ return p.type==="Customer"; });
+  var cOpts = cList.length ? cList.map(function(c){ return "<option value='"+c.name+"'>"+c.name+" ("+c.tw+")</option>"; }).join("") : "<option value='Walk-in Customer'>Walk-in Customer</option>";
+
+  m.innerHTML = "<div class='h1'><span>🗺 "+L("rte")+" (SR လမ်းကြောင်း & GPS Check-In)</span></div>" +
+    "<div class='fgrid'>" +
+    "<div class='frow'><label>Day *</label><select id='rt-d'>"+days.map(function(d){ return "<option value='"+d+"'>"+d+"</option>"; }).join("")+"</select></div>" +
+    "<div class='frow'><label>Sales Team</label><select id='rt-s'>"+smOpts+"</select></div>" +
+    "<div class='frow'><label>Township</label><select id='rt-t'>"+twOpts+"</select></div>" +
+    "<div class='frow'><label>Customer *</label><select id='rt-c'>"+cOpts+"</select></div>" +
+    "<div class='frow'><label>Note</label><input id='rt-n' placeholder='Target / Order Note...'></div>" +
+    "<div><button type='button' class='btn bp' id='btn-adrte'>+ Add Route</button></div>" +
+    "</div>" +
+    "<div class='tbox'><table><thead><tr><th>Day</th><th>SR</th><th>Township</th><th>Customer</th><th>Note</th><th>GPS Check-In</th><th>Last Check-In & Map</th><th>Act</th></tr></thead><tbody>" +
+    (db.routes||[]).map(function(r, idx){
+      var mapHtml = r.lastGps ? ("<span style='font-size:10.5px;color:#16a34a'>"+r.lastTime+"</span> <a href='https://google.com"+r.lastGps+"' target='_blank' class='btn bp' style='padding:1px 6px;text-decoration:none;font-size:10.5px'>🗺 View Map</a>") : "<span style='color:#94a3b8'>Not Visited</span>";
+      return "<tr><td><b>"+r.day+"</b></td><td><span class='badge'>"+r.sr+"</span></td><td>"+r.tw+"</td><td><b>"+r.cust+"</b></td><td>"+(r.note||"-")+"</td>" +
+        "<td><button type='button' class='btn bg chk-gps' data-i='"+idx+"'>📍 Check-In</button></td>" +
+        "<td>"+mapHtml+"</td>" +
+        "<td><button type='button' class='btn br delrte' data-i='"+idx+"'>X</button></td></tr>";
+    }).join("") +
+    "</tbody></table></div>";
+
+  document.getElementById("btn-adrte").onclick = function(){
+    var rid = "RTE-" + Date.now();
+    db.routes.unshift({
+      id: rid,
+      day: document.getElementById("rt-d").value,
+      sr: document.getElementById("rt-s").value,
+      tw: document.getElementById("rt-t").value,
+      cust: document.getElementById("rt-c").value,
+      note: document.getElementById("rt-n").value.trim(),
+      lastGps: "", lastTime: ""
+    });
+    save(false); go("rte");
+  };
+
+  m.querySelectorAll(".chk-gps").forEach(function(b){ b.onclick = function(){
+    var idx = Number(this.getAttribute("data-i"));
+    var r = db.routes[idx];
+    captureGPS(function(coords){
+      var nowStr = new Date().toLocaleString();
+      r.lastGps = coords;
+      r.lastTime = nowStr;
+      var pt = db.parties.find(function(p){ return p.name===r.cust; });
+      if(pt && !pt.gps) pt.gps = coords;
+      save(false);
+      alert("✅ GPS Check-In အောင်မြင်ပါသည်!\nဆိုင်: " + r.cust + "\nတည်နေရာ: " + coords);
+      go("rte");
+    });
+  }; });
+
+  m.querySelectorAll(".delrte").forEach(function(b){ b.onclick = function(){
+    if(confirm("Delete Route?")){
+      var idx = Number(this.getAttribute("data-i"));
+      if(db.routes[idx]) trackDel(db.routes[idx].id);
+      db.routes.splice(idx,1);
+      save(false); go("rte");
+    }
   }; });
 }
 
@@ -1070,7 +1242,12 @@ function drawAcc(m){
     save(false); go("acc");
   };
   m.querySelectorAll(".delac").forEach(function(b){ b.onclick=function(){
-    if(confirm("Delete Entry?")){ db.accs.splice(Number(this.getAttribute("data-i")),1); save(false); go("acc"); }
+    if(confirm("Delete Entry?")){
+      var idx = Number(this.getAttribute("data-i"));
+      if(db.accs[idx]) trackDel(db.accs[idx].id);
+      db.accs.splice(idx,1);
+      save(false); go("acc");
+    }
   }; });
 }
 
@@ -1305,7 +1482,12 @@ function drawUsr(m){
     save(false); alert("✅ User ပြောင်းလဲပြီးပါပြီ!"); go("usr");
   }; });
   m.querySelectorAll(".delu").forEach(function(b){ b.onclick = function(){
-    if(confirm("ဤ User ကို ဖျက်မည်မှာ သေချာပါသလား?")){ db.users.splice(Number(this.getAttribute("data-i")),1); save(true); go("usr"); }
+    if(confirm("ဤ User ကို ဖျက်မည်မှာ သေချာပါသလား?")){
+      var idx=Number(this.getAttribute("data-i"));
+      if(db.users[idx]) trackDel(db.users[idx].user);
+      db.users.splice(idx,1);
+      save(true); go("usr");
+    }
   }; });
 }
 
@@ -1383,10 +1565,6 @@ function drawBk(m){
     r.readAsText(f);
   };
 }
-function drawSide(){
-  var vl = document.getElementById("v-list"); if(!vl) return;
-  vl.innerHTML = db.vous.slice(0,40).map(function(v){ return "<div class='v-item'><div><b>"+v.no+"</b><br><span style='font-size:10.5px;color:#64748b'>"+v.party+" ("+v.date+")</span></div><div style='text-align:right'><b>"+v.net.toLocaleString()+"</b><br><button type='button' class='btn' style='padding:1px 5px;font-size:10px' onclick='openPrint(\""+v.no+"\")'>🖨</button> <button type='button' class='btn bo' style='padding:1px 5px;font-size:10px' onclick='loadEditVou(\""+v.no+"\")'>✏</button> <button type='button' class='btn br' style='padding:1px 5px;font-size:10px' onclick='delVou(\""+v.no+"\")'>X</button></div></div>"; }).join("") || "<div style='padding:10px;color:#94a3b8;text-align:center'>No Vouchers</div>";
-}
 function exportCurrentTable(){
   var m = document.getElementById("main-area");
   var tbl = m ? m.querySelector("table") : null;
@@ -1413,7 +1591,7 @@ function importCurrentCSV(e){
         var pType = (page==="cust") ? "Customer" : "Supplier";
         var nm = cols[0].trim();
         if(!db.parties.some(function(x){ return x.name===nm && x.type===pType; })){
-          db.parties.push({ name:nm, type:pType, group:cols[1]?cols[1].trim():"General", phone:cols[2]?cols[2].trim():"-", tw:cols[3]?cols[3].trim():"-", addr:cols[4]?cols[4].trim():"-", bal:Number(cols[5])||0 });
+          db.parties.push({ name:nm, type:pType, group:cols[1]?cols[1].trim():"General", phone:cols[2]?cols[2].trim():"-", tw:cols[3]?cols[3].trim():"-", addr:cols[4]?cols[4].trim():"-", gps:"", bal:Number(cols[5])||0 });
           added++;
         }
       } else {
@@ -1442,6 +1620,11 @@ function attachModuleExportBar(m){
   h1.appendChild(bar);
 }
 
+function drawSide(){
+  var vl = document.getElementById("v-list"); if(!vl) return;
+  vl.innerHTML = db.vous.slice(0,40).map(function(v){ return "<div class='v-item'><div><b>"+v.no+"</b><br><span style='font-size:10.5px;color:#64748b'>"+v.party+" ("+v.date+")</span></div><div style='text-align:right'><b>"+v.net.toLocaleString()+"</b><br><button type='button' class='btn' style='padding:1px 5px;font-size:10px' onclick='openPrint(\""+v.no+"\")'>🖨</button> <button type='button' class='btn bo' style='padding:1px 5px;font-size:10px' onclick='loadEditVou(\""+v.no+"\")'>✏</button> <button type='button' class='btn br' style='padding:1px 5px;font-size:10px' onclick='delVou(\""+v.no+"\")'>X</button></div></div>"; }).join("") || "<div style='padding:10px;color:#94a3b8;text-align:center'>No Vouchers</div>";
+}
+
 function go(p){
   var al = (user && db.perms[user.role]) || [];
   if(al.indexOf(p)===-1){ alert("⛔ ဤအခန်းသို့ ဝင်ရောက်ခွင့် မရှိပါ!"); return; }
@@ -1452,6 +1635,7 @@ function go(p){
   if(p==="dash") drawDash(m);
   else if(p==="sale"||p==="pur"||p==="ret") drawVou(m);
   else if(p==="dmg") drawDmg(m);
+  else if(p==="adj") drawAdj(m);
   else if(p==="stk") drawStk(m);
   else if(p==="prc") drawPrc(m);
   else if(p==="unt") drawUnt(m);
@@ -1459,6 +1643,7 @@ function go(p){
   else if(p==="cust") drawPty(m,"Customer");
   else if(p==="supp") drawPty(m,"Supplier");
   else if(p==="sman") drawSman(m);
+  else if(p==="rte") drawRte(m);
   else if(p==="acc") drawAcc(m);
   else if(p==="rep") drawRep(m);
   else if(p==="usr") drawUsr(m);
