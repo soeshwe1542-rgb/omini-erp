@@ -1263,6 +1263,1008 @@
             return;
         }
 
+   <!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Say Tanar Moe Distribution - Management System</title>
+    <style>
+        :root { --metro-bg: #083c4c; --primary: #2563eb; --success: #0f7628; --orange: #d9531e; --brown: #b4653d; --gray-tile: #64748b; --slate-tile: #476878; --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); }
+
+        #metro-home { min-height: 100vh; background: var(--metro-bg); color: white; padding: 36px 5%; display: flex; flex-direction: column; justify-content: space-between; }
+        .metro-top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+        .metro-brand { font-size: 1.9rem; font-weight: 300; letter-spacing: 0.5px; margin: 0; }
+        .status-badge { background: #10b981; color: #fff; padding: 5px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; }
+
+        .metro-grid { display: grid; grid-template-columns: repeat(3, minmax(220px, 290px)); gap: 14px; margin: 30px 0; }
+        @media (max-width: 850px) { .metro-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 520px) { .metro-grid { grid-template-columns: 1fr; } }
+
+        .tile { height: 145px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; transition: transform 0.15s, filter 0.15s; position: relative; user-select: none; }
+        .tile:hover { transform: scale(1.02); filter: brightness(1.08); outline: 2px solid rgba(255,255,255,0.65); }
+        .tile-icon { font-size: 2.8rem; text-align: center; margin-top: 12px; }
+        .tile-label { font-size: 0.98rem; font-weight: 500; }
+        .tile-count { position: absolute; top: 12px; right: 14px; background: rgba(0,0,0,0.28); padding: 2px 9px; border-radius: 12px; font-size: 0.8rem; font-weight: 700; }
+
+        .tile-blue { background: #2672ec; }
+        .tile-green { background: #00731e; }
+        .tile-brown { background: #be6b43; }
+        .tile-orange { background: #dc572e; }
+        .tile-gray { background: #6b7280; }
+        .tile-teal { background: #4a6b7c; }
+
+        .metro-footer { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; }
+        .metro-sub { font-size: 1.45rem; font-weight: 300; opacity: 0.9; }
+        .metro-clock { text-align: right; font-weight: 300; }
+        .clock-time { font-size: 2.8rem; line-height: 1.1; }
+        .clock-date { font-size: 1.45rem; opacity: 0.92; margin-top: 4px; }
+
+        #module-workspace { min-height: 100vh; padding-bottom: 50px; }
+        .top-nav { background: var(--metro-bg); color: white; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,0.2); flex-wrap: wrap; gap: 8px; }
+        .home-back-btn { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.35); color: white; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.88rem; }
+        .home-back-btn:hover { background: white; color: var(--metro-bg); }
+        .module-heading { font-size: 1.1rem; font-weight: 600; margin: 0; }
+
+        .sub-bar { background: #e2e8f0; padding: 8px 18px; display: flex; gap: 8px; border-bottom: 1px solid #cbd5e1; overflow-x: auto; }
+        .sub-btn { background: white; border: 1px solid #cbd5e1; color: #334155; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600; }
+        .sub-btn.active { background: var(--metro-bg); color: white; border-color: var(--metro-bg); }
+
+        .container { max-width: 1280px; margin: 16px auto; padding: 0 12px; }
+        .grid-layout { display: grid; grid-template-columns: 1.8fr 1.2fr; gap: 16px; }
+        @media (max-width: 820px) { .grid-layout { grid-template-columns: 1fr; } }
+
+        .panel { background: var(--card); padding: 16px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 16px; }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
+        .panel-title { font-size: 1.05rem; font-weight: 700; color: var(--metro-bg); margin: 0; }
+
+        .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; }
+        .product-card { background: var(--card); border-radius: 8px; padding: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; flex-direction: column; justify-content: space-between; border: 1px solid #e2e8f0; position: relative; }
+        .group-pill { position: absolute; top: 14px; left: 14px; background: rgba(8, 60, 76, 0.85); color: white; padding: 2px 8px; border-radius: 4px; font-size: 0.72rem; font-weight: 600; }
+        .promo-ribbon { background: #fef3c7; color: #b45309; border: 1px solid #f59e0b; padding: 3px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; margin-bottom: 6px; }
+        .product-img { width: 100%; height: 115px; object-fit: cover; border-radius: 6px; background: #e2e8f0; }
+        .product-title { font-weight: 600; margin: 8px 0 6px; font-size: 0.88rem; line-height: 1.3; }
+        .unit-select { width: 100%; padding: 6px; margin-bottom: 8px; border: 1px solid #94a3b8; border-radius: 5px; font-size: 0.84rem; background: #f8fafc; font-weight: 600; color: #083c4c; }
+
+        .btn { border: none; padding: 9px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.86rem; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+        .btn-block { width: 100%; }
+        .btn-primary { background: #2672ec; color: white; }
+        .btn-success { background: #00731e; color: white; }
+        .btn-warning { background: #d97706; color: white; }
+        .btn-danger { background: #dc2626; color: white; }
+        .btn-outline { background: white; border: 1px solid #cbd5e1; color: var(--text); }
+        .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
+
+        input, select { width: 100%; padding: 8px 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.86rem; background: white; }
+        label { display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 4px; }
+
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.84rem; background: white; }
+        th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; vertical-align: middle; }
+        th { background: #f8fafc; font-weight: 700; color: #1e293b; white-space: nowrap; }
+        .thumb-img { width: 46px; height: 46px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; background: #e2e8f0; }
+
+        .cart-item { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding: 8px 0; font-size: 0.88rem; gap: 8px; }
+        .qty-controls { display: flex; align-items: center; gap: 6px; }
+        .qty-controls button { background: #e2e8f0; border: none; width: 26px; height: 26px; border-radius: 4px; font-weight: bold; cursor: pointer; }
+        .total-box { font-size: 1.15rem; font-weight: bold; margin: 12px 0; text-align: right; color: #083c4c; }
+        .badge { padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; display: inline-block; }
+        .badge-green { background: #d1fae5; color: #065f46; }
+        .badge-amber { background: #fef3c7; color: #92400e; }
+
+        .unit-row-editor { display: grid; grid-template-columns: 1.2fr 1.2fr auto; gap: 6px; margin-bottom: 6px; align-items: center; }
+        .unit-row-editor select, .unit-row-editor input { margin-bottom: 0; }
+
+        .hidden { display: none !important; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+        .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.6); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 12px; }
+        .modal-box { background: white; border-radius: 10px; max-width: 620px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 18px; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
+    </style>
+</head>
+<body>
+
+<div id="metro-home">
+    <div class="metro-top-bar">
+        <h1 class="metro-brand">Say Tanar Moe Distribution</h1>
+        <span id="sync-status" class="status-badge">🟡 Connecting Cloud...</span>
+    </div>
+
+    <div class="metro-grid">
+        <div class="tile tile-blue" onclick="openModule('po')">
+            <span class="tile-count" id="home-order-count">0 Orders</span>
+            <div class="tile-icon">🛍️</div>
+            <div class="tile-label">PO Menu (Order & Live)</div>
+        </div>
+        <div class="tile tile-green" onclick="openModule('catalog')">
+            <span class="tile-count" id="home-prod-count">0 Items</span>
+            <div class="tile-icon">📦</div>
+            <div class="tile-label">Catalog Menu</div>
+        </div>
+        <div class="tile tile-brown" onclick="openModule('promo')">
+            <span class="tile-count" id="home-promo-count">0 Rules</span>
+            <div class="tile-icon">🎁</div>
+            <div class="tile-label">Promotion Menu</div>
+        </div>
+        <div class="tile tile-orange" onclick="openModule('export')">
+            <div class="tile-icon">📊</div>
+            <div class="tile-label">Export Menu (Excel)</div>
+        </div>
+        <div class="tile tile-gray" onclick="openModule('units')">
+            <span class="tile-count" id="home-unit-count">3 Units</span>
+            <div class="tile-icon">⚖️</div>
+            <div class="tile-label">Unit & Group Settings</div>
+        </div>
+        <div class="tile tile-teal" onclick="manualCloudRefresh()">
+            <div class="tile-icon">🔄</div>
+            <div class="tile-label">Sync Now (Refresh Cloud)</div>
+        </div>
+    </div>
+
+    <div class="metro-footer">
+        <div class="metro-sub">Management</div>
+        <div class="metro-clock">
+            <div class="clock-time" id="live-clock">12:00:00 AM</div>
+            <div class="clock-date" id="live-date">23/12/2026</div>
+        </div>
+    </div>
+</div>
+ <div id="module-workspace" class="hidden">
+    <div class="top-nav">
+        <div style="display:flex; align-items:center; gap:12px;">
+            <button class="home-back-btn" onclick="goHome()">⬅️ Menu (Home)</button>
+            <h2 class="module-heading" id="current-module-title">PO Menu</h2>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+            <button class="home-back-btn" onclick="manualCloudRefresh()">🔄 Sync</button>
+            <span id="inner-sync-status" class="status-badge">🟢 Live Sync</span>
+        </div>
+    </div>
+
+    <div id="sub-po" class="sub-bar">
+        <button id="subbtn-order-take" class="sub-btn active" onclick="switchPoSub('order-take')">📝 Order ကောက်ရန်</button>
+        <button id="subbtn-live-orders" class="sub-btn" onclick="switchPoSub('live-orders')">📊 Live Order စာရင်း (<span id="order-count">0</span>)</button>
+    </div>
+
+    <div class="container">
+        <div id="section-po">
+            <div id="po-order-take" class="grid-layout">
+                <div>
+                    <div class="form-grid" style="margin-bottom: 6px;">
+                        <select id="shop-group-filter" onchange="renderShopCatalog()">
+                            <option value="ALL">📂 Group အားလုံးကြည့်ရန်</option>
+                        </select>
+                        <input type="text" id="search-box" placeholder="🔍 ပစ္စည်းအမည် ရှာရန်..." onkeyup="renderShopCatalog()">
+                    </div>
+                    <div class="catalog-grid" id="catalog-list"></div>
+                </div>
+
+                <div>
+                    <div class="panel" style="position: sticky; top: 70px;">
+                        <div class="panel-header">
+                            <h3 class="panel-title">🛒 Order ခြင်းတောင်း</h3>
+                            <button class="btn btn-outline btn-sm" onclick="clearCart()">ရှင်းလင်းမည်</button>
+                        </div>
+                        <div id="cart-items" style="max-height: 270px; overflow-y: auto; margin-bottom: 10px;">
+                            <p style="color:#64748b; font-size:0.88rem;">ပစ္စည်း မရွေးရသေးပါ</p>
+                        </div>
+                        <div id="auto-promo-notice" class="hidden" style="background:#fef3c7; border:1px solid #f59e0b; padding:8px; border-radius:6px; font-size:0.82rem; color:#92400e; margin-bottom:8px;"></div>
+                        <div class="total-box">စုစုပေါင်း: <span id="cart-total">0</span> ကျပ်</div>
+                        
+                        <input type="text" id="sr-name" placeholder="SR အမည် (အရောင်းဝန်ထမ်း) *">
+                        <input type="text" id="shop-name" placeholder="ဆိုင်အမည် / ဝယ်ယူသူ အမည် *">
+                        <input type="text" id="township" placeholder="မြို့နယ် / လိပ်စာ">
+                        <input type="text" id="phone" placeholder="ဖုန်းနံပါတ်">
+                        <input type="text" id="order-remark" placeholder="Remark (မှတ်ချက် / Promotion မှတ်ချက်)">
+                        <button class="btn btn-success btn-block" onclick="submitOrder()">🚀 ရုံးချုပ်သို့ တိုက်ရိုက် Order ပို့မည်</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="po-live-orders" class="panel hidden">
+                <div class="panel-header">
+                    <h3 class="panel-title">📊 ရုံးချုပ် Live Order စာရင်း</h3>
+                    <button class="btn btn-success btn-sm" onclick="openModule('export')">📤 Export Menu သို့သွားမည်</button>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ရက်စွဲ/အချိန်</th>
+                                <th>SR</th>
+                                <th>ဆိုင်အမည် (မြို့)</th>
+                                <th>မှာယူသည့်ပစ္စည်းများ (Unit / Qty / Amt)</th>
+                                <th>Remark</th>
+                                <th>စုစုပေါင်း (ကျပ်)</th>
+                                <th>လုပ်ဆောင်ချက်</th>
+                            </tr>
+                        </thead>
+                        <tbody id="live-orders-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="section-catalog" class="hidden">
+            <div class="panel">
+                <div class="panel-header">
+                    <h3 class="panel-title">➕ Catalog ပစ္စည်းအသစ်ထည့်ရန်</h3>
+                    <div style="display:flex; gap:6px;">
+                        <button class="btn btn-outline btn-sm" onclick="openModule('units')">⚖️ Unit & Group ဖြုတ်/တပ်/ပြင်</button>
+                    </div>
+                </div>
+                <div class="form-grid">
+                    <div>
+                        <label>Group (Data Validation Box) *</label>
+                        <select id="new-prod-group"></select>
+                    </div>
+                    <div>
+                        <label>Product Name (ပစ္စည်းအမည် & Pack Size) *</label>
+                        <input type="text" id="new-prod-name" placeholder="ဥပမာ - Oli Jelly - စတော် (20.Pcs x 20.Pkt x 1.Ctn)">
+                    </div>
+                    <div>
+                        <label>Product ပုံ (Image Upload)</label>
+                        <input type="file" id="new-prod-img" accept="image/*" onchange="previewImage(this, 'new-img-preview')">
+                        <img id="new-img-preview" class="thumb-img hidden" style="margin-top:4px;">
+                    </div>
+                    <div>
+                        <label>Promotion (Data Validation Box)</label>
+                        <select id="new-prod-promo"></select>
+                    </div>
+                </div>
+
+                <label style="margin-top:6px;">Unit နှင့် ဈေးနှုန်းများ (Data Validation Box ဖြင့် ကိုယ်စိတ်ကြိုက် Unit ရွေး၍ ထည့်/ဖြုတ်နိုင်သည်)</label>
+                <div id="new-units-container"></div>
+                <div style="display:flex; gap:8px; margin: 8px 0 12px;">
+                    <button class="btn btn-outline btn-sm" onclick="addUnitRow('new-units-container')">+ Unit အတန်းထပ်ထည့်ရန်</button>
+                </div>
+                <button class="btn btn-primary" onclick="addProduct()">💾 Catalog ထဲသို့ သိမ်းဆည်းမည်</button>
+            </div>
+   
+            <div class="panel">
+                <div class="panel-header">
+                    <h3 class="panel-title">📋 Catalog စာရင်း (Group / Unit / Price / Promo စိတ်ကြိုက်ပြင်နိုင်သည်)</h3>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <select id="cat-filter-group" style="width:auto; margin:0;" onchange="renderCatalogTable()">
+                            <option value="ALL">Group အားလုံး</option>
+                        </select>
+                        <input type="text" id="cat-search" style="width:200px; margin:0;" placeholder="🔍 ရှာရန်..." onkeyup="renderCatalogTable()">
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Sr</th>
+                                <th>Group (ရွေးချယ်ရန်)</th>
+                                <th>Product Name</th>
+                                <th>Product ပုံ</th>
+                                <th>Unit & Price (Data Validation Box)</th>
+                                <th>Promotion (ရွေးချယ်ရန်)</th>
+                                <th>Edit / ဖျက်</th>
+                            </tr>
+                        </thead>
+                        <tbody id="catalog-table-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="section-promo" class="hidden">
+            <div class="panel">
+                <div class="panel-header">
+                    <h3 class="panel-title">🎁 Promotion အသစ်တပ်ရန် / စည်းကမ်းချက် သတ်မှတ်ရန်</h3>
+                </div>
+                <div class="form-grid">
+                    <div>
+                        <label>Item Description (Data Validation Box) *</label>
+                        <select id="promo-item-select" onchange="autoFillPromoItemInfo()">
+                            <option value="ALL_SKU">All SKU (ပစ္စည်းအားလုံးအတွက်)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>(Pcs x PKT x CTN)</label>
+                        <input type="text" id="promo-pack-info" placeholder="ဥပမာ - 20.Pcs x 20.Pkt x 1.Ctn">
+                    </div>
+                    <div>
+                        <label>Price (ကျပ်)</label>
+                        <input type="text" id="promo-price-info" placeholder="ဥပမာ - 72,000 Ks">
+                    </div>
+                    <div>
+                        <label>Promotion Rule (ဥပမာ: Buy All SKU - 10.Ctn > Get 10%) *</label>
+                        <input type="text" id="promo-rule-text" placeholder="Buy All SKU - 10.Ctn > Get 10%">
+                    </div>
+                </div>
+                <div class="form-grid">
+                    <div>
+                        <label>အနည်းဆုံး ဝယ်ရမည့် အရေအတွက် (Auto တွက်ရန်)</label>
+                        <input type="number" id="promo-min-ctn" placeholder="ဥပမာ - 10" value="0">
+                    </div>
+                    <div>
+                        <label>Discount ရာခိုင်နှုန်း % (Auto တွက်ရန်)</label>
+                        <input type="number" id="promo-disc-pct" placeholder="ဥပမာ - 10" value="0">
+                    </div>
+                    <div>
+                        <label>အခြေအနေ (တပ် / ဖြုတ်)</label>
+                        <select id="promo-status">
+                            <option value="ACTIVE">🟢 တပ်ထားမည် (Active)</option>
+                            <option value="INACTIVE">⚪ ခဏဖြုတ်ထားမည် (Off)</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="addPromotion()">➕ Promotion ထည့်သွင်းမည်</button>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <h3 class="panel-title">📋 Promotion စာရင်း (ဖြုတ် / တပ် / ပြင်)</h3>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Sr (Serial)</th>
+                                <th>Item Description</th>
+                                <th>(Pcs x PKT x CTN)</th>
+                                <th>Price</th>
+                                <th>Promotion</th>
+                                <th>အခြေအနေ (တပ်/ဖြုတ်)</th>
+                                <th>လုပ်ဆောင်ချက် (ပြင်/ဖျက်)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="promo-table-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="section-export" class="hidden">
+            <div class="panel">
+                <div class="panel-header">
+                    <h3 class="panel-title">📤 Order Export ထုတ်ယူရန် (ဆိုင်ရာ Unit အလိုက် သီးသန့်ခွဲထုတ်ပေးသည်)</h3>
+                    <button class="btn btn-success" onclick="exportCleanCSV()">📥 Excel (CSV) ဒေါင်းလုဒ်ဆွဲမည်</button>
+                </div>
+                <div class="form-grid" style="margin-bottom:10px;">
+                    <div>
+                        <label>SR အလိုက် စစ်ထုတ်ရန်</label>
+                        <select id="export-sr-filter" onchange="renderExportPreview()">
+                            <option value="ALL">SR အားလုံး</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Unit အလိုက် စစ်ထုတ်ရန် (Data Validation)</label>
+                        <select id="export-unit-filter" onchange="renderExportPreview()">
+                            <option value="ALL">Unit အားလုံး</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date/Time</th>
+                                <th>SR Name</th>
+                                <th>Shop/Customer</th>
+                                <th>Township</th>
+                                <th>Phone</th>
+                                <th>Item Description</th>
+                                <th style="background:#dbeafe; color:#1e40af;">Unit</th>
+                                <th style="background:#dbeafe; color:#1e40af;">Qty</th>
+                                <th style="background:#dbeafe; color:#1e40af;">Amt</th>
+                                <th style="background:#fef3c7; color:#92400e;">Remark</th>
+                            </tr>
+                        </thead>
+                        <tbody id="export-preview-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="section-units" class="hidden">
+            <div class="grid-layout" style="grid-template-columns: 1fr 1fr;">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3 class="panel-title">⚖️ Unit စီမံခန့်ခွဲမှု (ဖြုတ် / တပ် / ပြင်)</h3>
+                    </div>
+                    <p style="font-size:0.82rem; color:#475569;">* ဒီနေရာမှာ ထည့်ထားတဲ့ Unit တွေက Catalog နဲ့ Order ကောက်တဲ့ Data Validation Box ထဲမှာ အလိုအလျောက် ပေါ်လာပါမယ်။</p>
+                    <div style="display:flex; gap:6px; margin-bottom:12px;">
+                        <input type="text" id="new-unit-name-input" placeholder="Unit အသစ် (ဥပမာ - Box, Dozen, Strip, Tin)" style="margin:0;">
+                        <button class="btn btn-primary" onclick="addMasterUnit()">+ တပ်မည်</button>
+                    </div>
+                    <div id="master-unit-list"></div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3 class="panel-title">📁 Group စီမံခန့်ခွဲမှု (ဖြုတ် / တပ် / ပြင်)</h3>
+                    </div>
+                    <div style="display:flex; gap:6px; margin-bottom:12px;">
+                        <input type="text" id="new-group-input" placeholder="Group အမည်အသစ် (ဥပမာ - Oli Jelly)" style="margin:0;">
+                        <button class="btn btn-primary" onclick="addGroup()">+ တပ်မည်</button>
+                    </div>
+                    <div id="group-list-box"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div id="edit-product-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+        <div class="panel-header">
+            <h3 class="panel-title">✏️ Catalog ပစ္စည်းအချက်အလက် ပြင်ဆင်ရန်</h3>
+            <button class="btn btn-outline btn-sm" onclick="closeModal('edit-product-modal')">✕</button>
+        </div>
+        <input type="hidden" id="edit-prod-id">
+        <label>Group (Data Validation Box)</label>
+        <select id="edit-prod-group"></select>
+        <label>Product Name</label>
+        <input type="text" id="edit-prod-name">
+        <label>Product ပုံ အသစ်ပြောင်းရန် (မပြောင်းလိုက ဒီအတိုင်းထားပါ)</label>
+        <input type="file" id="edit-prod-img" accept="image/*" onchange="previewImage(this, 'edit-img-preview')">
+        <img id="edit-img-preview" class="thumb-img" style="margin-bottom:10px;">
+        
+        <label>Unit နှင့် ဈေးနှုန်းများ (Data Validation Box ဖြင့် စိတ်ကြိုက် ဖြုတ်/တပ်/ပြင်)</label>
+        <div id="edit-units-container"></div>
+        <button class="btn btn-outline btn-sm" style="margin:6px 0 12px;" onclick="addUnitRow('edit-units-container')">+ Unit ထပ်ထည့်ရန်</button>
+
+        <label>Promotion (Data Validation Box)</label>
+        <select id="edit-prod-promo"></select>
+        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px;">
+            <button class="btn btn-outline" onclick="closeModal('edit-product-modal')">ပယ်ဖျက်မည်</button>
+            <button class="btn btn-primary" onclick="saveEditedProduct()">💾 ပြင်ဆင်မှု သိမ်းမည်</button>
+        </div>
+    </div>
+</div>
+
+<div id="edit-promo-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+        <div class="panel-header">
+            <h3 class="panel-title">✏️ Promotion ပြင်ဆင်ရန်</h3>
+            <button class="btn btn-outline btn-sm" onclick="closeModal('edit-promo-modal')">✕</button>
+        </div>
+        <input type="hidden" id="edit-promo-id">
+        <label>Item Description</label><input type="text" id="edit-promo-item">
+        <label>(Pcs x PKT x CTN)</label><input type="text" id="edit-promo-pack">
+        <label>Price</label><input type="text" id="edit-promo-price">
+        <label>Promotion Rule</label><input type="text" id="edit-promo-rule">
+        <div class="form-grid">
+            <div><label>အနည်းဆုံး အရေအတွက်</label><input type="number" id="edit-promo-min-ctn"></div>
+            <div><label>Discount %</label><input type="number" id="edit-promo-disc-pct"></div>
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button class="btn btn-outline" onclick="closeModal('edit-promo-modal')">ပယ်ဖျက်မည်</button>
+            <button class="btn btn-primary" onclick="saveEditedPromo()">💾 သိမ်းဆည်းမည်</button>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import { getFirestore, doc, setDoc, onSnapshot, getDoc } from "https://gstatic.com";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCrBGr3E0ZQG25tqXsCZWTC0wRei9cmyLs",
+        authDomain: "firebaseapp.com",
+        projectId: "stnm-distribution-sr-order",
+        storageBucket: "stnm-distribution-sr-order.firebasestorage.app",
+        messagingSenderId: "655586241056",
+        appId: "1:655586241056:web:9bfbf664a8c4c97fb6aa45",
+        measurementId: "G-N5Q50TGXN1"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const mainDocRef = doc(db, "stnm_system", "live_db_v1");
+
+    let products = [];
+    let orders = [];
+    let promotions = [];
+    let masterUnits = ["Ctn", "Pkt", "Pcs"];
+    let groups = ["Oli Jelly", "JADE WAFER", "OKI Oil", "General"];
+    let cart = [];
+    let isRemoteUpdate = false;
+    window._deletedOrderIds = new Set();
+
+    function updateMetroClock() {
+        const now = new Date();
+        let hours = now.getHours();
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        hours = hours % 12 || 12;
+        const mins = String(now.getMinutes()).padStart(2, '0');
+        const secs = String(now.getSeconds()).padStart(2, '0');
+        const cEl = document.getElementById('live-clock');
+        const dEl = document.getElementById('live-date');
+        if (cEl) cEl.innerText = `${String(hours).padStart(2, '0')}:${mins}:${secs} ${ampm}`;
+        if (dEl) dEl.innerText = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+    }
+    setInterval(updateMetroClock, 1000);
+    updateMetroClock();
+
+    function setSyncBadge(text, bg, color) {
+        ['sync-status', 'inner-sync-status'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) { el.innerText = text; el.style.background = bg; el.style.color = color; }
+        });
+    }
+
+    function saveLocalCache() {
+        localStorage.setItem('stnm_products', JSON.stringify(products));
+        localStorage.setItem('stnm_orders', JSON.stringify(orders));
+        localStorage.setItem('stnm_promotions', JSON.stringify(promotions));
+        localStorage.setItem('stnm_units', JSON.stringify(masterUnits));
+        localStorage.setItem('stnm_groups', JSON.stringify(groups));
+    }
+
+    function loadLocalCache() {
+        products = JSON.parse(localStorage.getItem('stnm_products') || '[]');
+        orders = JSON.parse(localStorage.getItem('stnm_orders') || '[]');
+        promotions = JSON.parse(localStorage.getItem('stnm_promotions') || '[]');
+        let su = JSON.parse(localStorage.getItem('stnm_units') || 'null');
+        let sg = JSON.parse(localStorage.getItem('stnm_groups') || 'null');
+        if (su && su.length) masterUnits = su;
+        if (sg && sg.length) groups = sg;
+    }
+
+    window.pushToCloud = async function() {
+        saveLocalCache();
+        refreshAllUI();
+        if (isRemoteUpdate) return;
+        setSyncBadge("🟡 Saving to Firebase...", "#eab308", "#000000");
+        try {
+            await setDoc(mainDocRef, {
+                products,
+                orders: orders.filter(o => !window._deletedOrderIds.has(o.id)),
+                promotions,
+                masterUnits,
+                groups,
+                updatedAt: Date.now()
+            }, { merge: true });
+            setSyncBadge("🟢 Live Sync (Firebase)", "#10b981", "#ffffff");
+        } catch (err) {
+            console.error(err);
+            setSyncBadge("🔴 Sync Error (Check Rules)", "#dc2626", "#ffffff");
+            alert("Firebase သို့ သိမ်းဆည်းမရပါ။ Firestore Rules တွင် allow read, write: if true; ဖွင့်ထား/မထား စစ်ဆေးပါ။");
+        }
+    };
+
+    window.manualCloudRefresh = async function() {
+        setSyncBadge("🟡 Syncing...", "#eab308", "#000000");
+        try {
+            const snap = await getDoc(mainDocRef);
+            if (snap.exists()) {
+                applyCloudData(snap.data());
+            } else {
+                await window.pushToCloud();
+            }
+            setSyncBadge("🟢 Live Sync (Firebase)", "#10b981", "#ffffff");
+        } catch (e) {
+            setSyncBadge("🔴 Offline / Rule Error", "#dc2626", "#ffffff");
+        }
+    };
+
+    function applyCloudData(data) {
+        isRemoteUpdate = true;
+        if (Array.isArray(data.products)) products = data.products;
+        if (Array.isArray(data.orders)) orders = data.orders.filter(o => !window._deletedOrderIds.has(o.id));
+        if (Array.isArray(data.promotions)) promotions = data.promotions;
+        if (Array.isArray(data.masterUnits) && data.masterUnits.length) masterUnits = data.masterUnits;
+        if (Array.isArray(data.groups) && data.groups.length) groups = data.groups;
+        saveLocalCache();
+        refreshAllUI();
+        isRemoteUpdate = false;
+    }
+
+    loadLocalCache();
+    refreshAllUI();
+    onSnapshot(mainDocRef, (snap) => {
+        if (snap.exists()) {
+            applyCloudData(snap.data());
+            setSyncBadge("🟢 Live Sync (Firebase)", "#10b981", "#ffffff");
+        } else {
+            window.pushToCloud();
+        }
+    }, (error) => {
+        console.error(error);
+        setSyncBadge("🔴 Check Firestore Rules", "#dc2626", "#ffffff");
+    });
+
+    window.openModule = function(mod) {
+        document.getElementById('metro-home').classList.add('hidden');
+        document.getElementById('module-workspace').classList.remove('hidden');
+        ['po', 'catalog', 'promo', 'export', 'units'].forEach(m => {
+            document.getElementById('section-' + m).classList.toggle('hidden', m !== mod);
+        });
+        document.getElementById('sub-po').classList.toggle('hidden', mod !== 'po');
+        const titles = { po: 'PO Menu (Order & Live)', catalog: 'Catalog Menu', promo: 'Promotion Menu', export: 'Export Menu (Excel)', units: 'Unit & Group Settings' };
+        document.getElementById('current-module-title').innerText = titles[mod] || mod;
+        refreshAllUI();
+    };
+
+    window.goHome = function() {
+        document.getElementById('module-workspace').classList.add('hidden');
+        document.getElementById('metro-home').classList.remove('hidden');
+        refreshAllUI();
+    };
+
+    window.switchPoSub = function(sub) {
+        document.getElementById('po-order-take').classList.toggle('hidden', sub !== 'order-take');
+        document.getElementById('po-live-orders').classList.toggle('hidden', sub !== 'live-orders');
+        document.getElementById('subbtn-order-take').classList.toggle('active', sub === 'order-take');
+        document.getElementById('subbtn-live-orders').classList.toggle('active', sub === 'live-orders');
+        if (sub === 'live-orders') renderLiveOrders();
+    };
+
+    function refreshAllUI() {
+        document.getElementById('home-order-count').innerText = `${orders.length} Orders`;
+        document.getElementById('order-count').innerText = orders.length;
+        document.getElementById('home-prod-count').innerText = `${products.length} Items`;
+        document.getElementById('home-promo-count').innerText = `${promotions.length} Rules`;
+        document.getElementById('home-unit-count').innerText = `${masterUnits.length} Units`;
+
+        populateDropdowns();
+        renderShopCatalog();
+        renderCatalogTable();
+        renderPromoTable();
+        renderLiveOrders();
+        renderExportPreview();
+        renderUnitAndGroupSettings();
+    }
+
+    function populateDropdowns() {
+        const groupOpts = groups.map(g => `<option value="${g}">${g}</option>`).join('');
+        ['new-prod-group', 'edit-prod-group'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = groupOpts;
+        });
+        const filterOpts = `<option value="ALL">Group အားလုံး</option>` + groupOpts;
+        ['shop-group-filter', 'cat-filter-group'].forEach(id => {
+            const el = document.getElementById(id);
+            const cur = el ? el.value : 'ALL';
+            if (el) { el.innerHTML = filterOpts; el.value = groups.includes(cur) || cur === 'ALL' ? cur : 'ALL'; }
+        });
+
+        const promoOpts = `<option value="">-- Promotion မရှိ --</option>` + promotions.filter(p => p.status !== 'INACTIVE').map(p => `<option value="${p.id}">${p.itemName} - ${p.rule}</option>`).join('');
+        ['new-prod-promo', 'edit-prod-promo'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = promoOpts;
+        });
+
+        const promoItemSel = document.getElementById('promo-item-select');
+        if (promoItemSel) {
+            promoItemSel.innerHTML = `<option value="ALL_SKU">All SKU (ပစ္စည်းအားလုံးအတွက်)</option>` + products.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+        }
+
+        const srSet = [...new Set(orders.map(o => o.srName).filter(Boolean))];
+        const srSel = document.getElementById('export-sr-filter');
+        if (srSel) {
+            const curSr = srSel.value;
+            srSel.innerHTML = `<option value="ALL">SR အားလုံး</option>` + srSet.map(s => `<option value="${s}">${s}</option>`).join('');
+            srSel.value = srSet.includes(curSr) ? curSr : 'ALL';
+        }
+
+        const unitSel = document.getElementById('export-unit-filter');
+        if (unitSel) {
+            const curU = unitSel.value;
+            unitSel.innerHTML = `<option value="ALL">Unit အားလုံး</option>` + masterUnits.map(u => `<option value="${u}">${u}</option>`).join('');
+            unitSel.value = masterUnits.includes(curU) ? curU : 'ALL';
+        }
+    }
+    window.addUnitRow = function(containerId, unitVal = '', priceVal = '') {
+        const cont = document.getElementById(containerId);
+        const row = document.createElement('div');
+        row.className = 'unit-row-editor';
+        const opts = masterUnits.map(u => `<option value="${u}" ${u === unitVal ? 'selected' : ''}>${u}</option>`).join('');
+        row.innerHTML = `
+            <select class="u-name">${opts}</select>
+            <input type="number" class="u-price" placeholder="ဈေးနှုန်း (ကျပ်)" value="${priceVal}">
+            <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">✕</button>
+        `;
+        cont.appendChild(row);
+    };
+
+    if (document.getElementById('new-units-container').children.length === 0) {
+        window.addUnitRow('new-units-container', 'Ctn', '');
+    }
+
+    window.previewImage = function(input, imgId) {
+        const img = document.getElementById(imgId);
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const tempImg = new Image();
+                tempImg.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxW = 300;
+                    const scale = maxW / tempImg.width;
+                    canvas.width = maxW;
+                    canvas.height = tempImg.height * scale;
+                    canvas.getContext('2d').drawImage(tempImg, 0, 0, canvas.width, canvas.height);
+                    img.src = canvas.toDataURL('image/jpeg', 0.7);
+                    img.classList.remove('hidden');
+                };
+                tempImg.src = e.target.result;
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    };
+
+    window.addProduct = function() {
+        const group = document.getElementById('new-prod-group').value;
+        const name = document.getElementById('new-prod-name').value.trim();
+        const promoId = document.getElementById('new-prod-promo').value;
+        const imgEl = document.getElementById('new-img-preview');
+        const imgData = !imgEl.classList.contains('hidden') ? imgEl.src : '';
+
+        if (!name) return alert("Product Name ထည့်သွင်းပါ");
+        const units = [];
+        document.querySelectorAll('#new-units-container .unit-row-editor').forEach(r => {
+            const u = r.querySelector('.u-name').value;
+            const p = Number(r.querySelector('.u-price').value) || 0;
+            if (u && p > 0) units.push({ unit: u, price: p });
+        });
+        if (units.length === 0) return alert("အနည်းဆုံး Unit ၁ ခုနှင့် ဈေးနှုန်း ထည့်သွင်းပါ");
+
+        products.push({ id: 'prod_' + Date.now(), group, name, img: imgData, units, promoId });
+        document.getElementById('new-prod-name').value = '';
+        document.getElementById('new-prod-img').value = '';
+        imgEl.classList.add('hidden');
+        document.getElementById('new-units-container').innerHTML = '';
+        window.addUnitRow('new-units-container', 'Ctn', '');
+        window.pushToCloud();
+        alert("✅ Catalog ထဲသို့ သိမ်းဆည်းပြီးပါပြီ!");
+    };
+
+    window.renderCatalogTable = function() {
+        const tbody = document.getElementById('catalog-table-tbody');
+        if (!tbody) return;
+        const gf = document.getElementById('cat-filter-group').value;
+        const q = document.getElementById('cat-search').value.toLowerCase();
+        const filtered = products.filter(p => (gf === 'ALL' || p.group === gf) && p.name.toLowerCase().includes(q));
+        tbody.innerHTML = filtered.map((p, idx) => {
+            const uText = (p.units || []).map(u => `<span class="badge badge-green">${u.unit}: ${Number(u.price).toLocaleString()} Ks</span>`).join(' ');
+            const pr = promotions.find(x => x.id === p.promoId);
+            return `<tr>
+                <td>${idx + 1}</td>
+                <td>${p.group}</td>
+                <td><strong>${p.name}</strong></td>
+                <td>${p.img ? `<img src="${p.img}" class="thumb-img">` : '-'}</td>
+                <td>${uText}</td>
+                <td>${pr ? `<span class="badge badge-amber">${pr.rule}</span>` : '-'}</td>
+                <td>
+                    <button class="btn btn-warning btn-sm" onclick="openEditProduct('${p.id}')">ပြင်ရန်</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteProduct('${p.id}')">ဖျက်ရန်</button>
+                </td>
+            </tr>`;
+        }).join('');
+    };
+
+    window.openEditProduct = function(id) {
+        const p = products.find(x => x.id === id);
+        if (!p) return;
+        document.getElementById('edit-prod-id').value = p.id;
+        document.getElementById('edit-prod-group').value = p.group;
+        document.getElementById('edit-prod-name').value = p.name;
+        document.getElementById('edit-prod-promo').value = p.promoId || '';
+        const imgEl = document.getElementById('edit-img-preview');
+        if (p.img) { imgEl.src = p.img; imgEl.classList.remove('hidden'); } else { imgEl.classList.add('hidden'); }
+        const cont = document.getElementById('edit-units-container');
+        cont.innerHTML = '';
+        (p.units || []).forEach(u => window.addUnitRow('edit-units-container', u.unit, u.price));
+        document.getElementById('edit-product-modal').classList.remove('hidden');
+    };
+
+    window.saveEditedProduct = function() {
+        const id = document.getElementById('edit-prod-id').value;
+        const idx = products.findIndex(x => x.id === id);
+        if (idx === -1) return;
+        const units = [];
+        document.querySelectorAll('#edit-units-container .unit-row-editor').forEach(r => {
+            const u = r.querySelector('.u-name').value;
+            const p = Number(r.querySelector('.u-price').value) || 0;
+            if (u && p > 0) units.push({ unit: u, price: p });
+        });
+        const imgEl = document.getElementById('edit-img-preview');
+        products[idx] = {
+            ...products[idx],
+            group: document.getElementById('edit-prod-group').value,
+            name: document.getElementById('edit-prod-name').value.trim(),
+            promoId: document.getElementById('edit-prod-promo').value,
+            img: !imgEl.classList.contains('hidden') ? imgEl.src : products[idx].img,
+            units
+        };
+        window.closeModal('edit-product-modal');
+        window.pushToCloud();
+    };
+
+    window.deleteProduct = function(id) {
+        if (!confirm("ဒီပစ္စည်းကို ဖျက်မှာ သေချာပါသလား?")) return;
+        products = products.filter(x => x.id !== id);
+        window.pushToCloud();
+    };
+
+    window.autoFillPromoItemInfo = function() {
+        const val = document.getElementById('promo-item-select').value;
+        const p = products.find(x => x.id === val);
+        if (p) {
+            document.getElementById('promo-pack-info').value = p.name;
+            if (p.units && p.units[0]) document.getElementById('promo-price-info').value = p.units[0].price.toLocaleString() + " Ks";
+        } else {
+            document.getElementById('promo-pack-info').value = "All SKU";
+            document.getElementById('promo-price-info').value = "-";
+        }
+    };
+
+    window.addPromotion = function() {
+        const targetId = document.getElementById('promo-item-select').value;
+        const sel = document.getElementById('promo-item-select');
+        const itemName = sel.options[sel.selectedIndex].text;
+        const packInfo = document.getElementById('promo-pack-info').value.trim();
+        const priceInfo = document.getElementById('promo-price-info').value.trim();
+        const rule = document.getElementById('promo-rule-text').value.trim();
+        const minCtn = Number(document.getElementById('promo-min-ctn').value) || 0;
+        const discPct = Number(document.getElementById('promo-disc-pct').value) || 0;
+        const status = document.getElementById('promo-status').value;
+        if (!rule) return alert("Promotion Rule ထည့်သွင်းပါ");
+
+        promotions.push({ id: 'promo_' + Date.now(), targetId, itemName, packInfo, priceInfo, rule, minCtn, discPct, status });
+        document.getElementById('promo-rule-text').value = '';
+        window.pushToCloud();
+        alert("✅ Promotion ထည့်သွင်းပြီးပါပြီ!");
+    };
+
+    window.renderPromoTable = function() {
+        const tbody = document.getElementById('promo-table-tbody');
+        if (!tbody) return;
+        tbody.innerHTML = promotions.map((pr, idx) => `<tr>
+            <td>${idx + 1}</td>
+            <td><strong>${pr.itemName}</strong></td>
+            <td>${pr.packInfo || '-'}</td>
+            <td>${pr.priceInfo || '-'}</td>
+            <td><span class="badge badge-amber">${pr.rule}</span></td>
+            <td><button class="btn btn-sm ${pr.status === 'ACTIVE' ? 'btn-success' : 'btn-outline'}" onclick="togglePromoStatus('${pr.id}')">${pr.status === 'ACTIVE' ? '🟢 Active' : '⚪ Off'}</button></td>
+            <td>
+                <button class="btn btn-warning btn-sm" onclick="openEditPromo('${pr.id}')">ပြင်ရန်</button>
+                <button class="btn btn-danger btn-sm" onclick="deletePromo('${pr.id}')">ဖျက်ရန်</button>
+            </td>
+        </tr>`).join('');
+    };
+
+    window.togglePromoStatus = function(id) {
+        const pr = promotions.find(x => x.id === id);
+        if (pr) { pr.status = pr.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'; window.pushToCloud(); }
+    };
+
+    window.openEditPromo = function(id) {
+        const pr = promotions.find(x => x.id === id);
+        if (!pr) return;
+        document.getElementById('edit-promo-id').value = pr.id;
+        document.getElementById('edit-promo-item').value = pr.itemName;
+        document.getElementById('edit-promo-pack').value = pr.packInfo;
+        document.getElementById('edit-promo-price').value = pr.priceInfo;
+        document.getElementById('edit-promo-rule').value = pr.rule;
+        document.getElementById('edit-promo-min-ctn').value = pr.minCtn || 0;
+        document.getElementById('edit-promo-disc-pct').value = pr.discPct || 0;
+        document.getElementById('edit-promo-modal').classList.remove('hidden');
+    };
+
+    window.saveEditedPromo = function() {
+        const id = document.getElementById('edit-promo-id').value;
+        const idx = promotions.findIndex(x => x.id === id);
+        if (idx === -1) return;
+        promotions[idx] = {
+            ...promotions[idx],
+            itemName: document.getElementById('edit-promo-item').value,
+            packInfo: document.getElementById('edit-promo-pack').value,
+            priceInfo: document.getElementById('edit-promo-price').value,
+            rule: document.getElementById('edit-promo-rule').value,
+            minCtn: Number(document.getElementById('edit-promo-min-ctn').value) || 0,
+            discPct: Number(document.getElementById('edit-promo-disc-pct').value) || 0
+        };
+        window.closeModal('edit-promo-modal');
+        window.pushToCloud();
+    };
+
+    window.deletePromo = function(id) {
+        if (!confirm("ဒီ Promotion ကို ဖျက်မှာ သေချာပါသလား?")) return;
+        promotions = promotions.filter(x => x.id !== id);
+        window.pushToCloud();
+    };
+
+    window.addMasterUnit = function() {
+        const val = document.getElementById('new-unit-name-input').value.trim();
+        if (!val || masterUnits.includes(val)) return;
+        masterUnits.push(val);
+        document.getElementById('new-unit-name-input').value = '';
+        window.pushToCloud();
+    };
+
+    window.removeMasterUnit = function(u) {
+        masterUnits = masterUnits.filter(x => x !== u);
+        window.pushToCloud();
+    };
+
+    window.addGroup = function() {
+        const val = document.getElementById('new-group-input').value.trim();
+        if (!val || groups.includes(val)) return;
+        groups.push(val);
+        document.getElementById('new-group-input').value = '';
+        window.pushToCloud();
+    };
+
+    window.removeGroup = function(g) {
+        groups = groups.filter(x => x !== g);
+        window.pushToCloud();
+    };
+
+    function renderUnitAndGroupSettings() {
+        const uBox = document.getElementById('master-unit-list');
+        if (uBox) uBox.innerHTML = masterUnits.map(u => `<div style="display:flex; justify-content:space-between; padding:6px 10px; border:1px solid #e2e8f0; border-radius:6px; margin-bottom:6px;"><strong>${u}</strong><button class="btn btn-danger btn-sm" onclick="removeMasterUnit('${u}')">ဖြုတ်မည်</button></div>`).join('');
+        const gBox = document.getElementById('group-list-box');
+        if (gBox) gBox.innerHTML = groups.map(g => `<div style="display:flex; justify-content:space-between; padding:6px 10px; border:1px solid #e2e8f0; border-radius:6px; margin-bottom:6px;"><strong>${g}</strong><button class="btn btn-danger btn-sm" onclick="removeGroup('${g}')">ဖြုတ်မည်</button></div>`).join('');
+    }
+
+    window.renderShopCatalog = function() {
+        const list = document.getElementById('catalog-list');
+        if (!list) return;
+        const gf = document.getElementById('shop-group-filter').value;
+        const q = document.getElementById('search-box').value.toLowerCase();
+        const filtered = products.filter(p => (gf === 'ALL' || p.group === gf) && p.name.toLowerCase().includes(q));
+        if (filtered.length === 0) {
+            list.innerHTML = `<p style="color:#64748b;">Catalog ထဲတွင် ပစ္စည်း မရှိသေးပါ (Catalog Menu မှ အရင်ထည့်ပါ)</p>`;
+            return;
+        }
+        list.innerHTML = filtered.map(p => {
+            const pr = promotions.find(x => x.id === p.promoId && x.status !== 'INACTIVE');
+            const uOpts = (p.units || []).map((u, idx) => `<option value="${idx}">${u.unit} - ${Number(u.price).toLocaleString()} Ks</option>`).join('');
+            return `<div class="product-card">
+                <span class="group-pill">${p.group}</span>
+                <img src="${p.img || 'data:image/svg+xml;utf8,<svg xmlns=%22http://w3.org width=%22200%22 height=%22120%22><rect width=%22200%22 height=%22120%22 fill=%22%23e2e8f0%22/><text x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%2364748b%22 font-size=%2214%22>No Image</text></svg>'}" class="product-img">
+                <div class="product-title">${p.name}</div>
+                ${pr ? `<div class="promo-ribbon">🎁 ${pr.rule}</div>` : ''}
+                <select id="sel-unit-${p.id}" class="unit-select">${uOpts}</select>
+                <button class="btn btn-primary btn-block btn-sm" onclick="addToCart('${p.id}')">+ ခြင်းထဲထည့်မည်</button>
+            </div>`;
+        }).join('');
+    };
+
+    window.addToCart = function(prodId) {
+        const p = products.find(x => x.id === prodId);
+        if (!p) return;
+        const uIdx = Number(document.getElementById('sel-unit-' + prodId).value) || 0;
+        const uObj = p.units[uIdx];
+        if (!uObj) return;
+        const pr = promotions.find(x => x.id === p.promoId && x.status !== 'INACTIVE');
+        const exist = cart.find(c => c.prodId === prodId && c.unit === uObj.unit);
+        if (exist) {
+            exist.qty += 1;
+            exist.amt = exist.qty * exist.unitPrice;
+        } else {
+            cart.push({ prodId, name: p.name, unit: uObj.unit, unitPrice: Number(uObj.price), qty: 1, amt: Number(uObj.price), promoText: pr ? pr.rule : '' });
+        }
+        renderCart();
+    };
+
+    window.updateCartQty = function(idx, delta) {
+        if (!cart[idx]) return;
+        cart[idx].qty += delta;
+        if (cart[idx].qty <= 0) cart.splice(idx, 1);
+        else cart[idx].amt = cart[idx].qty * cart[idx].unitPrice;
+        renderCart();
+    };
+
+    window.clearCart = function() { cart = []; renderCart(); };
+
+    function renderCart() {
+        const box = document.getElementById('cart-items');
+        const totalEl = document.getElementById('cart-total');
+        const noticeEl = document.getElementById('auto-promo-notice');
+        if (cart.length === 0) {
+            box.innerHTML = `<p style="color:#64748b; font-size:0.88rem;">ပစ္စည်း မရွေးရသေးပါ</p>`;
+            totalEl.innerText = "0";
+            noticeEl.classList.add('hidden');
+            return;
+        }
         box.innerHTML = cart.map((c, idx) => `
             <div class="cart-item">
                 <div style="flex:1;">
@@ -1279,7 +2281,6 @@
 
         let subTotal = cart.reduce((sum, item) => sum + item.amt, 0);
         let totalCtn = cart.filter(c => c.unit.toLowerCase() === 'ctn').reduce((sum, item) => sum + item.qty, 0);
-
         let appliedDiscPct = 0;
         let appliedRuleName = "";
         promotions.filter(pr => pr.status !== 'INACTIVE' && pr.targetId === 'ALL_SKU').forEach(pr => {
@@ -1301,21 +2302,19 @@
         totalEl.innerText = finalTotal.toLocaleString();
     }
 
-    function submitOrder() {
+    window.submitOrder = function() {
         if (cart.length === 0) return alert("ပစ္စည်း အရင်ရွေးချယ်ပါ");
         const srName = document.getElementById('sr-name').value.trim();
         const shopName = document.getElementById('shop-name').value.trim();
         const township = document.getElementById('township').value.trim();
         const phone = document.getElementById('phone').value.trim();
         const remark = document.getElementById('order-remark').value.trim();
-
         if (!srName || !shopName) return alert("SR အမည် နှင့် ဆိုင်အမည် မဖြစ်မနေ ဖြည့်သွင်းပါ");
 
         let subTotal = cart.reduce((sum, item) => sum + item.amt, 0);
         let totalCtn = cart.filter(c => c.unit.toLowerCase() === 'ctn').reduce((sum, item) => sum + item.qty, 0);
         let appliedDiscPct = 0;
         let autoPromoNote = "";
-
         promotions.filter(pr => pr.status !== 'INACTIVE' && pr.targetId === 'ALL_SKU').forEach(pr => {
             if (pr.minCtn > 0 && totalCtn >= pr.minCtn && pr.discPct > appliedDiscPct) {
                 appliedDiscPct = pr.discPct;
@@ -1326,7 +2325,6 @@
         let finalTotal = appliedDiscPct > 0 ? Math.round(subTotal * (1 - appliedDiscPct / 100)) : subTotal;
         let combinedRemark = [remark, autoPromoNote].filter(Boolean).join(" | ");
         let itemsSummary = cart.map(c => `${c.name} (${c.qty} ${c.unit})`).join(' | ');
-
         const now = new Date();
         const dateTimeStr = now.toLocaleDateString('en-GB') + ", " + now.toTimeString().slice(0, 8);
 
@@ -1335,7 +2333,7 @@
             dateTime: dateTimeStr, timestamp: Date.now(), srName, shopName, township, phone,
             remark: combinedRemark, items: cart.map(c => ({ ...c })), itemsSummary, total: finalTotal
         });
-        pushToCloud();
+        window.pushToCloud();
 
         cart = [];
         renderCart();
@@ -1343,8 +2341,8 @@
         document.getElementById('township').value = "";
         document.getElementById('phone').value = "";
         document.getElementById('order-remark').value = "";
-        alert("✅ ရုံးချုပ် Cloud သို့ Order ပေးပို့ပြီးပါပြီ!");
-    }
+        alert("✅ ရုံးချုပ် Firebase Cloud သို့ Order ပေးပို့ပြီးပါပြီ!");
+    };
 
     function extractOrderLines(ord) {
         if (Array.isArray(ord.items) && ord.items.length > 0) {
@@ -1359,14 +2357,13 @@
 
     function renderLiveOrders() {
         const tbody = document.getElementById('live-orders-tbody');
+        if (!tbody) return;
         tbody.innerHTML = orders.map(ord => {
             let lines = extractOrderLines(ord);
             let linesHtml = lines.map(l => 
                 `<div style="margin-bottom:4px;">• <strong>${l.itemName}</strong> — <span class="badge badge-green">${l.unit}</span> × <strong>${l.qty}</strong> (${l.amt.toLocaleString()} Ks)</div>`
             ).join('');
-
-            return `
-            <tr>
+            return `<tr>
                 <td style="white-space:nowrap;">${ord.dateTime || ''}</td>
                 <td><strong>${ord.srName || ''}</strong></td>
                 <td><strong>${ord.shopName || ''}</strong><br><span style="color:#64748b; font-size:0.8rem;">${ord.township || ''} ${ord.phone ? '(' + ord.phone + ')' : ''}</span></td>
@@ -1378,18 +2375,17 @@
         }).join('');
     }
 
-    function deleteOrder(id) {
+    window.deleteOrder = function(id) {
         if (!confirm("ဒီ Order စာရင်းကို ဖျက်ပစ်မှာ သေချာပါသလား?")) return;
         window._deletedOrderIds.add(id);
         orders = orders.filter(x => x.id !== id);
-        pushToCloud();
-    }
+        window.pushToCloud();
+    };
 
     function getFilteredExportRows() {
         const srFilter = document.getElementById('export-sr-filter').value;
         const unitFilter = document.getElementById('export-unit-filter').value;
         let rows = [];
-
         orders.forEach(ord => {
             if (srFilter !== 'ALL' && ord.srName !== srFilter) return;
             let lines = extractOrderLines(ord);
@@ -1406,32 +2402,29 @@
         return rows;
     }
 
-    function renderExportPreview() {
+    window.renderExportPreview = function() {
         const tbody = document.getElementById('export-preview-tbody');
+        if (!tbody) return;
         const rows = getFilteredExportRows();
-        tbody.innerHTML = rows.map(r => `
-            <tr>
-                <td style="white-space:nowrap;">${r.dateTime}</td>
-                <td>${r.srName}</td>
-                <td><strong>${r.shopName}</strong></td>
-                <td>${r.township}</td>
-                <td>${r.phone}</td>
-                <td>${r.itemName}</td>
-                <td><span class="badge badge-green">${r.unit}</span></td>
-                <td><strong>${r.qty}</strong></td>
-                <td><strong>${Number(r.amt).toLocaleString()}</strong></td>
-                <td>${r.remark || '-'}</td>
-            </tr>
-        `).join('');
-    }
+        tbody.innerHTML = rows.map(r => `<tr>
+            <td style="white-space:nowrap;">${r.dateTime}</td>
+            <td>${r.srName}</td>
+            <td><strong>${r.shopName}</strong></td>
+            <td>${r.township}</td>
+            <td>${r.phone}</td>
+            <td>${r.itemName}</td>
+            <td><span class="badge badge-green">${r.unit}</span></td>
+            <td><strong>${r.qty}</strong></td>
+            <td><strong>${Number(r.amt).toLocaleString()}</strong></td>
+            <td>${r.remark || '-'}</td>
+        </tr>`).join('');
+    };
 
-    function exportCleanCSV() {
+    window.exportCleanCSV = function() {
         const rows = getFilteredExportRows();
         if (rows.length === 0) return alert("ထုတ်ယူရန် Order စာရင်း မရှိသေးပါ");
-
         const headers = ["Date/Time", "SR Name", "Shop/Customer", "Township", "Phone", "Item Description", "Unit", "Qty", "Amt", "Remark"];
         const csvLines = [headers.join(",")];
-
         rows.forEach(r => {
             const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
             const cleanPhone = r.phone ? `="${r.phone}"` : `""`;
@@ -1440,7 +2433,6 @@
                 cleanPhone, esc(r.itemName), esc(r.unit), r.qty, r.amt, esc(r.remark)
             ].join(","));
         });
-
         const bom = "\uFEFF";
         const blob = new Blob([bom + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
@@ -1449,9 +2441,9 @@
         a.download = `STNM_Orders_By_Unit_${new Date().toISOString().slice(0,10)}.csv`;
         a.click();
         URL.revokeObjectURL(url);
-    }
+    };
 
-    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    window.closeModal = function(id) { document.getElementById(id).classList.add('hidden'); };
 </script>
 </body>
 </html>
