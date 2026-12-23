@@ -263,7 +263,7 @@ tr:hover td{background:#f8fafc}
       <b>၁။ Opening Stock & Stock Status:</b> Opening Stock တွင် ပစ္စည်းနှင့် Unit အဆင့်ဆင့် (CTN ➔ PKT ➔ PCS) ထည့်သိမ်းလိုက်ပါက Stock Status တွင် အလိုအလျောက် လက်ကျန်တန်းပေါ်ပါမည်။<br>
       <b>၂။ Purchase & Sale & Inline Edit:</b> ဘောင်ချာထဲရောက်ပြီးသား Product၊ Unit၊ Qty၊ Price၊ Disc% နှင့် FOC များကို တိုက်ရိုက် ပြင်ဆင် (Edit) နိုင်ပါသည်။<br>
       <b>၃။ Car / Bike Kilo & Fuel Engineering:</b> မော်တော်ယာဉ် နံပါတ်/အမျိုးအစား/Model/ဓာတ်ပုံ၊ 1 Gal STD Kilo (1 Gal = 4.546 Lt Auto Converter)၊ Lt/Gal Unit အရှင်၊ ဆီဈေး ➔ Amount Ks၊ Route STD Kilo နှင့် Root Cause အားလုံး ပါဝင်ပါသည်။<br>
-      <b>၄။ Offline-First Auto Sync:</b> ဖုန်းတွင် အင်တာနက်လိုင်း မရှိလည်း ဘောင်ချာဖြတ်/Print/Save ပြုလုပ်နိုင်ပြီး လိုင်းပြန်မိသည်နှင့် PC ထဲသို့ အလိုအလျောက် တန်းဝင်သွားပါမည်။
+      <b>၄။ Setup Cloud Sync URL:</b> Setup ထဲတွင် ကိုယ်ပိုင် Google Apps Script Web App URL ကို ထည့်သွင်းပြီး Test & Sync Cloud နှိပ်၍ ဖုန်းနှင့် PC တိုက်ရိုက် ချိတ်ဆက်သုံးစွဲနိုင်ပါသည်။
     </div>
   </div>
 </div>
@@ -405,7 +405,7 @@ function ensureDBFields(){
     if(!s.wd) s.wd = 25;
     if(typeof s.coTarget === "undefined") s.coTarget = 40;
   });
-  db.cloudUrl = MASTER_CLOUD_URL;
+  if(!db.cloudUrl) db.cloudUrl = MASTER_CLOUD_URL;
 }
 ensureDBFields();
 
@@ -766,7 +766,8 @@ function renderSmartCalInner(key){
       "</div>" +
     "</div>" +
   "</div>";
-}function exportDash(fmt){
+}
+function exportDash(fmt){
   window._nextExpFmt = fmt;
   var el = document.getElementById("dash-export-area"); if(!el) return;
   var csvLines = ["Section,Label,Value"];
@@ -1647,7 +1648,8 @@ function drawSupp(m){
     var nm = this.getAttribute("data-n");
     if(confirm("Supplier ["+nm+"] ကို ဖျက်မည်လား?")){ trackDel(nm); db.parties = db.parties.filter(function(x){ return !(x.type==="Supplier" && x.name===nm); }); save(false); go("supp"); }
   }; });
-}var smanTab = "SUMMARY", smanMonthFilter = new Date().toISOString().slice(0,7), curHolidays = [], curHolidayNotes = {};
+}
+var smanTab = "SUMMARY", smanMonthFilter = new Date().toISOString().slice(0,7), curHolidays = [], curHolidayNotes = {};
 var DAY_NAMES = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 function getDaysInMonth(ym){ if(!ym || ym.length < 7) return 30; var p = ym.split("-"); return new Date(Number(p[0]), Number(p[1]), 0).getDate(); }
 function formatShortDateHdr(ym, d){ var p = ym.split("-"), dt = new Date(Number(p[0]), Number(p[1])-1, d), mNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]; return { top: String(d).padStart(2,"0")+"-"+(mNames[Number(p[1])-1]||"Dec")+"-"+String(p[0]).slice(2), day: DAY_NAMES[dt.getDay()] }; }
@@ -1906,7 +1908,8 @@ function drawSman(m){
     if(exIdx !== -1) db.srList[exIdx] = obj; else db.srList.push(obj);
     logAudit("Saved SR Target: "+nm+" ("+mth+") WD="+wd); save(false); go("sman");
   };
-}function drawRte(m){
+}
+function drawRte(m){
   var srOpts = (db.srList||[]).map(function(s){ return "<option value='"+s.name+"'>"+s.team+" - "+s.name+"</option>"; }).join("");
   m.innerHTML = "<div class='h1'><span>🗺 "+L("rte")+" (လမ်းကြောင်းနှင့် နေ့စဉ်သွားရောက်ရမည့် အစီအစဉ်)</span></div>" +
     "<div class='fgrid'><div class='frow'><label>Route Name *</label><input id='rt-nm' placeholder='ဥပမာ- R1 (မြို့တွင်း)'></div><div class='frow'><label>Day</label><select id='rt-day'><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option></select></div><div class='frow'><label>Assigned SR</label><select id='rt-sr'>"+srOpts+"</select></div><div class='frow' style='grid-column:span 2'><label>Target Outlets</label><input id='rt-out' placeholder='ဆိုင်အမည်များ...'></div><div style='display:flex;justify-content:flex-end;align-items:center'><button type='button' class='btn bg' id='btn-svrt'>+ Save Route</button></div></div>" +
@@ -2313,6 +2316,7 @@ function drawSrrp(m){
     (rowsHtml || "<tr><td colspan='23' style='text-align:center'>Sales Team တွင် SR အရင်ထည့်ပါ</td></tr>") +
     "<tr style='background:#e2e8f0;font-weight:bold'><td colspan='2' style='text-align:center'>Total</td><td style='text-align:right'>"+totMTarget.toLocaleString()+"</td><td style='text-align:right'>"+totMAct.toLocaleString()+"</td><td style='text-align:center'>"+(totMTarget>0?Math.round((totMAct/totMTarget)*100):0)+"%</td><td style='text-align:right'>"+totMNeed.toLocaleString()+"</td><td style='text-align:right'>"+totDTarget.toLocaleString()+"</td><td style='text-align:right'>"+totDAct.toLocaleString()+"</td><td style='text-align:center'>"+(totDTarget>0?Math.round((totDAct/totDTarget)*100):0)+"%</td><td style='text-align:right'>"+totDNeed.toLocaleString()+"</td><td style='text-align:right'>"+totMtdTarget.toLocaleString()+"</td><td style='text-align:right'>"+totMtdAct.toLocaleString()+"</td><td style='text-align:center'>"+(totMtdTarget>0?Math.round((totMtdAct/totMtdTarget)*100):0)+"%</td><td style='text-align:right'>"+totMtdNeed.toLocaleString()+"</td><td style='text-align:center'>"+totDCo+"</td><td style='text-align:center'>"+totDVc+"</td><td style='text-align:center'>"+totDEc+"</td><td style='text-align:center'>"+(totDCo>0?Math.round((totDEc/totDCo)*100):0)+"%</td><td style='text-align:center'>"+totMtdCo+"</td><td style='text-align:center'>"+totMtdVc+"</td><td style='text-align:center'>"+totMtdEc+"</td><td style='text-align:center'>"+(totMtdCo>0?Math.round((totMtdEc/totMtdCo)*100):0)+"%</td><td class='no-p'>-</td></tr></tbody></table></div>";
 }
+
 var selKpiProfIdx = 0, kpiRoleFilter = "ALL", kpiSecFilter = "ALL";
 var defaultKpiProfiles = [{ id:"KPI-DEF-1", roleType:"SR", staffName:"SR-1 (Aung)", dept:"DT-1", month:new Date().toISOString().slice(0,7), poolAmt:250000, pct90:100, pct80:55, pct75:40, adjBonus:0, splits:[{label:"SR-1 (Aung)", pct:100}], rows:[{sec:"1. Reach By Brand", label:"Brand A Reach Target", target:1200, actual:0, wt:20, autoSrc:"manual", note:"သတ်မှတ် Reach"}, {sec:"2. Sales Performance", label:"Monthly Sales Target", target:15000000, actual:0, wt:50, autoSrc:"sr_sale", note:"လစဉ်ရောင်းအား"}, {sec:"3. Management", label:"Attendance & ECO Outlets", target:25, actual:0, wt:30, autoSrc:"sr_att", note:"ရုံးတက်နှင့် ဆိုင်ပေါက်"}] }];
 function calcKpiMetrics(prof){
@@ -2437,7 +2441,6 @@ function drawPnl(m){
     "<tr><td style='padding-left:20px'>Less: Vehicle Fuel & Maintenance (ယာဉ်ဆီဖိုး/ပြင်ဆင်စရိတ်)</td><td style='text-align:right;color:#dc2626'>("+(canProf?fuelLoss.toLocaleString():"🔒")+")</td><td style='text-align:right'>-</td></tr><tr><td style='padding-left:20px'>Less: Trade Promo / FOC Cost (အလကားပေးကုန်ကျစရိတ်)</td><td style='text-align:right;color:#dc2626'>("+(canProf?focLoss.toLocaleString():"🔒")+")</td><td style='text-align:right'>-</td></tr><tr><td style='padding-left:20px'>Less: Inventory Damage / Expiry Loss (ပျက်စီးရက်လွန်ဆုံးရှုံးမှု)</td><td style='text-align:right;color:#dc2626'>("+(canProf?dmgLoss.toLocaleString():"🔒")+")</td><td style='text-align:right'>-</td></tr>" +
     "<tr style='background:#0f172a;color:#fde047;font-weight:bold;font-size:14px'><td>NET PROFIT / (LOSS) (အသားတင်အမြတ်ငွေ)</td><td style='text-align:right'>"+(canProf?netProfit.toLocaleString()+" Ks":"🔒")+"</td><td style='text-align:right'>"+npMargin+"%</td></tr></tbody></table></div>";
 }
-
 var curRepKey = "fin_pl", repLocFilter = "ALL", repSrFilter = "ALL", repCustFilter = "ALL", repPayFilter = "ALL", repCatFilter = "ALL";
 function exportCurBiReport(fmt){
   window._nextExpFmt = fmt; var box = document.getElementById("bi-rep-content"); if(!box) return;
@@ -2516,23 +2519,53 @@ function drawUsr(m){
     save(false); go("usr");
   };
   m.querySelectorAll(".delusr").forEach(function(b){ b.onclick = function(){ var idx = Number(this.getAttribute("data-i")); if(confirm("User Account ဖျက်မည်လား?")){ if(db.users[idx]) trackDel(db.users[idx].user); db.users.splice(idx,1); save(false); go("usr"); } }; });
-}
-function uploadCompanyLogo(inp){ if(inp.files && inp.files[0]){ var r = new FileReader(); r.onload = function(e){ var img = new Image(); img.onload = function(){ var c = document.createElement("canvas"); c.width = 140; c.height = 140; c.getContext("2d").drawImage(img, 0, 0, 140, 140); if(!db.lic) db.lic = { key:"DEMO-TRIAL", comp:"OMINI ERP", addr:"-", phone:"" }; db.lic.logo = c.toDataURL("image/jpeg", 0.75); applyBranding(); save(false); go("set"); }; img.src = e.target.result; }; r.readAsDataURL(inp.files[0]); } }
+}function uploadCompanyLogo(inp){ if(inp.files && inp.files[0]){ var r = new FileReader(); r.onload = function(e){ var img = new Image(); img.onload = function(){ var c = document.createElement("canvas"); c.width = 140; c.height = 140; c.getContext("2d").drawImage(img, 0, 0, 140, 140); if(!db.lic) db.lic = { key:"DEMO-TRIAL", comp:"OMINI ERP", addr:"-", phone:"" }; db.lic.logo = c.toDataURL("image/jpeg", 0.75); applyBranding(); save(false); go("set"); }; img.src = e.target.result; }; r.readAsDataURL(inp.files[0]); } }
 function addBankQrItem(inp){ if(!inp.files || !inp.files[0]) return; var bankName = prompt("ဘဏ် / Pay အမည် ထည့်ပါ (ဥပမာ- KPay, WavePay):", "KPay"); if(!bankName){ inp.value = ""; return; } var accInfo = prompt("အကောင့်အမည် / ဖုန်းနံပါတ်:", "") || ""; var r = new FileReader(); r.onload = function(e){ var img = new Image(); img.onload = function(){ var c = document.createElement("canvas"); c.width = 180; c.height = 180; c.getContext("2d").drawImage(img, 0, 0, 180, 180); if(!db.bankQrs) db.bankQrs = []; db.bankQrs.push({ id:"QR-"+Date.now(), name:bankName.trim(), accNo:accInfo.trim(), img:c.toDataURL("image/jpeg", 0.75) }); save(false); go("set"); }; img.src = e.target.result; }; r.readAsDataURL(inp.files[0]); }
 function editBankQrItem(idx){ var q = db.bankQrs[idx]; if(!q) return; var nName = prompt("ဘဏ် / Pay အမည်:", q.name); if(nName === null) return; var nAcc = prompt("အကောင့်အမည် / ဖုန်း:", q.accNo || ""); if(nAcc === null) return; q.name = nName.trim() || q.name; q.accNo = nAcc.trim(); save(false); go("set"); }
 function delBankQrItem(idx){ if(!confirm("ဤ Banking QR ပုံကို ဖြုတ်ပစ်မှာ သေချာပါသလား?")) return; db.bankQrs.splice(idx, 1); save(false); go("set"); }
 
 function drawSet(m){
   var lic = db.lic || { key:"-", comp:"OMINI ERP", addr:"-", phone:"" }, cfg = db.printCfg || { footerNote:"ကျေးဇူးတင်ပါသည်" };
+  var curCloud = db.cloudUrl || MASTER_CLOUD_URL || "";
   var auditHtml = hasPerm("r_view_audit") ? ("<div class='tbox' style='max-height:200px'><table><thead><tr><th>Time</th><th>Staff / User</th><th>Activity / Audit Log</th></tr></thead><tbody>" + (db.auditLogs||[]).slice(0,50).map(function(a){ return "<tr><td>"+a.time+"</td><td><b>"+a.user+"</b></td><td>"+a.action+"</td></tr>"; }).join("") + "</tbody></table></div>") : "";
   var qrGalleryHtml = (db.bankQrs||[]).length ? (db.bankQrs||[]).map(function(q, i){ return "<div class='qr-card'><img src='"+q.img+"' style='width:105px;height:105px;object-fit:contain;border:1px solid #e2e8f0;border-radius:6px'><div style='font-weight:bold;margin-top:4px;color:#0f172a'>"+q.name+"</div><div style='font-size:10.5px;color:#64748b;margin-bottom:6px'>"+(q.accNo||"-")+"</div><div style='display:flex;justify-content:center;gap:4px'><button type='button' class='btn bo' style='padding:2px 7px;font-size:11px' onclick='editBankQrItem("+i+")'>✏️ ပြင်</button><button type='button' class='btn br' style='padding:2px 7px;font-size:11px' onclick='delBankQrItem("+i+")'>🗑️ ဖြုတ်</button></div></div>"; }).join("") : "<div style='color:#64748b;padding:12px;text-align:center;grid-column:1/-1'>ငွေရှင်း Banking QR ပုံ မထည့်ရသေးပါ (+ Add Banking QR နှိပ်၍ ပုံတင်ပါ)</div>";
 
-  m.innerHTML = "<div class='h1'><span>⚙ "+L("set")+" (Company Logo, Address, Phone & Banking QR Gallery)</span></div>" +
-    "<div class='fgrid'><div class='frow'><label>Company Name *</label><input id='st-comp' value='"+(lic.comp||"")+"'></div><div class='frow'><label>Address *</label><input id='st-addr' value='"+(lic.addr||"")+"'></div><div class='frow'><label>Phone *</label><input id='st-phone' value='"+(lic.phone||"")+"'></div><div class='frow'><label>Company Logo</label><input type='file' accept='image/*' onchange='uploadCompanyLogo(this)'></div><div class='frow' style='grid-column:span 2'><label>Voucher Footer</label><input id='st-foot' value='"+(cfg.footerNote||"")+"'></div><div style='grid-column:span 3;text-align:right'><button type='button' class='btn bg' id='btn-svset'>💾 Save Company Info & Settings</button></div></div>" +
+  m.innerHTML = "<div class='h1'><span>⚙ "+L("set")+" (Company Logo, Address, Cloud Sync URL & Banking QR Gallery)</span></div>" +
+    "<div class='fgrid'>" +
+      "<div class='frow'><label>Company Name *</label><input id='st-comp' value='"+(lic.comp||"")+"'></div>" +
+      "<div class='frow'><label>Address *</label><input id='st-addr' value='"+(lic.addr||"")+"'></div>" +
+      "<div class='frow'><label>Phone *</label><input id='st-phone' value='"+(lic.phone||"")+"'></div>" +
+      "<div class='frow'><label>Company Logo</label><input type='file' accept='image/*' onchange='uploadCompanyLogo(this)'></div>" +
+      "<div class='frow' style='grid-column:span 2'><label>Voucher Footer</label><input id='st-foot' value='"+(cfg.footerNote||"")+"'></div>" +
+      "<div class='frow' style='grid-column:span 2'><label style='color:#1d4ed8'>☁ Cloud Sync URL</label><input id='st-cloud' value='"+curCloud+"' placeholder='https://google.com' style='border-color:#2563eb;background:#eff6ff'></div>" +
+      "<div style='display:flex;gap:6px;justify-content:flex-end;align-items:center'>" +
+        "<button type='button' class='btn bp' id='btn-testcloud'>⚡ Test & Sync Cloud</button>" +
+        "<button type='button' class='btn bg' id='btn-svset'>💾 Save Settings</button>" +
+      "</div>" +
+    "</div>" +
     "<div style='background:#fff;border:1px solid var(--bdr);border-radius:10px;padding:12px'><div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding-bottom:8px;border-bottom:1px solid #e2e8f0'><b style='color:#1e3a8a;font-size:13px'>💳 Banking QR Gallery</b><label class='btn bp' style='cursor:pointer'>+ Add Banking QR<input type='file' accept='image/*' onchange='addBankQrItem(this)' style='display:none'></label></div><div class='qr-gal'>"+qrGalleryHtml+"</div></div>" +
     "<div style='background:#fff;border:1px solid var(--bdr);border-radius:10px;padding:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px'><div><b>🔑 Active License Key:</b> <span class='badge' style='background:#dcfce7;color:#166534'>"+(lic.key||"-")+"</span> &nbsp;|&nbsp; <b>Device ID:</b> "+getDeviceId()+"</div><button type='button' class='btn bo' onclick='if(confirm(\"License Key အသစ် ပြောင်းလဲထည့်သွင်းမည်လား?\")){localStorage.removeItem(\"omini_v20_db\");location.reload()}'>🔄 Change License / Reset</button></div>" + auditHtml;
 
-  document.getElementById("btn-svset").onclick = function(){ if(!db.lic) db.lic = { key:"DEMO-TRIAL" }; db.lic.comp = document.getElementById("st-comp").value.trim() || "OMINI ERP"; db.lic.addr = document.getElementById("st-addr").value.trim() || "-"; db.lic.phone = document.getElementById("st-phone").value.trim() || ""; if(!db.printCfg) db.printCfg = {}; db.printCfg.footerNote = document.getElementById("st-foot").value.trim(); applyBranding(); save(false); alert("✅ Company Info နှင့် Setting များ သိမ်းဆည်းပြီးပါပြီ!"); };
+  document.getElementById("btn-svset").onclick = function(){
+    if(!db.lic) db.lic = { key:"DEMO-TRIAL" };
+    db.lic.comp = document.getElementById("st-comp").value.trim() || "OMINI ERP";
+    db.lic.addr = document.getElementById("st-addr").value.trim() || "-";
+    db.lic.phone = document.getElementById("st-phone").value.trim() || "";
+    var newUrl = document.getElementById("st-cloud").value.trim();
+    if(newUrl) db.cloudUrl = newUrl;
+    if(!db.printCfg) db.printCfg = {};
+    db.printCfg.footerNote = document.getElementById("st-foot").value.trim();
+    applyBranding(); save(false);
+    alert("✅ Company Info နှင့် Cloud Sync URL သိမ်းဆည်းပြီးပါပြီ!");
+  };
+
+  document.getElementById("btn-testcloud").onclick = function(){
+    var newUrl = document.getElementById("st-cloud").value.trim();
+    if(!newUrl){ alert("⚠ Google Apps Script Web App URL (/exec) အရင်ထည့်ပါ!"); return; }
+    db.cloudUrl = newUrl;
+    save(true);
+    runTwoWayCloudSync(false, true);
+  };
 }
 
 function toggleAutoBackup(){ db.autoBackup = !db.autoBackup; save(false); go("bk"); }
@@ -2592,14 +2625,14 @@ function runTwoWayCloudSync(isSilent, forcePush){
   if(!navigator.onLine){ markOfflinePending(true); if(stEl) stEl.innerText = "📴 Offline Saved (လိုင်းမိတာနဲ့ PC သို့ Auto ပို့မည်)"; return; }
   isSavingNow = true; var shouldPushNow = !!forcePush || hasOfflinePending;
   if(stEl && !isSilent) stEl.innerText = "☁ Syncing...";
-  var syncEndpoint = MASTER_CLOUD_URL;
+  var syncEndpoint = (db.cloudUrl && db.cloudUrl.trim()) ? db.cloudUrl.trim() : MASTER_CLOUD_URL;
   fetch(syncEndpoint, { method: "POST", body: JSON.stringify({ action: "sync", key: (db.lic ? db.lic.key : "DEMO-TRIAL"), deviceId: getDeviceId(), comp: (db.lic ? db.lic.comp : "OMINI ERP"), data: db }) })
   .then(function(r){ return r.json(); })
   .then(function(res){
     isSavingNow = false;
     if(res && (res.status === "blocked" || res.status === "expired" || res.status === "limit")){ alert(res.msg); return; }
     if(res && res.status === "ok"){
-      var wasPending = hasOfflinePending; markOfflinePending(false); var keepLic = db.lic;
+      var wasPending = hasOfflinePending; markOfflinePending(false); var keepLic = db.lic; var keepCloud = db.cloudUrl;
       if(res.data && !shouldPushNow){
         var cData = res.data, delSet = Array.from(new Set((db.deleted||[]).concat(cData.deleted||[]))); db.deleted = delSet;
         var localVouNos = new Set((db.vous||[]).map(function(v){ return v.no; }));
@@ -2620,16 +2653,21 @@ function runTwoWayCloudSync(isSilent, forcePush){
         if(cData.srList && cData.srList.length) db.srList = mergeArrayByKey(db.srList, cData.srList, "name", delSet);
         if(cData.users && cData.users.length) db.users = mergeArrayByKey(db.users, cData.users, "user", delSet);
       }
-      db.lic = keepLic; ensureDBFields();
+      db.lic = keepLic; if(keepCloud) db.cloudUrl = keepCloud; ensureDBFields();
       try { localStorage.setItem("omini_v20_db", JSON.stringify(db)); } catch(e){}
       if(stEl) stEl.innerText = "☁ Saved & Synced (" + new Date().toLocaleTimeString() + ")";
-      if(wasPending) showSaveToast("✅ အင်တာနက်ပြန်မိပါပြီ — Offline ဒေတာများ PC သို့ ပို့ပြီးပါပြီ!");
+      if(!isSilent) showSaveToast("✅ Cloud Server နှင့် ချိတ်ဆက် Sync လုပ်ပြီးပါပြီ!");
+      else if(wasPending) showSaveToast("✅ အင်တာနက်ပြန်မိပါပြီ — Offline ဒေတာများ Cloud သို့ ပို့ပြီးပါပြီ!");
       drawSide(); if(!isSilent) go(page);
     }
-  }).catch(function(){ isSavingNow = false; markOfflinePending(true); if(stEl) stEl.innerText = "📴 Offline Saved (လိုင်းပြန်မိတာနဲ့ PC သို့ Auto ပို့မည်)"; });
+  }).catch(function(){
+    isSavingNow = false; markOfflinePending(true);
+    if(stEl) stEl.innerText = "📴 Offline Saved (Cloud URL စစ်ဆေးပါ)";
+    if(!isSilent) alert("⚠️ Cloud Server သို့ ချိတ်ဆက်၍ မရပါ!\nSetup ➔ ☁ Cloud Sync URL တွင် (/exec) URL မှန်/မမှန် နှင့် Apps Script တွင် Anyone ဖွင့်ထားခြင်း ရှိ/မရှိ စစ်ဆေးပါ။");
+  });
 }
 
-window.addEventListener("online", function(){ if(user && db.lic){ showSaveToast("🌐 အင်တာနက်ပြန်မိပါပြီ — PC ထဲသို့ Auto Save ပို့နေပါသည်..."); runTwoWayCloudSync(true, true); } });
+window.addEventListener("online", function(){ if(user && db.lic){ showSaveToast("🌐 အင်တာနက်ပြန်မိပါပြီ — Cloud ထဲသို့ Auto Save ပို့နေပါသည်..."); runTwoWayCloudSync(true, true); } });
 window.addEventListener("offline", function(){ markOfflinePending(true); showSaveToast("📴 Offline Mode — ဘောင်ချာဖြတ်/Print/Save ဆက်လုပ်နိုင်ပါသည်", true); });
 
 function sync3DWall(){
@@ -2683,6 +2721,4 @@ window.onload = function(){
 </script>
 </body>
 </html>
-
-
 
