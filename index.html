@@ -2258,7 +2258,8 @@ function drawKilo(m){
     }
     save(false); go("kilo");
   };
-}var srrpDate = new Date().toISOString().split("T")[0], srrpTeamFilter = "ALL";
+}
+var srrpDate = new Date().toISOString().split("T")[0], srrpTeamFilter = "ALL";
 function editSrrpManualCell(srIdx, field){
   var s = db.srList[srIdx]; if(!s) return; if(!s.srrpAdj) s.srrpAdj = {};
   var curVal = (s.srrpAdj[field] !== undefined) ? s.srrpAdj[field] : "";
@@ -2316,7 +2317,6 @@ function drawSrrp(m){
     (rowsHtml || "<tr><td colspan='23' style='text-align:center'>Sales Team တွင် SR အရင်ထည့်ပါ</td></tr>") +
     "<tr style='background:#e2e8f0;font-weight:bold'><td colspan='2' style='text-align:center'>Total</td><td style='text-align:right'>"+totMTarget.toLocaleString()+"</td><td style='text-align:right'>"+totMAct.toLocaleString()+"</td><td style='text-align:center'>"+(totMTarget>0?Math.round((totMAct/totMTarget)*100):0)+"%</td><td style='text-align:right'>"+totMNeed.toLocaleString()+"</td><td style='text-align:right'>"+totDTarget.toLocaleString()+"</td><td style='text-align:right'>"+totDAct.toLocaleString()+"</td><td style='text-align:center'>"+(totDTarget>0?Math.round((totDAct/totDTarget)*100):0)+"%</td><td style='text-align:right'>"+totDNeed.toLocaleString()+"</td><td style='text-align:right'>"+totMtdTarget.toLocaleString()+"</td><td style='text-align:right'>"+totMtdAct.toLocaleString()+"</td><td style='text-align:center'>"+(totMtdTarget>0?Math.round((totMtdAct/totMtdTarget)*100):0)+"%</td><td style='text-align:right'>"+totMtdNeed.toLocaleString()+"</td><td style='text-align:center'>"+totDCo+"</td><td style='text-align:center'>"+totDVc+"</td><td style='text-align:center'>"+totDEc+"</td><td style='text-align:center'>"+(totDCo>0?Math.round((totDEc/totDCo)*100):0)+"%</td><td style='text-align:center'>"+totMtdCo+"</td><td style='text-align:center'>"+totMtdVc+"</td><td style='text-align:center'>"+totMtdEc+"</td><td style='text-align:center'>"+(totMtdCo>0?Math.round((totMtdEc/totMtdCo)*100):0)+"%</td><td class='no-p'>-</td></tr></tbody></table></div>";
 }
-
 var selKpiProfIdx = 0, kpiRoleFilter = "ALL", kpiSecFilter = "ALL";
 var defaultKpiProfiles = [{ id:"KPI-DEF-1", roleType:"SR", staffName:"SR-1 (Aung)", dept:"DT-1", month:new Date().toISOString().slice(0,7), poolAmt:250000, pct90:100, pct80:55, pct75:40, adjBonus:0, splits:[{label:"SR-1 (Aung)", pct:100}], rows:[{sec:"1. Reach By Brand", label:"Brand A Reach Target", target:1200, actual:0, wt:20, autoSrc:"manual", note:"သတ်မှတ် Reach"}, {sec:"2. Sales Performance", label:"Monthly Sales Target", target:15000000, actual:0, wt:50, autoSrc:"sr_sale", note:"လစဉ်ရောင်းအား"}, {sec:"3. Management", label:"Attendance & ECO Outlets", target:25, actual:0, wt:30, autoSrc:"sr_att", note:"ရုံးတက်နှင့် ဆိုင်ပေါက်"}] }];
 function calcKpiMetrics(prof){
@@ -2519,7 +2519,8 @@ function drawUsr(m){
     save(false); go("usr");
   };
   m.querySelectorAll(".delusr").forEach(function(b){ b.onclick = function(){ var idx = Number(this.getAttribute("data-i")); if(confirm("User Account ဖျက်မည်လား?")){ if(db.users[idx]) trackDel(db.users[idx].user); db.users.splice(idx,1); save(false); go("usr"); } }; });
-}function uploadCompanyLogo(inp){ if(inp.files && inp.files[0]){ var r = new FileReader(); r.onload = function(e){ var img = new Image(); img.onload = function(){ var c = document.createElement("canvas"); c.width = 140; c.height = 140; c.getContext("2d").drawImage(img, 0, 0, 140, 140); if(!db.lic) db.lic = { key:"DEMO-TRIAL", comp:"OMINI ERP", addr:"-", phone:"" }; db.lic.logo = c.toDataURL("image/jpeg", 0.75); applyBranding(); save(false); go("set"); }; img.src = e.target.result; }; r.readAsDataURL(inp.files[0]); } }
+}
+function uploadCompanyLogo(inp){ if(inp.files && inp.files[0]){ var r = new FileReader(); r.onload = function(e){ var img = new Image(); img.onload = function(){ var c = document.createElement("canvas"); c.width = 140; c.height = 140; c.getContext("2d").drawImage(img, 0, 0, 140, 140); if(!db.lic) db.lic = { key:"DEMO-TRIAL", comp:"OMINI ERP", addr:"-", phone:"" }; db.lic.logo = c.toDataURL("image/jpeg", 0.75); applyBranding(); save(false); go("set"); }; img.src = e.target.result; }; r.readAsDataURL(inp.files[0]); } }
 function addBankQrItem(inp){ if(!inp.files || !inp.files[0]) return; var bankName = prompt("ဘဏ် / Pay အမည် ထည့်ပါ (ဥပမာ- KPay, WavePay):", "KPay"); if(!bankName){ inp.value = ""; return; } var accInfo = prompt("အကောင့်အမည် / ဖုန်းနံပါတ်:", "") || ""; var r = new FileReader(); r.onload = function(e){ var img = new Image(); img.onload = function(){ var c = document.createElement("canvas"); c.width = 180; c.height = 180; c.getContext("2d").drawImage(img, 0, 0, 180, 180); if(!db.bankQrs) db.bankQrs = []; db.bankQrs.push({ id:"QR-"+Date.now(), name:bankName.trim(), accNo:accInfo.trim(), img:c.toDataURL("image/jpeg", 0.75) }); save(false); go("set"); }; img.src = e.target.result; }; r.readAsDataURL(inp.files[0]); }
 function editBankQrItem(idx){ var q = db.bankQrs[idx]; if(!q) return; var nName = prompt("ဘဏ် / Pay အမည်:", q.name); if(nName === null) return; var nAcc = prompt("အကောင့်အမည် / ဖုန်း:", q.accNo || ""); if(nAcc === null) return; q.name = nName.trim() || q.name; q.accNo = nAcc.trim(); save(false); go("set"); }
 function delBankQrItem(idx){ if(!confirm("ဤ Banking QR ပုံကို ဖြုတ်ပစ်မှာ သေချာပါသလား?")) return; db.bankQrs.splice(idx, 1); save(false); go("set"); }
@@ -2721,4 +2722,3 @@ window.onload = function(){
 </script>
 </body>
 </html>
-
