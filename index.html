@@ -2475,9 +2475,20 @@ function drawUsr(m){
 }
 
 function drawSet(m){
-  var lic = db.lic || { comp:"", addr:"", phone:"" };
+  var lic = db.lic || { key:"DEMO-TRIAL", comp:"", addr:"", phone:"" };
+  var keyStr = lic.key || "DEMO-TRIAL";
+  var parts = keyStr.split("-");
+  var expStr = (parts.length === 6 && parts[3] && parts[3] !== "99991231") ? (parts[3].slice(0,4)+"-"+parts[3].slice(4,6)+"-"+parts[3].slice(6,8)) : (lic.expDate || "Lifetime / Unlimited");
+
   m.innerHTML = "<div class='h1'><span>⚙ "+L("set")+"</span></div>" +
+    "<div style='background:#eff6ff;border:1.5px solid #3b82f6;border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px'>" +
+      "<div><span style='font-size:11px;color:#475569'>🔑 Active License Key:</span><br><b style='font-size:14px;color:#1d4ed8;letter-spacing:0.5px'>"+keyStr+"</b></div>" +
+      "<div><span style='font-size:11px;color:#475569'>💻 Device ID:</span><br><b style='font-size:13px;color:#0f172a'>"+getDeviceId()+"</b></div>" +
+      "<div><span style='font-size:11px;color:#475569'>📅 Expiry Date:</span><br><span class='badge' style='background:#dcfce7;color:#166534;font-size:12px'>"+expStr+"</span></div>" +
+      "<button type='button' class='btn bo' onclick='var nk=prompt(\"Enter New License Key:\",\""+keyStr+"\");if(nk&&verifyCompanyKey(nk.trim().toUpperCase())){db.lic.key=nk.trim().toUpperCase();save(false);applyBranding();go(\"set\");}else if(nk){alert(\"Invalid License Key!\");}'>🔄 Change License Key</button>" +
+    "</div>" +
     "<div class='fgrid'><div class='frow'><label>Company Name</label><input id='st-comp' value='"+(lic.comp||"")+"'></div><div class='frow'><label>Address</label><input id='st-addr' value='"+(lic.addr||"")+"'></div><div class='frow'><label>Phone</label><input id='st-ph' value='"+(lic.phone||"")+"'></div><div class='frow' style='grid-column:span 2'><label>Cloud Sync URL</label><input id='st-url' value='"+(db.cloudUrl||"")+"'></div><div style='display:flex;gap:6px;justify-content:flex-end'><button type='button' class='btn bg' id='btn-svset'>💾 Save Setup</button><button type='button' class='btn bp' onclick='runTwoWayCloudSync(false,true)'>☁ Test & Sync</button></div></div>";
+
   document.getElementById("btn-svset").onclick = function(){
     if(!db.lic) db.lic = { key:"DEMO-TRIAL" };
     db.lic.comp = document.getElementById("st-comp").value.trim(); db.lic.addr = document.getElementById("st-addr").value.trim(); db.lic.phone = document.getElementById("st-ph").value.trim();
