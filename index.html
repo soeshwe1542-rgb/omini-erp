@@ -3766,6 +3766,33 @@ setInterval(function(){
     applyLiveBilingualSweep();
   }
 }, 400);
+  /* Input Values & Remaining Labels Bilingual Fix V23.7 */
+Object.assign(FULL_EN_LABELS, {
+  "ကြိမ်": "Trips",
+  "STD Kilo မထည့်ရသေး": "No STD Kilo Set",
+  "စံနှုန်းကိုက်ညီ": "On Standard",
+  "ပိုမောင်း": "Over Km",
+  "လျော့မောင်း": "Under Km",
+  "ဆီပိုကုန်": "Over Fuel",
+  "ဆီသက်သာ": "Saved Fuel",
+  "လီတာ": "Liter",
+  "ဂါလန်": "Gallon"
+});
+
+var _origSweep = applyLiveBilingualSweep;
+applyLiveBilingualSweep = function(){
+  _origSweep();
+  if(lang !== "en") return;
+  document.querySelectorAll("#main-area input[readonly], #main-area input#kl-funit").forEach(function(inp){
+    var v = inp.value;
+    if(!v) return;
+    Object.keys(FULL_EN_LABELS).forEach(function(mmKey){
+      if(v.indexOf(mmKey) !== -1) v = v.split(mmKey).join(FULL_EN_LABELS[mmKey]);
+    });
+    v = v.replace(/\s*\([\u1000-\u109F\s\/\+•-]+\)/g, "");
+    if(inp.value !== v) inp.value = v;
+  });
+};
 </script>
 </body>
 </html>
