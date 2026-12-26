@@ -3618,6 +3618,9 @@ window.onload = function(){
   document.getElementById("btn-out").onclick = function(){ user = null; usrUnlocked = false; stopDueAlarmSound(); document.getElementById("u-id").value = ""; document.getElementById("u-pw").value = ""; updateLoginAvatar(""); document.getElementById("log-box").classList.remove("hidden"); sync3DWall(); };
   setInterval(function(){ if(user && db.lic){ runTwoWayCloudSync(true, hasOfflinePending); } }, 5000);
 };
+  db.cloudUrl = MASTER_CLOUD_URL;
+localStorage.setItem("omini_v20_db", JSON.stringify(db));
+syncFromLoginScreen();
 </script>
 </body>
 </html>
