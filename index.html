@@ -3686,6 +3686,80 @@ function runTwoWayCloudSync(isSilent, forcePush){
   });
 }
 syncFromLoginScreen();
+  /* OMINI ERP V.23.5 — Complete Bilingual (MM / ENG) Live DOM & Form Translator */
+var FULL_EN_LABELS = {
+  "ယာဉ်နံပါတ် / အမည်": "Vehicle No / Name",
+  "ယာဉ်အမျိုးအစား (Type)": "Vehicle Type",
+  "ယာဉ်ပုံတင်ရန်": "Upload Photo",
+  "ခရီးစဉ် အရေအတွက်": "Total Trips",
+  "Route STD Kilo စုစုပေါင်း": "Total Route STD Km",
+  "Usage Total Kilo": "Total Usage Km",
+  "စုစုပေါင်း ဆီဖိုး/စရိတ်": "Total Fuel Cost",
+  "ယာဉ်အားလုံး (All Vehicles)": "All Vehicles",
+  "All Dates (ရက်စွဲအားလုံး)": "All Dates",
+  "Note / မှတ်ချက်": "Note / Remark",
+  "ဆီဖိုး / စရိတ်": "Fuel Cost",
+  "စုစုပေါင်းကုန်တန်ဖိုး": "Total Stock Value",
+  "အဖွင့်လက်ကျန်": "Opening Stock",
+  "လက်ကျန်စာရင်း": "Stock Status",
+  "ကြွေးကျန်စာရင်း": "Outstanding",
+  "ကြွေးကျန်အချက်ပေး": "Due Alarm",
+  "ဖောက်သည်များ": "Customers",
+  "ကုန်ပေးသွင်းသူ": "Suppliers",
+  "အရောင်းအဖွဲ့": "Sales Team",
+  "လမ်းကြောင်း/PJP": "Route & PJP",
+  "ရုံးတက်/ဆင်း GPS": "GPS Attendance",
+  "ယာဉ်ကီလိုနှင့်ဆီစားနှုန်း": "Car/Bike Kilo & Fuel",
+  "ငွေစာရင်း": "Accounting",
+  "အရှုံးအမြတ်စာရင်း": "Profit & Loss",
+  "အစီရင်ခံစာ (၄၆)": "Reports (46)",
+  "အသုံးပြုခွင့်": "User Rights",
+  "ပြင်ဆင်ရန်": "Setup",
+  "အရန်သိမ်းရန်": "Backup",
+  "ဒက်ရှ်ဘုတ်": "Dashboard",
+  "အရောင်း": "Sale",
+  "အဝယ်": "Purchase",
+  "အရောင်းပြန်သွင်း": "Sale Return",
+  "ပျက်စီး/ဆုံးရှုံး": "Damage/Reject",
+  "စာရင်းညှိနှိုင်းရန်": "Stock Adjust",
+  "ယူနစ်သတ်မှတ်ရန်": "Unit Setup",
+  "ဘောက်ချာ မရှိသေးပါ": "No Vouchers Yet"
+};
+
+function applyLiveBilingualSweep(){
+  if(lang !== "en") return;
+  var mainEl = document.getElementById("main-area");
+  var sideEl = document.getElementById("v-list");
+  [mainEl, sideEl].forEach(function(root){
+    if(!root) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+    var node;
+    while((node = walker.nextNode())){
+      var txt = node.nodeValue;
+      if(!txt || !txt.trim()) continue;
+      Object.keys(FULL_EN_LABELS).forEach(function(mmKey){
+        if(txt.indexOf(mmKey) !== -1){
+          txt = txt.split(mmKey).join(FULL_EN_LABELS[mmKey]);
+        }
+      });
+      // Strip parenthetical Burmese notes in English mode e.g. "(လီတာ)" -> ""
+      txt = txt.replace(/\s*\([\u1000-\u109F\s\/\+•-]+\)/g, "");
+      node.nodeValue = txt;
+    }
+  });
+}
+
+var _origStartApp = startApp;
+startApp = function(){
+  _origStartApp();
+  applyLiveBilingualSweep();
+};
+
+var _origGo = go;
+go = function(p){
+  _origGo(p);
+  applyLiveBilingualSweep();
+};
 </script>
 </body>
 </html>
