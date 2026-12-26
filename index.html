@@ -3760,6 +3760,12 @@ go = function(p){
   _origGo(p);
   applyLiveBilingualSweep();
 };
+  /* Auto Bilingual Live Observer V23.6 */
+setInterval(function(){
+  if(typeof lang !== "undefined" && lang === "en" && typeof applyLiveBilingualSweep === "function"){
+    applyLiveBilingualSweep();
+  }
+}, 400);
 </script>
 </body>
 </html>
