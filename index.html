@@ -3602,6 +3602,67 @@ window.onload = function(){
   document.getElementById("btn-out").onclick = function(){ user = null; usrUnlocked = false; stopDueAlarmSound(); document.getElementById("u-id").value = ""; document.getElementById("u-pw").value = ""; updateLoginAvatar(""); document.getElementById("log-box").classList.remove("hidden"); sync3DWall(); };
   setInterval(function(){ if(user && db.lic){ runTwoWayCloudSync(true, hasOfflinePending); } }, 10000);
 };
+  function runTwoWayCloudSync(isSilent, forcePush){
+  if(isSavingNow && !forcePush) return;
+  var stEl = document.getElementById("cloud-st"), pillEl = document.getElementById("auto-sync-pill");
+  if(!navigator.onLine){ markOfflinePending(true); if(stEl) stEl.innerText = "📴 Offline Saved (လိုင်းမိတာနဲ့ Auto ပို့မည်)"; return; }
+  isSavingNow = true;
+  if(stEl && !isSilent) stEl.innerText = "☁ Syncing...";
+  if(pillEl && !isSilent) pillEl.innerText = "🔄 Syncing...";
+  var syncEndpoint = (db.cloudUrl && db.cloudUrl.trim()) ? db.cloudUrl.trim() : MASTER_CLOUD_URL;
+  var actMode = (forcePush || hasOfflinePending) ? "sync" : "pull_only";
+
+  fetch(syncEndpoint, {
+    method: "POST",
+    body: JSON.stringify({ action: actMode, key: (db.lic ? db.lic.key : "DEMO-TRIAL"), deviceId: getDeviceId(), comp: (db.lic ? db.lic.comp : "OMINI ERP"), data: (actMode === "sync" ? db : null) })
+  })
+  .then(function(r){ return r.json(); })
+  .then(function(res){
+    isSavingNow = false;
+    if(res && (res.status === "blocked" || res.status === "expired" || res.status === "limit")){ alert(res.msg); return; }
+    if(res && res.status === "ok"){
+      var wasPending = hasOfflinePending; markOfflinePending(false);
+      var keepLic = db.lic, keepCloud = db.cloudUrl;
+      var oldHash = JSON.stringify({ v:(db.vous||[]).length, i:(db.items||[]).length, p:(db.parties||[]).length, a:(db.accs||[]).length, k:(db.kiloLogs||[]).length, g:(db.attendanceLogs||[]).length, r:(db.routes||[]).length });
+      if(res.data){
+        var cData = res.data, delSet = Array.from(new Set((db.deleted||[]).concat(cData.deleted||[]))); db.deleted = delSet;
+        if(cData.vous) db.vous = mergeArrayByKey(db.vous, cData.vous, "no", delSet);
+        if(cData.items) db.items = mergeArrayByKey(db.items, cData.items, "code", delSet);
+        if(cData.parties) db.parties = mergeArrayByKey(db.parties, cData.parties, "name", delSet);
+        if(cData.routes) db.routes = mergeArrayByKey(db.routes, cData.routes, "id", delSet);
+        if(cData.attendanceLogs) db.attendanceLogs = mergeArrayByKey(db.attendanceLogs, cData.attendanceLogs, "id", delSet);
+        if(cData.kiloLogs) db.kiloLogs = mergeArrayByKey(db.kiloLogs, cData.kiloLogs, "id", delSet);
+        if(cData.vehicleProfiles) db.vehicleProfiles = Object.assign({}, cData.vehicleProfiles, db.vehicleProfiles);
+        if(cData.accs) db.accs = mergeArrayByKey(db.accs, cData.accs, "id", delSet);
+        if(cData.dmgs) db.dmgs = mergeArrayByKey(db.dmgs, cData.dmgs, "id", delSet);
+        if(cData.adjs) db.adjs = mergeArrayByKey(db.adjs, cData.adjs, "id", delSet);
+        if(cData.payLogs) db.payLogs = mergeArrayByKey(db.payLogs, cData.payLogs, "id", delSet);
+        if(cData.bankQrs && cData.bankQrs.length) db.bankQrs = mergeArrayByKey(db.bankQrs, cData.bankQrs, "id", delSet);
+        if(cData.kpiProfiles && cData.kpiProfiles.length) db.kpiProfiles = mergeArrayByKey(db.kpiProfiles, cData.kpiProfiles, "id", delSet);
+        if(cData.srList && cData.srList.length) db.srList = mergeArrayByKey(db.srList, cData.srList, "name", delSet);
+        if(cData.users && cData.users.length) db.users = mergeArrayByKey(db.users, cData.users, "user", delSet);
+      }
+      db.lic = keepLic; if(keepCloud) db.cloudUrl = keepCloud; ensureDBFields();
+      try { localStorage.setItem("omini_v20_db", JSON.stringify(db)); } catch(e){}
+      var newHash = JSON.stringify({ v:(db.vous||[]).length, i:(db.items||[]).length, p:(db.parties||[]).length, a:(db.accs||[]).length, k:(db.kiloLogs||[]).length, g:(db.attendanceLogs||[]).length, r:(db.routes||[]).length });
+      if(stEl) stEl.innerText = "☁ Saved & Synced (" + new Date().toLocaleTimeString() + ")";
+      if(pillEl) pillEl.innerText = "☁ Auto-Sync ON";
+      if(!isSilent) showSaveToast("✅ Cloud Server နှင့် ချိတ်ဆက် Sync လုပ်ပြီးပါပြီ!");
+      else if(wasPending) showSaveToast("✅ Offline ဒေတာများ Cloud သို့ ပို့ပြီးပါပြီ!");
+      drawSide(); updateDueAlarmBadge();
+      if(!isSilent || oldHash !== newHash){
+        if(!document.activeElement || (document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "SELECT")){
+          go(page);
+        }
+      }
+    }
+  }).catch(function(){
+    isSavingNow = false; markOfflinePending(true);
+    if(stEl) stEl.innerText = "📴 Offline Saved (Cloud URL စစ်ဆေးပါ)";
+    if(!isSilent) alert("⚠️ Cloud Server သို့ ချိတ်ဆက်၍ မရပါ!\nSetup ➔ ☁ Auto Cloud URL တွင် (/exec) URL မှန်/မမှန် စစ်ဆေးပါ။");
+  });
+}
+
 </script>
 </body>
 </html>
