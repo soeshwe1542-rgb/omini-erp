@@ -4230,6 +4230,59 @@ go = function(p){
   }
   _prevGoV26(p);
 };
+  /* OMINI ERP V.27.0 — Single-Device Active Session Lock (1 User = 1 Device at a Time) */
+var mySessionToken = "SES-" + Date.now() + "-" + Math.floor(Math.random()*99999);
+
+function claimSingleUserSession(){
+  if(!user || !db) return;
+  if(!db.activeSessions) db.activeSessions = {};
+  db.activeSessions[user.user] = {
+    token: mySessionToken,
+    deviceId: getDeviceId(),
+    time: Date.now()
+  };
+  try { localStorage.setItem("omini_v20_db", JSON.stringify(db)); } catch(e){}
+  runTwoWayCloudSync(true, true);
+}
+
+function enforceSingleUserSession(cData){
+  if(!user || !cData || !cData.activeSessions) return;
+  var srvSes = cData.activeSessions[user.user];
+  if(srvSes && srvSes.token && srvSes.token !== mySessionToken && srvSes.deviceId !== getDeviceId()){
+    var kickedUser = user.user;
+    user = null;
+    usrUnlocked = false;
+    stopDueAlarmSound();
+    document.getElementById("log-box").classList.remove("hidden");
+    sync3DWall();
+    alert("⛔ လုံခြုံရေး သတိပေးချက် (Session Kicked):\n\nUser ID [" + kickedUser.toUpperCase() + "] ဖြင့် အခြားစက်တစ်လုံး (" + srvSes.deviceId + ") မှ Login ဝင်ရောက်လိုက်ပါသဖြင့် ဤစက်မှ အလိုအလျောက် Log Out ထွက်လိုက်ပါပြီ!");
+  }
+}
+
+// Claim session immediately upon login
+var _origBtnLogClick = document.getElementById("btn-log").onclick;
+document.getElementById("btn-log").onclick = function(){
+  _origBtnLogClick();
+  if(user){
+    mySessionToken = "SES-" + Date.now() + "-" + Math.floor(Math.random()*99999);
+    claimSingleUserSession();
+  }
+};
+
+// Keep activeSessions synced during merge
+var _origApplyMergeV27 = applyMergedCloudPayload;
+applyMergedCloudPayload = function(cData, isPushResponse){
+  var changed = _origApplyMergeV27(cData, isPushResponse);
+  if(cData && cData.activeSessions){
+    if(isPushResponse){
+      db.activeSessions = Object.assign({}, cData.activeSessions, db.activeSessions || {});
+    } else {
+      db.activeSessions = Object.assign({}, db.activeSessions || {}, cData.activeSessions);
+      enforceSingleUserSession(cData);
+    }
+  }
+  return changed;
+};
 </script>
 </body>
 </html>
