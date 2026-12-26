@@ -3686,6 +3686,16 @@ function runTwoWayCloudSync(isSilent, forcePush){
   });
 }
 syncFromLoginScreen();
+  /* Fix Google Maps Link (Prevent about:blank#blocked) */
+var GMAP_BASE = String.fromCharCode(104,116,116,112,115,58,47,47,119,119,119,46,103,111,111,103,108,101,46,99,111,109,47,109,97,112,115,63,113,61);
+document.addEventListener("click", function(e){
+  var a = e.target.closest("a");
+  if(a && a.getAttribute("href") && a.getAttribute("href").indexOf("google.com") !== -1){
+    e.preventDefault();
+    var coords = a.innerText.replace(/[^\d.,-]/g, "").trim();
+    if(coords) window.open(GMAP_BASE + encodeURIComponent(coords), "_blank");
+  }
+}, true);
 </script>
 </body>
 </html>
