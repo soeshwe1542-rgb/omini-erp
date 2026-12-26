@@ -3696,6 +3696,73 @@ document.addEventListener("click", function(e){
     if(coords) window.open(GMAP_BASE + encodeURIComponent(coords), "_blank");
   }
 }, true);
+  /* OMINI ERP V.25.0 — Rock-Solid Non-Dropping Two-Way Cloud Sync Engine */
+function runTwoWayCloudSync(isSilent, forcePush){
+  if(isSavingNow && !forcePush) return;
+  var stEl = document.getElementById("cloud-st"), pillEl = document.getElementById("auto-sync-pill");
+  isSavingNow = true;
+  if(stEl && !isSilent) stEl.innerText = "☁ Syncing...";
+  var actMode = (forcePush || hasOfflinePending) ? "sync" : "pull_only";
+
+  if(actMode === "pull_only"){
+    jsonpRequest(REAL_V22_URL, {
+      action: "pull_only",
+      key: (db.lic ? db.lic.key : "DEMO-TRIAL"),
+      deviceId: getDeviceId()
+    }, function(res){
+      isSavingNow = false;
+      if(res && (res.status === "blocked" || res.status === "expired" || res.status === "limit")){ alert(res.msg); return; }
+      if(res && res.status === "ok"){
+        markOfflinePending(false);
+        var kL = db.lic, changed = applyMergedCloudPayload(res.data, false);
+        db.lic = kL; ensureDBFields(); try{localStorage.setItem("omini_v20_db",JSON.stringify(db));}catch(e){}
+        if(stEl) stEl.innerText = "☁ Online & Synced (" + new Date().toLocaleTimeString() + ")";
+        if(pillEl) pillEl.innerText = "☁ Auto-Sync ON";
+        if(!isSilent) showSaveToast("✅ Cloud Server နှင့် Sync လုပ်ပြီးပါပြီ!");
+        drawSide(); updateDueAlarmBadge();
+        if(!isSilent || changed){
+          if(!document.activeElement || (document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "SELECT")){
+            go(page);
+          }
+        }
+      }
+    }, function(){
+      isSavingNow = false;
+      // Do NOT drop into Offline Queue on silent background poll!
+      if(stEl) stEl.innerText = "☁ Auto-Sync Standby";
+      if(!isSilent) alert("⚠️ အင်တာနက်လိုင်း စစ်ဆေးပေးပါ!");
+    });
+    return;
+  }
+
+  // Push Data via Unlimited POST (Never hits URL length limit!)
+  var postPayload = JSON.stringify({
+    action: "sync",
+    key: (db.lic ? db.lic.key : "DEMO-TRIAL"),
+    deviceId: getDeviceId(),
+    comp: (db.lic ? db.lic.comp : "OMINI ERP"),
+    data: db
+  });
+
+  fetch(REAL_V22_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain" },
+    body: postPayload
+  }).then(function(){
+    isSavingNow = false;
+    markOfflinePending(false);
+    if(stEl) stEl.innerText = "☁ Saved & Synced (" + new Date().toLocaleTimeString() + ")";
+    if(pillEl) pillEl.innerText = "☁ Auto-Sync ON";
+    if(!isSilent) showSaveToast("✅ Cloud Server သို့ သိမ်းဆည်းပြီးပါပြီ!");
+    setTimeout(function(){ runTwoWayCloudSync(true, false); }, 1200);
+  }).catch(function(){
+    isSavingNow = false;
+    markOfflinePending(true);
+    if(stEl) stEl.innerText = "📴 Offline Saved";
+    if(!isSilent) alert("⚠️ Cloud ချိတ်ဆက်မှု စစ်ဆေးပေးပါ!");
+  });
+}
 </script>
 </body>
 </html>
