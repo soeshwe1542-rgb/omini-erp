@@ -4283,6 +4283,80 @@ applyMergedCloudPayload = function(cData, isPushResponse){
   }
   return changed;
 };
+  /* OMINI ERP V.28.0 — Native PWA App Manifest & One-Click App Installer */
+(function setupNativePWA(){
+  try {
+    // 1. Generate High-Res 512x512 App Icon
+    var c = document.createElement("canvas");
+    c.width = 512; c.height = 512;
+    var ctx = c.getContext("2d");
+    var grad = ctx.createLinearGradient(0, 0, 512, 512);
+    grad.addColorStop(0, "#0f172a");
+    grad.addColorStop(1, "#1e3a8a");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 18;
+    ctx.strokeRect(20, 20, 472, 472);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 96px Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("OMINI", 256, 250);
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = "bold 42px Arial, sans-serif";
+    ctx.fillText("ERP CLOUD", 256, 325);
+    var icon512 = c.toDataURL("image/png");
+
+    // 2. Inject Dynamic Web App Manifest
+    var manifestObj = {
+      name: "OMINI ERP Enterprise Cloud",
+      short_name: "OMINI ERP",
+      start_url: location.href.split("?")[0],
+      display: "standalone",
+      background_color: "#0f172a",
+      theme_color: "#0f172a",
+      orientation: "any",
+      icons: [
+        { src: icon512, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+        { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+      ]
+    };
+    var blob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+    var manifestUrl = URL.createObjectURL(blob);
+    var linkEl = document.createElement("link");
+    linkEl.rel = "manifest";
+    linkEl.href = manifestUrl;
+    document.head.appendChild(linkEl);
+
+    // 3. Register Inline Service Worker (Required by Chrome for App Install)
+    if("serviceWorker" in navigator){
+      var swCode = "self.addEventListener('install',function(e){self.skipWaiting();});self.addEventListener('fetch',function(e){});";
+      var swBlob = new Blob([swCode], { type: "application/javascript" });
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(function(){});
+    }
+  } catch(e){}
+})();
+
+var deferredInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", function(e){
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  var topBar = document.querySelector(".topbar > div:last-child");
+  if(topBar && !document.getElementById("btn-pwa-inst")){
+    var btn = document.createElement("button");
+    btn.id = "btn-pwa-inst";
+    btn.className = "btn bo";
+    btn.style.cssText = "padding:4px 9px;font-size:11px;font-weight:bold;animation:pulse 1.5s infinite";
+    btn.innerText = "📲 Install App";
+    btn.onclick = function(){
+      if(deferredInstallPrompt){
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.then(function(){ deferredInstallPrompt = null; btn.remove(); });
+      }
+    };
+    topBar.insertBefore(btn, topBar.firstChild);
+  }
+});
 </script>
 </body>
 </html>
