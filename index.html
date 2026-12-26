@@ -3763,6 +3763,235 @@ function runTwoWayCloudSync(isSilent, forcePush){
     if(!isSilent) alert("⚠️ Cloud ချိတ်ဆက်မှု စစ်ဆေးပေးပါ!");
   });
 }
+  /* OMINI ERP V.26.0 — Product Catalog Menu (Photo + Description + Unit Price Edit & Bulk Adjustment) */
+var catSearchTxt = "", catGrpFilter = "ALL";
+
+(function initCatalogModule(){
+  if(MODS.indexOf("cat") === -1) MODS.splice(6, 0, "cat");
+  DICT.en.cat = "Product Catalog";
+  DICT.mm.cat = "ကုန်ပစ္စည်းကတ်တလောက်";
+  var g1 = PERM_DEFS.find(function(g){ return g.grp.en.indexOf("1.") === 0; });
+  if(g1 && !g1.items.some(function(it){ return it.k === "m_cat"; })){
+    g1.items.splice(6, 0, { k:"m_cat", en:"Access Product Catalog", mm:"ကုန်ပစ္စည်းကတ်တလောက်ကြည့်ခွင့်" });
+  }
+  if(db && db.perms){
+    ["Boss","Admin","Manager","Supervisor","SR"].forEach(function(r){ if(db.perms[r]) db.perms[r].m_cat = true; });
+  }
+  var drw = document.getElementById("menu-box");
+  if(drw && !drw.querySelector("[data-p='cat']")){
+    var tile = document.createElement("div");
+    tile.className = "tile";
+    tile.style.background = "linear-gradient(135deg,#7c3aed,#ec4899)";
+    tile.setAttribute("data-p", "cat");
+    tile.innerHTML = "<span style='font-size:18px'>🛍️</span><span id='t-cat'>" + L("cat") + "</span>";
+    tile.onclick = function(){ go("cat"); };
+    var stkTile = drw.querySelector("[data-p='stk']");
+    if(stkTile) drw.insertBefore(tile, stkTile); else drw.appendChild(tile);
+  }
+})();
+
+function uploadCatalogItemPhoto(code, inp){
+  if(!inp.files || !inp.files[0]) return;
+  var it = (db.items||[]).find(function(x){ return x.code === code; });
+  if(!it) return;
+  var r = new FileReader();
+  r.onload = function(e){
+    var img = new Image();
+    img.onload = function(){
+      var c = document.createElement("canvas");
+      c.width = 260; c.height = 190;
+      c.getContext("2d").drawImage(img, 0, 0, 260, 190);
+      it.photo = c.toDataURL("image/jpeg", 0.78);
+      logAudit("Updated Catalog Photo: " + code);
+      save(false);
+      if(page === "cat") drawCat(document.getElementById("main-area"));
+    };
+    img.src = e.target.result;
+  };
+  r.readAsDataURL(inp.files[0]);
+}
+
+function openCatUnitPriceModal(code){
+  if(!hasPerm("r_edit_price") && (!user || user.role !== "Boss")){
+    alert("⛔ ဈေးနှုန်း ပြင်ဆင်ခွင့် ပိတ်ထားပါသည်!");
+    return;
+  }
+  var it = (db.items||[]).find(function(x){ return x.code === code; });
+  if(!it) return;
+  var mod = document.getElementById("cat-price-mod");
+  if(!mod){ mod = document.createElement("div"); mod.id = "cat-price-mod"; mod.className = "modal"; document.body.appendChild(mod); }
+  var uKeys = it.units ? Object.keys(it.units).sort(function(a,b){ return (it.units[b].mult||1)-(it.units[a].mult||1); }) : ["PCS"];
+  var canCost = hasPerm("r_view_cost") || (user && user.role === "Boss");
+
+  var uRows = uKeys.map(function(u){
+    var uObj = it.units[u] || { mult:1, buy:it.buy||0, sell:it.sell||0 };
+    return "<tr>" +
+      "<td><b>"+u+"</b> <span style='font-size:10px;color:#64748b'>(x"+uObj.mult+")</span></td>" +
+      "<td><input type='number' id='cp-buy-"+u+"' value='"+(uObj.buy||0)+"' "+(canCost?"":"readonly")+" style='width:105px;padding:5px;border:1px solid #cbd5e1;border-radius:5px;text-align:right'></td>" +
+      "<td><input type='number' id='cp-sell-"+u+"' value='"+(uObj.sell||0)+"' style='width:110px;padding:5px;border:1.5px solid #2563eb;border-radius:5px;text-align:right;font-weight:bold;background:#eff6ff;color:#1d4ed8'></td>" +
+    "</tr>";
+  }).join("");
+
+  mod.innerHTML = "<div class='mcard' style='max-width:500px'>" +
+    "<div class='mh'><span>✏️ Catalog Description & Unit Price Edit — ["+it.code+"]</span><button type='button' class='btn br' onclick='document.getElementById(\"cat-price-mod\").classList.add(\"hidden\")'>X</button></div>" +
+    "<div class='mb' style='display:flex;flex-direction:column;gap:10px'>" +
+      "<div><b>Product Name:</b><input id='cp-name' value='"+(it.name||"").replace(/'/g,"&#39;")+"' style='width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;margin-top:3px;font-weight:bold'></div>" +
+      "<div><b>Category:</b><input id='cp-cat' value='"+(it.category||"General").replace(/'/g,"&#39;")+"' style='width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;margin-top:3px'></div>" +
+      "<div><b>Item Description (ပစ္စည်းအသေးစိတ်ဖော်ပြချက်):</b><textarea id='cp-desc' rows='2' placeholder='ဥပမာ- အရသာ၊ အလေးချိန်၊ ထုပ်ပိုးမှုပုံစံ...' style='width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px;margin-top:3px'>"+(it.desc||"")+"</textarea></div>" +
+      "<div><b>Unit အလိုက် ဝယ်ဈေး / ရောင်းဈေး ပြင်ဆင်ရန်:</b>" +
+        "<table style='margin-top:5px'><thead><tr><th>Unit</th><th style='text-align:right'>Buy Price</th><th style='text-align:right'>Sell Price</th></tr></thead><tbody>"+uRows+"</tbody></table>" +
+      "</div>" +
+      "<button type='button' class='btn-ok' onclick='saveCatUnitPriceModal(\""+it.code+"\")'>💾 Save Description & Unit Prices</button>" +
+    "</div>" +
+  "</div>";
+  mod.classList.remove("hidden");
+}
+
+function saveCatUnitPriceModal(code){
+  var it = (db.items||[]).find(function(x){ return x.code === code; });
+  if(!it) return;
+  it.name = document.getElementById("cp-name").value.trim() || it.name;
+  it.category = document.getElementById("cp-cat").value.trim() || "General";
+  it.desc = document.getElementById("cp-desc").value.trim();
+  var uKeys = it.units ? Object.keys(it.units) : ["PCS"];
+  var minMult = Infinity;
+  uKeys.forEach(function(u){
+    var bEl = document.getElementById("cp-buy-"+u), sEl = document.getElementById("cp-sell-"+u);
+    if(bEl && !bEl.readOnly) it.units[u].buy = Math.max(0, Number(bEl.value)||0);
+    if(sEl) it.units[u].sell = Math.max(0, Number(sEl.value)||0);
+    if((it.units[u].mult||1) <= minMult){ minMult = it.units[u].mult||1; it.buy = it.units[u].buy; it.sell = it.units[u].sell; }
+  });
+  logAudit("Edited Catalog Price & Desc: " + code);
+  save(false);
+  document.getElementById("cat-price-mod").classList.add("hidden");
+  drawCat(document.getElementById("main-area"));
+}
+
+function bulkAdjustCatalogPrices(){
+  if(!hasPerm("r_edit_price") && (!user || user.role !== "Boss")){
+    alert("⛔ ဈေးနှုန်း ပြင်ဆင်ခွင့် ပိတ်ထားပါသည်!");
+    return;
+  }
+  var scopeTxt = catGrpFilter === "ALL" ? "ပစ္စည်းအားလုံး (All Categories)" : ("Category: " + catGrpFilter);
+  var adjInp = prompt("⚖️ Bulk Price Adjustment [" + scopeTxt + "]\n\nရောင်းဈေး (Sell Price) ကို ချိန်ညှိလိုသည့် ပမာဏ ရိုက်ထည့်ပါ:\n• ရာခိုင်နှုန်းဖြင့် တိုး/လျှော့ရန် ➔ ဥပမာ: +5% သို့မဟုတ် -10%\n• ငွေပမာဏဖြင့် တိုး/လျှော့ရန် ➔ ဥပမာ: +500 သို့မဟုတ် -200", "+5%");
+  if(!adjInp || !adjInp.trim()) return;
+  var raw = adjInp.trim(), isPct = raw.indexOf("%") !== -1;
+  var numVal = parseFloat(raw.replace("%","").replace(/,/g,""));
+  if(isNaN(numVal) || numVal === 0){ alert("⚠ ဂဏန်းမှန်ကန်စွာ ရိုက်ထည့်ပါ!"); return; }
+  if(!confirm(scopeTxt + " ၏ ရောင်းဈေးအားလုံးကို (" + raw + ") ပြောင်းလဲမှာ သေချာပါသလား?")) return;
+
+  var count = 0;
+  (db.items||[]).forEach(function(it){
+    if(catGrpFilter !== "ALL" && (it.category||"General") !== catGrpFilter) return;
+    var uKeys = it.units ? Object.keys(it.units) : [];
+    uKeys.forEach(function(u){
+      var oldS = Number(it.units[u].sell)||0;
+      var newS = isPct ? Math.round(oldS * (1 + numVal/100)) : Math.max(0, Math.round(oldS + numVal));
+      it.units[u].sell = newS;
+    });
+    var oldBase = Number(it.sell)||0;
+    it.sell = isPct ? Math.round(oldBase * (1 + numVal/100)) : Math.max(0, Math.round(oldBase + numVal));
+    count++;
+  });
+  logAudit("Bulk Price Adjustment (" + raw + ") on " + count + " items");
+  save(false);
+  drawCat(document.getElementById("main-area"));
+}
+
+function exportProductCatalog(fmt){
+  window._nextExpFmt = fmt;
+  var list = (db.items||[]).filter(function(it){
+    if(catGrpFilter !== "ALL" && (it.category||"General") !== catGrpFilter) return false;
+    if(catSearchTxt){ var q = catSearchTxt.toLowerCase(); if(it.code.toLowerCase().indexOf(q)===-1 && it.name.toLowerCase().indexOf(q)===-1 && (it.desc||"").toLowerCase().indexOf(q)===-1) return false; }
+    return true;
+  });
+  var csv = ["Code,Product_Name,Category,Description,Unit_Prices,Stock_Qty"];
+  var rowsH = list.map(function(it){
+    var uKeys = it.units ? Object.keys(it.units).sort(function(a,b){ return (it.units[b].mult||1)-(it.units[a].mult||1); }) : ["PCS"];
+    var pStr = uKeys.map(function(u){ return u + ": " + Number(it.units[u].sell||0).toLocaleString() + " Ks"; }).join(" | ");
+    csv.push("\""+it.code+"\",\""+it.name+"\",\""+(it.category||"General")+"\",\""+(it.desc||"-")+"\",\""+pStr+"\","+(it.stock||0));
+    return "<tr><td><b>"+it.code+"</b></td><td><b>"+it.name+"</b></td><td>"+(it.category||"General")+"</td><td>"+(it.desc||"-")+"</td><td>"+pStr+"</td><td style='text-align:right'><b>"+Number(it.stock||0).toLocaleString()+"</b></td></tr>";
+  }).join("");
+  multiExportHTML("OMINI_Product_Catalog", "<table><thead><tr><th>Code</th><th>Product Name</th><th>Category</th><th>Description</th><th>Unit Selling Prices</th><th>Base Stock</th></tr></thead><tbody>"+(rowsH||"<tr><td colspan='6'>No Products</td></tr>")+"</tbody></table>", csv);
+}
+
+function drawCat(m){
+  var cats = ["ALL"].concat(Array.from(new Set((db.items||[]).map(function(it){ return it.category||"General"; }))));
+  var catOpts = cats.map(function(c){ return "<option value='"+c+"' "+(catGrpFilter===c?"selected":"")+">"+(c==="ALL"?"All Categories":c)+"</option>"; }).join("");
+  var canEditPrc = hasPerm("r_edit_price") || (user && user.role === "Boss");
+  var canCost = hasPerm("r_view_cost") || (user && user.role === "Boss");
+
+  var list = (db.items||[]).filter(function(it){
+    if(catGrpFilter !== "ALL" && (it.category||"General") !== catGrpFilter) return false;
+    if(catSearchTxt){
+      var q = catSearchTxt.toLowerCase();
+      var hit = it.code.toLowerCase().indexOf(q)!==-1 || it.name.toLowerCase().indexOf(q)!==-1 || (it.desc||"").toLowerCase().indexOf(q)!==-1;
+      if(!hit) return false;
+    }
+    return true;
+  });
+
+  var cardsHtml = list.length ? list.map(function(it){
+    var uKeys = it.units ? Object.keys(it.units).sort(function(a,b){ return (it.units[b].mult||1)-(it.units[a].mult||1); }) : ["PCS"];
+    var imgBox = it.photo
+      ? ("<img src='"+it.photo+"' style='width:100%;height:135px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0'>")
+      : ("<div style='width:100%;height:135px;border-radius:8px;background:linear-gradient(135deg,#eff6ff,#f8fafc);border:1.5px dashed #93c5fd;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#64748b'>📦<span style='font-size:10.5px;margin-top:3px'>No Product Image</span></div>");
+
+    var unitRows = uKeys.map(function(u){
+      var uObj = it.units[u] || { mult:1, buy:it.buy||0, sell:it.sell||0 };
+      var uQty = getQtyInUnit(it, u);
+      return "<div style='display:flex;justify-content:space-between;align-items:center;padding:4px 6px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:5px;margin-top:4px'>" +
+        "<div><span class='badge' style='background:#e0f2fe;color:#0369a1'>"+u+"</span> <span style='font-size:10px;color:#64748b'>(Stock: <b>"+uQty+"</b>)</span></div>" +
+        "<div style='text-align:right'>" +
+          (canCost ? "<span style='font-size:10px;color:#64748b;margin-right:6px'>Buy: "+Number(uObj.buy||0).toLocaleString()+"</span>" : "") +
+          "<b style='color:#16a34a;font-size:12px'>"+Number(uObj.sell||0).toLocaleString()+" Ks</b>" +
+        "</div>" +
+      "</div>";
+    }).join("");
+
+    return "<div style='background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 3px 10px rgba(15,23,42,0.05)'>" +
+      "<div>" +
+        "<div style='position:relative'>" + imgBox +
+          "<span class='badge' style='position:absolute;top:6px;left:6px;background:#0f172a;color:#fde047'>"+it.code+"</span>" +
+          "<span class='badge' style='position:absolute;top:6px;right:6px;background:#f3e8ff;color:#6b21a8'>"+(it.category||"General")+"</span>" +
+        "</div>" +
+        "<div style='margin-top:8px'><b style='font-size:13.5px;color:#0f172a'>"+it.name+"</b></div>" +
+        "<div style='font-size:11px;color:#475569;margin-top:3px;min-height:28px;line-height:1.4'>"+(it.desc || "<span style='color:#94a3b8'>Item Description ထည့်သွင်းရန် Edit နှိပ်ပါ...</span>")+"</div>" +
+        "<div style='margin-top:6px'>"+unitRows+"</div>" +
+      "</div>" +
+      "<div style='display:flex;gap:5px;margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1'>" +
+        "<label class='btn' style='flex:1;justify-content:center;cursor:pointer;font-size:11px'>📷 Photo<input type='file' accept='image/*' onchange='uploadCatalogItemPhoto(\""+it.code+"\",this)' style='display:none'></label>" +
+        (canEditPrc ? ("<button type='button' class='btn bp' style='flex:1.5;justify-content:center;font-size:11px' onclick='openCatUnitPriceModal(\""+it.code+"\")'>✏️ Price & Desc</button>") : "") +
+      "</div>" +
+    "</div>";
+  }).join("") : "<div style='grid-column:1/-1;text-align:center;padding:30px;color:#64748b;background:#fff;border-radius:10px'>ကုန်ပစ္စည်း မရှိသေးပါ — Opening Stock တွင် ပစ္စည်းများ အရင်ထည့်သွင်းပါ</div>";
+
+  m.innerHTML = "<div class='h1'><span>🛍️ "+L("cat")+" (Product Photos, Description & Unit Price Adjustment)</span>" +
+    "<div style='display:flex;gap:5px;flex-wrap:wrap;align-items:center'>" +
+      "<input value='"+catSearchTxt+"' placeholder='🔍 Search Code / Name / Desc...' oninput='catSearchTxt=this.value;drawCat(document.getElementById(\"main-area\"))' style='padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;width:170px'>" +
+      "<select onchange='catGrpFilter=this.value;drawCat(document.getElementById(\"main-area\"))' style='padding:5px;border:1px solid #cbd5e1;border-radius:6px;font-weight:600'>"+catOpts+"</select>" +
+      (canEditPrc ? "<button type='button' class='btn bo' onclick='bulkAdjustCatalogPrices()'>⚖️ Bulk Price Adjust (+% / Ks)</button>" : "") +
+      officeExportBtns("exportProductCatalog") +
+    "</div></div>" +
+    "<div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:12px;padding-bottom:15px'>"+cardsHtml+"</div>";
+}
+
+var _prevGoCat = go;
+go = function(p){
+  if(p === "cat"){
+    if(typeof closeGlobalSmartCal === "function") closeGlobalSmartCal();
+    if(typeof closeSmanDayFilterBox === "function") closeSmanDayFilterBox();
+    if(!hasPerm("m_cat") && (!user || user.role !== "Boss")){ alert("⛔ Product Catalog ဝင်ရောက်ခွင့် ပိတ်ထားပါသည်!"); return; }
+    page = "cat";
+    document.getElementById("menu-box").classList.add("hidden");
+    document.getElementById("cur-mod").innerText = L("cat");
+    drawSide(); updateDueAlarmBadge();
+    drawCat(document.getElementById("main-area"));
+    if(lang === "en" && typeof applyLiveBilingualSweep === "function") applyLiveBilingualSweep();
+    return;
+  }
+  _prevGoCat(p);
+};
 </script>
 </body>
 </html>
