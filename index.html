@@ -6905,6 +6905,97 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     if(_onlineLogin) await _onlineLogin.call(btn);
   };
 })();
+  /* =========================================================================
+   OMINI ERP V.53.0 — CAPTURE-PHASE HARD LOCK (1 ACCOUNT = 1 DEVICE ONLY)
+   ========================================================================= */
+(function enforceCapturePhaseSingleAccountLock(){
+  var DB_URL = "https://omni-mini-erp-default-rtdb" + ".asia-southeast1.firebasedatabase.app";
+
+  // Unique permanent ID per browser/device
+  var DEV_ID = localStorage.getItem("omini_v53_hw_id");
+  if(!DEV_ID){
+    DEV_ID = "DEV-" + Math.random().toString(36).substring(2,8).toUpperCase() + "-" + Date.now().toString(36).toUpperCase();
+    localStorage.setItem("omini_v53_hw_id", DEV_ID);
+  }
+  window.getDeviceId = function(){ return DEV_ID; };
+
+  function normKey(k){
+    return String(k || "DEMO-TRIAL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "_");
+  }
+
+  // 1. Keep this device's lock alive every 3 seconds while logged in
+  setInterval(function(){
+    if(user && user.user && db && db.lic && db.lic.key){
+      var kC = normKey(db.lic.key);
+      fetch(DB_URL + "/omini_tenants/" + kC + "/liveLock/" + user.user.trim().toLowerCase() + ".json", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dev: DEV_ID, ts: Date.now() })
+      }).catch(function(){});
+    }
+  }, 3000);
+
+  // 2. Intercept Logout button at capture phase to delete lock immediately
+  document.addEventListener("click", function(e){
+    var outBtn = e.target && e.target.closest("#btn-out");
+    if(outBtn && user && user.user && db && db.lic && db.lic.key){
+      var kC = normKey(db.lic.key);
+      fetch(DB_URL + "/omini_tenants/" + kC + "/liveLock/" + user.user.trim().toLowerCase() + ".json", {
+        method: "DELETE", keepalive: true
+      }).catch(function(){});
+    }
+  }, true);
+
+  // 3. Intercept Login button BEFORE any other code can run (Capture Phase)
+  var _verifiedPass = false;
+  document.addEventListener("click", async function(e){
+    var logBtn = e.target && e.target.closest("#btn-log");
+    if(!logBtn) return;
+    if(_verifiedPass){ _verifiedPass = false; return; }
+
+    // Block ALL other login handlers until Firebase lock check finishes!
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    var u = (document.getElementById("u-id").value || "").trim().toLowerCase();
+    var p = (document.getElementById("u-pw").value || "").trim();
+    if(!u || !p){ alert("⚠ User ID နှင့် Password ရိုက်ထည့်ပါ!"); return; }
+
+    var origTxt = logBtn.innerText;
+    logBtn.disabled = true;
+    logBtn.innerText = "⏳ စစ်ဆေးနေသည်...";
+
+    try {
+      var kC = normKey((db && db.lic && db.lic.key) ? db.lic.key : "DEMO-TRIAL");
+      var r = await fetch(DB_URL + "/omini_tenants/" + kC + "/liveLock/" + u + ".json");
+      var lockData = await r.json();
+
+      // If another device sent a heartbeat within the last 15 seconds, BLOCK LOGIN!
+      if(lockData && lockData.dev && lockData.dev !== DEV_ID && (Date.now() - (lockData.ts || 0)) < 15000){
+        logBtn.disabled = false;
+        logBtn.innerText = origTxt;
+        alert("⛔ ဝင်ရောက်ခွင့် လုံးဝပိတ်ပင်ထားပါသည် (1 Account = 1 Device):\n\nAccount [" + u.toUpperCase() + "] ကို အခြားစက် (" + lockData.dev + ") တွင် လက်ရှိ ဖွင့်သုံးနေဆဲ ဖြစ်ပါသည်။\n\nပထမစက်မှ Log Out (⏻) ထွက်ပြီးမှ ဝင်ရောက်ပါ!");
+        return;
+      }
+
+      // Claim the lock for THIS device now
+      await fetch(DB_URL + "/omini_tenants/" + kC + "/liveLock/" + u + ".json", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dev: DEV_ID, ts: Date.now() })
+      });
+
+      logBtn.disabled = false;
+      logBtn.innerText = origTxt;
+      _verifiedPass = true;
+      logBtn.click(); // Proceed with verified login
+    } catch(err){
+      logBtn.disabled = false;
+      logBtn.innerText = origTxt;
+      alert("📴 အင်တာနက်လိုင်း စစ်ဆေးပြီး ပြန်လည်ဝင်ရောက်ပါ!");
+    }
+  }, true);
+})();
 </script>
 </body>
 </html>
