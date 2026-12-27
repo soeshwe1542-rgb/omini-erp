@@ -3923,7 +3923,7 @@ window.onload = function(){
           btnLog.disabled = false; btnLog.innerText = origTxt;
           if(existing && existing.token && existing.deviceId && existing.deviceId !== getDeviceId()){
             var ageMins = Math.round((Date.now() - (existing.time || 0)) / 60000);
-            if(ageMins < 720){
+           if(existing.active !== false && (Date.now() - (existing.time || 0)) < 15000){
            alert("⛔ ဝင်ရောက်ခွင့် လုံးဝပိတ်ပင်ထားပါသည် (1 Account = 1 Device):\n\nUser ID [" + u.toUpperCase() + "] ကို အခြားစက် (" + existing.deviceId + ") တွင် လွန်ခဲ့သော " + ageMins + " မိနစ်က ဝင်ရောက်အသုံးပြုနေပါသည်။\n\nအခြားစက်မှ Log Out (⏻) မထွက်မချင်း ဤစက်မှ ဝင်ရောက်၍ မရပါ!");
 return;
             }
