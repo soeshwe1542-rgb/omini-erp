@@ -6002,6 +6002,19 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
         });
     };
   }
+  /* =========================================================================
+   INSTANT CLOUD PUSH ON SAVE (PC <-> PHONE REAL-TIME SYNC)
+   ========================================================================= */
+(function enableInstantCloudPushOnSave(){
+  var _prevSaveInstant = window.save;
+  window.save = function(silent){
+    _prevSaveInstant(silent);
+    if(!silent && typeof runTwoWayCloudSync === "function"){
+      hasOfflinePending = true;
+      runTwoWayCloudSync(true, true);
+    }
+  };
+})();
 })();
 </script>
 </body>
