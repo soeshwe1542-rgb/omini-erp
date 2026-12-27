@@ -6152,6 +6152,41 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
   keyInp.addEventListener("blur", fetchAndFill);
   if(keyInp.value.trim().length >= 8) fetchAndFill();
 })();
+  /* =========================================================================
+   FIX: FULL FIREBASE URL FOR AUTO-FILL LICENSE INFO + TRUCK Z-INDEX
+   ========================================================================= */
+(function fixFullFbAutoFill(){
+  var REAL_FB = "https://omni-mini-erp-default-rtdb" + ".asia-southeast1.firebasedatabase.app";
+
+  var zStyle = document.createElement("style");
+  zStyle.innerHTML = "#o3d-wall { z-index: 1 !important; } #lic-box, #log-box { z-index: 99999 !important; } .card { position: relative !important; z-index: 99999 !important; }";
+  document.head.appendChild(zStyle);
+
+  var keyInp = document.getElementById("l-key");
+  if(!keyInp) return;
+
+  function loadLicDetails(){
+    var rawK = (keyInp.value || "").trim().toUpperCase();
+    if(rawK.length < 8) return;
+    var kClean = cleanKeyPath(rawK);
+    fetch(REAL_FB + "/omini_licenses/" + kClean + ".json")
+      .then(function(r){ return r.json(); })
+      .then(function(lic){
+        if(lic && typeof lic === "object"){
+          if(document.getElementById("l-comp") && lic.comp) document.getElementById("l-comp").value = lic.comp;
+          if(document.getElementById("l-addr") && lic.addr && lic.addr !== "-") document.getElementById("l-addr").value = lic.addr;
+          if(document.getElementById("l-ph") && lic.phone && lic.phone !== "-") document.getElementById("l-ph").value = lic.phone;
+          keyInp.style.borderColor = "#10b981";
+          keyInp.style.background = "#ecfdf5";
+        }
+      }).catch(function(){});
+  }
+
+  keyInp.addEventListener("input", loadLicDetails);
+  keyInp.addEventListener("paste", function(){ setTimeout(loadLicDetails, 120); });
+  keyInp.addEventListener("blur", loadLicDetails);
+  if(keyInp.value.trim().length >= 8) loadLicDetails();
+})();
 </script>
 </body>
 </html>
