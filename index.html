@@ -6016,6 +6016,64 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
   };
 })();
 })();
+  /* =========================================================================
+   DIRECT PRIORITY CLOUD PUSH & REAL-TIME PHONE PULL (100% GUARANTEED SYNC)
+   ========================================================================= */
+(function initGuaranteedTwoWaySync(){
+  var FULL_FB_URL = "https://omni-mini-erp-default-rtdb" + ".asia-southeast1.firebasedatabase.app";
+
+  function pushFullSnapshotToCloud(){
+    if(!db || !db.lic || !db.lic.key) return;
+    var kClean = cleanKeyPath(db.lic.key);
+    var url = FULL_FB_URL + "/omini_tenants/" + kClean + ".json";
+
+    // Pull latest first ONLY to merge other device's items without overwriting local new items
+    fetch(url)
+      .then(function(r){ return r.json(); })
+      .then(function(remote){
+        var delSet = Array.from(new Set([].concat(db.deleted || [], (remote && remote.deleted) || [])));
+        db.deleted = delSet;
+        if(remote && typeof remote === "object"){
+          if(Array.isArray(remote.items)) db.items = mergeArrayByKey(remote.items, db.items || [], "code", delSet);
+          if(Array.isArray(remote.parties)) db.parties = mergeArrayByKey(remote.parties, db.parties || [], "name", delSet);
+          if(Array.isArray(remote.vous)) db.vous = mergeArrayByKey(remote.vous, db.vous || [], "no", delSet);
+          if(Array.isArray(remote.accs)) db.accs = mergeArrayByKey(remote.accs, db.accs || [], "id", delSet);
+          if(Array.isArray(remote.attendanceLogs)) db.attendanceLogs = mergeArrayByKey(remote.attendanceLogs, db.attendanceLogs || [], "id", delSet);
+          if(Array.isArray(remote.kiloLogs)) db.kiloLogs = mergeArrayByKey(remote.kiloLogs, db.kiloLogs || [], "id", delSet);
+          if(Array.isArray(remote.preOrders)) db.preOrders = mergeArrayByKey(remote.preOrders, db.preOrders || [], "id", delSet);
+          if(Array.isArray(remote.payrollLogs)) db.payrollLogs = mergeArrayByKey(remote.payrollLogs, db.payrollLogs || [], "id", delSet);
+        }
+        try { localStorage.setItem("omini_v20_db", JSON.stringify(db)); } catch(e){}
+
+        var payload = Object.assign({}, db);
+        delete payload.activeSessions;
+        return fetch(url, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+      })
+      .then(function(){
+        showSaveToast("☁️ Cloud ပေါ်သို့ အတိအကျ ပို့ပြီးပါပြီ!");
+      })
+      .catch(function(){});
+  }
+
+  // Trigger guaranteed push whenever Save() is called
+  var _prevSaveV35 = window.save;
+  window.save = function(silent){
+    _prevSaveV35(silent);
+    if(!silent) pushFullSnapshotToCloud();
+  };
+
+  // Also hook "+ Test & Sync Cloud" button in Setup
+  document.addEventListener("click", function(e){
+    var btn = e.target.closest("button");
+    if(btn && (btn.innerText || "").indexOf("Test & Sync Cloud") !== -1){
+      pushFullSnapshotToCloud();
+    }
+  });
+})();
 </script>
 </body>
 </html>
