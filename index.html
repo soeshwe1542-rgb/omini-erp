@@ -6871,6 +6871,40 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     };
   }
 })();
+  /* =========================================================================
+   OMINI ERP V.50.0 — HYBRID OFFLINE FALLBACK + OFFLINE EXPIRY PROTECTION
+   ========================================================================= */
+(function addOfflineFallbackProtection(){
+  var btn = document.getElementById("btn-log");
+  if(!btn) return;
+  var _onlineLogin = btn.onclick;
+  btn.onclick = async function(){
+    // Check offline expiration date first
+    var today = new Date().toISOString().split("T")[0];
+    if(db && db.lic && db.lic.endDate && today > db.lic.endDate){
+      alert("⚠️ သင့် Software လိုင်စင် သက်တမ်း (" + db.lic.endDate + ") ကုန်ဆုံးသွားပါပြီ!\nသက်တမ်းတိုးရန် Ko Soe Gyi (09-979548227) ထံ ဆက်သွယ်ပါ။");
+      return;
+    }
+    if(!navigator.onLine){
+      // Pure Offline Login Fallback when internet is down
+      var u = (document.getElementById("u-id").value || "").trim().toLowerCase();
+      var p = (document.getElementById("u-pw").value || "").trim();
+      var found = (db.users || []).find(function(x){
+        return String(x.user || "").trim().toLowerCase() === u && String(x.pass || "").trim() === p;
+      });
+      if(!found){ alert("⛔ User ID သို့မဟုတ် Password မှားယွင်းနေပါသည်!"); return; }
+      user = found;
+      document.getElementById("u-id").value = "";
+      document.getElementById("u-pw").value = "";
+      document.getElementById("log-box").classList.add("hidden");
+      if(typeof sync3DWall === "function") sync3DWall();
+      startApp();
+      showSaveToast("📴 Offline Mode ဖြင့် ဝင်ရောက်ပြီးပါပြီ (အင်တာနက်ပြန်ရလျှင် Auto Sync လုပ်ပါမည်)");
+      return;
+    }
+    if(_onlineLogin) await _onlineLogin.call(btn);
+  };
+})();
 </script>
 </body>
 </html>
