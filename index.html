@@ -6721,6 +6721,156 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     };
   }
 })();
+  /* =========================================================================
+   OMINI ERP V.49.0 — ZERO-BYPASS STRICT 1-ACCOUNT = 1-DEVICE LOCK
+   ========================================================================= */
+(function enforceZeroBypassDeviceLock(){
+  var DB_URL = "https://omni-mini-erp-default-rtdb" + ".asia-southeast1.firebasedatabase.app";
+
+  var myDev = localStorage.getItem("omini_v49_dev");
+  if(!myDev){
+    myDev = "DEV-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).substring(2,6).toUpperCase();
+    localStorage.setItem("omini_v49_dev", myDev);
+  }
+  window.getDeviceId = function(){ return myDev; };
+
+  function normKey(k){
+    return String(k || "DEMO-TRIAL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "_");
+  }
+
+  // 1. Continuous Lock Heartbeat (Runs every 4s + immediately on load if already logged in)
+  function pushMySessionLock(){
+    if(user && user.user && db && db.lic && db.lic.key){
+      var kC = normKey(db.lic.key);
+      fetch(DB_URL + "/omini_tenants/" + kC + "/activeSessions/" + user.user.toLowerCase() + ".json", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deviceId: myDev, time: Date.now(), locked: true })
+      }).catch(function(){});
+    }
+  }
+  setInterval(pushMySessionLock, 4000);
+  setTimeout(pushMySessionLock, 500);
+
+  // 2. Also watch if ANOTHER device somehow hijacks the session -> kick out immediately
+  setInterval(function(){
+    if(user && user.user && db && db.lic && db.lic.key){
+      var kC = normKey(db.lic.key);
+      fetch(DB_URL + "/omini_tenants/" + kC + "/activeSessions/" + user.user.toLowerCase() + ".json")
+        .then(function(r){ return r.json(); })
+        .then(function(ses){
+          if(ses && ses.locked === true && ses.deviceId && ses.deviceId !== myDev){
+            alert("⛔ ဤ Account [" + user.user.toUpperCase() + "] ကို အခြားစက်တွင် ဝင်ရောက်အသုံးပြုနေပါသဖြင့် ဤစက်မှ အလိုအလျောက် ထွက်လိုက်ပါပြီ!");
+            user = null;
+            localStorage.removeItem("omini_active_uid");
+            document.getElementById("log-box").classList.remove("hidden");
+            if(typeof sync3DWall === "function") sync3DWall();
+          }
+        }).catch(function(){});
+    }
+  }, 6000);
+
+  // 3. Release Lock ONLY when user clicks Logout (⏻)
+  var btnOut = document.getElementById("btn-out");
+  if(btnOut){
+    var cleanOut = btnOut.cloneNode(true);
+    btnOut.parentNode.replaceChild(cleanOut, btnOut);
+    cleanOut.onclick = function(){
+      if(user && user.user && db && db.lic && db.lic.key){
+        var kC = normKey(db.lic.key);
+        fetch(DB_URL + "/omini_tenants/" + kC + "/activeSessions/" + user.user.toLowerCase() + ".json", {
+          method: "DELETE", keepalive: true
+        }).catch(function(){});
+      }
+      user = null;
+      usrUnlocked = false;
+      localStorage.removeItem("omini_active_uid");
+      document.getElementById("menu-box").classList.add("hidden");
+      document.getElementById("log-box").classList.remove("hidden");
+      if(typeof sync3DWall === "function") sync3DWall();
+    };
+  }
+
+  // 4. Replace Login Button completely so NO old code can bypass the lock check
+  var oldBtn = document.getElementById("btn-log");
+  if(oldBtn){
+    var strictBtn = oldBtn.cloneNode(true);
+    oldBtn.parentNode.replaceChild(strictBtn, oldBtn);
+
+    strictBtn.onclick = async function(){
+      var u = (document.getElementById("u-id").value || "").trim().toLowerCase();
+      var p = (document.getElementById("u-pw").value || "").trim();
+      if(!u || !p){ alert("⚠ User ID နှင့် Password ရိုက်ထည့်ပါ!"); return; }
+
+      var orig = strictBtn.innerText;
+      strictBtn.disabled = true;
+      strictBtn.innerText = "⏳ စစ်ဆေးနေသည်...";
+
+      try {
+        var kC = normKey((db && db.lic && db.lic.key) ? db.lic.key : "DEMO-TRIAL");
+
+        // Fetch users and active session lock simultaneously
+        var results = await Promise.all([
+          fetch(DB_URL + "/omini_staff_vault/" + kC + ".json").then(function(r){ return r.json(); }),
+          fetch(DB_URL + "/omini_tenants/" + kC + "/users.json").then(function(r){ return r.json(); }),
+          fetch(DB_URL + "/omini_tenants/" + kC + "/activeSessions/" + u + ".json").then(function(r){ return r.json(); })
+        ]);
+
+        var map = {};
+        (db.users || []).forEach(function(x){ if(x && x.user) map[x.user.trim().toLowerCase()] = x; });
+        (Array.isArray(results[1]) ? results[1] : []).forEach(function(x){ if(x && x.user) map[x.user.trim().toLowerCase()] = x; });
+        (Array.isArray(results[0]) ? results[0] : []).forEach(function(x){ if(x && x.user) map[x.user.trim().toLowerCase()] = x; });
+        db.users = Object.keys(map).map(function(k){ return map[k]; });
+
+        var found = db.users.find(function(x){
+          return String(x.user || "").trim().toLowerCase() === u && String(x.pass || "").trim() === p;
+        });
+
+        if(!found){
+          strictBtn.disabled = false;
+          strictBtn.innerText = orig;
+          alert("⛔ User ID သို့မဟုတ် Password မှားယွင်းနေပါသည်!");
+          return;
+        }
+
+        // STRICT CHECK: Block if locked by ANY other device (unless explicitly logged out)
+        var ses = results[2];
+        var isLockedByOther = ses && ses.locked === true && ses.deviceId && (ses.deviceId !== myDev) && ((Date.now() - (ses.time || 0)) < 30000);
+        if(isLockedByOther){
+          strictBtn.disabled = false;
+          strictBtn.innerText = orig;
+          alert("⛔ ဝင်ရောက်ခွင့် လုံးဝပိတ်ပင်ထားပါသည် (1 Account = 1 Device):\n\nUser ID [" + u.toUpperCase() + "] ကို အခြားစက် (" + ses.deviceId + ") တွင် လက်ရှိ ဖွင့်သုံးနေဆဲ ဖြစ်ပါသည်။\n\nပထမစက်မှ Log Out (⏻) ထွက်ပြီးမှ ဝင်ရောက်ပါ!");
+          return;
+        }
+
+        // Write Lock to Cloud BEFORE entering workspace
+        await fetch(DB_URL + "/omini_tenants/" + kC + "/activeSessions/" + u + ".json", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ deviceId: myDev, time: Date.now(), locked: true })
+        });
+
+        strictBtn.disabled = false;
+        strictBtn.innerText = orig;
+        user = found;
+        usrUnlocked = false;
+        localStorage.setItem("omini_active_uid", u);
+        try { localStorage.setItem("omini_v20_db", JSON.stringify(db)); } catch(e){}
+
+        document.getElementById("u-id").value = "";
+        document.getElementById("u-pw").value = "";
+        document.getElementById("log-box").classList.add("hidden");
+        if(typeof sync3DWall === "function") sync3DWall();
+        startApp();
+        if(typeof runTwoWayCloudSync === "function") runTwoWayCloudSync(true, false);
+      } catch(err){
+        strictBtn.disabled = false;
+        strictBtn.innerText = orig;
+        alert("📴 အင်တာနက်လိုင်း စစ်ဆေးပြီး ပြန်လည်ဝင်ရောက်ပါ!");
+      }
+    };
+  }
+})();
 </script>
 </body>
 </html>
