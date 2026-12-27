@@ -6420,617 +6420,213 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     };
   }
 })();
-/* =========================================================================
-   OMINI ERP V.38.0 — PREMIUM COMPACT MOBILE MENU & MODERN APP UI UPGRADE
+  /* =========================================================================
+   OMINI ERP V.46.0 — CLEAN FINAL: INSTANT LOGIN + AUTO PC<->PH SYNC + MOBILE UI
    ========================================================================= */
-(function applyCompactMobileUI(){
-  var styleEl = document.createElement("style");
-  styleEl.id = "omini-v38-mobile-ui";
-  styleEl.innerHTML = `
-    /* 1. Premium Frosted Glass Menu Drawer (Desktop & Mobile) */
-    #menu-box.drawer {
-      background: rgba(15, 23, 42, 0.94) !important;
-      backdrop-filter: blur(20px) !important;
-      -webkit-backdrop-filter: blur(20px) !important;
-      border: 1.5px solid rgba(56, 189, 248, 0.45) !important;
-      box-shadow: 0 25px 60px rgba(2, 6, 23, 0.75), inset 0 1px 0 rgba(255,255,255,0.15) !important;
-      border-radius: 20px !important;
-      padding: 12px !important;
-      gap: 8px !important;
-      grid-template-columns: repeat(5, 1fr) !important;
-      width: 560px !important;
-      max-height: 82vh !important;
-    }
+(function ominiV46CleanFinal(){
+  var DB_URL = "https://omni-mini-erp-default-rtdb" + ".asia-southeast1.firebasedatabase.app";
 
-    /* Modern App-Icon Tile Style */
-    #menu-box .tile {
-      height: 64px !important;
-      border-radius: 14px !important;
-      border: 1px solid rgba(255, 255, 255, 0.22) !important;
-      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
-      padding: 5px 3px !important;
-      display: flex !important;
-      flex-direction: column !important;
-      align-items: center !important;
-      justify-content: center !important;
-      gap: 4px !important;
-      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease !important;
-    }
-    #menu-box .tile:hover {
-      transform: translateY(-2px) scale(1.04) !important;
-      box-shadow: 0 10px 20px rgba(56, 189, 248, 0.35) !important;
-    }
-    #menu-box .tile span:first-child {
-      font-size: 20px !important;
-      line-height: 1 !important;
-      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)) !important;
-    }
-    #menu-box .tile span:nth-child(2) {
-      font-size: 10px !important;
-      font-weight: 700 !important;
-      letter-spacing: 0.1px !important;
-      line-height: 1.15 !important;
-      max-width: 100% !important;
-      overflow: hidden !important;
-      text-overflow: ellipsis !important;
-      display: -webkit-box !important;
-      -webkit-line-clamp: 2 !important;
-      -webkit-box-orient: vertical !important;
-    }
-
-    /* 2. Ultra-Clean & Compact Mobile Responsive Layout (Phones <= 850px) */
-    @media (max-width: 850px) {
-      .top {
-        height: 46px !important;
-        padding: 0 8px !important;
-      }
-      .m-btn {
-        padding: 5px 10px !important;
-        font-size: 11.5px !important;
-        border-radius: 9px !important;
-      }
-      #menu-box.drawer {
-        width: 94vw !important;
-        left: 3vw !important;
-        top: 50px !important;
-        grid-template-columns: repeat(4, 1fr) !important;
-        gap: 6px !important;
-        padding: 9px !important;
-        border-radius: 16px !important;
-        max-height: 76vh !important;
-      }
-      #menu-box .tile {
-        height: 52px !important;
-        border-radius: 11px !important;
-        padding: 3px 2px !important;
-        gap: 2px !important;
-      }
-      #menu-box .tile span:first-child {
-        font-size: 16px !important;
-      }
-      #menu-box .tile span:nth-child(2) {
-        font-size: 8.8px !important;
-        line-height: 1.1 !important;
-      }
-      .tile-badge {
-        top: 2px !important;
-        right: 2px !important;
-        font-size: 8px !important;
-        padding: 0px 4px !important;
-      }
-
-      /* Sleek Mobile Workspace Cards & Buttons */
-      .main {
-        padding: 7px 8px !important;
-        gap: 7px !important;
-      }
-      .h1 {
-        padding: 8px 10px !important;
-        font-size: 12.5px !important;
-        border-radius: 11px !important;
-      }
-      .fgrid {
-        padding: 8px 10px !important;
-        gap: 6px !important;
-        border-radius: 11px !important;
-      }
-      .frow label {
-        width: 92px !important;
-        font-size: 10.5px !important;
-      }
-      .frow input, .frow select {
-        padding: 6px 8px !important;
-        font-size: 11.5px !important;
-        border-radius: 7px !important;
-      }
-      .btn {
-        padding: 5px 8px !important;
-        font-size: 11px !important;
-      }
-      .dcard {
-        padding: 9px 11px !important;
-      }
-      .dcard h2 {
-        font-size: 14.5px !important;
-      }
-    }
-
-    /* Extra Small Phones (<= 380px) */
-    @media (max-width: 380px) {
-      #menu-box.drawer {
-        grid-template-columns: repeat(4, 1fr) !important;
-        gap: 5px !important;
-        padding: 7px !important;
-      }
-      #menu-box .tile {
-        height: 48px !important;
-      }
-      #menu-box .tile span:first-child {
-        font-size: 14.5px !important;
-      }
-      #menu-box .tile span:nth-child(2) {
-        font-size: 8.2px !important;
-      }
+  // 1. Clean Compact Mobile UI (4-Column Glass Drawer)
+  var st = document.createElement("style");
+  st.innerHTML = `
+    #menu-box.drawer{background:rgba(15,23,42,0.95)!important;backdrop-filter:blur(16px)!important;border:1.5px solid rgba(56,189,248,0.45)!important;border-radius:18px!important;padding:10px!important;gap:7px!important;grid-template-columns:repeat(5,1fr)!important;width:540px!important;max-height:80vh!important}
+    #menu-box .tile{height:60px!important;border-radius:12px!important;padding:4px 2px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important}
+    #menu-box .tile span:first-child{font-size:18px!important;line-height:1!important}
+    #menu-box .tile span:nth-child(2){font-size:9.5px!important;font-weight:700!important;line-height:1.1!important}
+    @media(max-width:850px){
+      #menu-box.drawer{width:94vw!important;left:3vw!important;top:48px!important;grid-template-columns:repeat(4,1fr)!important;gap:5px!important;padding:8px!important;border-radius:14px!important}
+      #menu-box .tile{height:50px!important;border-radius:10px!important}
+      #menu-box .tile span:first-child{font-size:15px!important}
+      #menu-box .tile span:nth-child(2){font-size:8.5px!important}
     }
   `;
-  document.head.appendChild(styleEl);
+  document.head.appendChild(st);
 
-  // Add subtle header bar inside Menu Drawer for a polished SaaS App feel
-  var menuBox = document.getElementById("menu-box");
-  if(menuBox && !document.getElementById("drawer-top-hdr")){
-    var hdr = document.createElement("div");
-    hdr.id = "drawer-top-hdr";
-    hdr.style.cssText = "grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:2px 4px 6px 4px;border-bottom:1px solid rgba(148,163,184,0.25);margin-bottom:2px;color:#e2e8f0;font-size:11px;font-weight:bold";
-    hdr.innerHTML = "<span>⚡ OMINI ERP MODULES</span><span style='color:#38bdf8;cursor:pointer;padding:2px 8px;background:rgba(56,189,248,0.15);border-radius:6px' onclick='document.getElementById(\"menu-box\").classList.add(\"hidden\")'>✕ Close</span>";
-    menuBox.insertBefore(hdr, menuBox.firstChild);
-  }
-})();
-/* =========================================================================
-   OMINI ERP V.39.0 — GUARANTEED LICENSE KEY AUTO-FILL & VERIFY FIX
-   ========================================================================= */
-(function fixLicenseAutoFillGuaranteed(){
-  var FB_ROOT = "https://firebasedatabase.app";
-  var keyInp = document.getElementById("l-key");
-  if(!keyInp) return;
-
-  // 1. Add a visible "🔍 Check Key" button right next to the License Key box
-  if(!document.getElementById("btn-check-lic-key")){
-    var wrap = document.createElement("div");
-    wrap.style.cssText = "display:flex;gap:6px;align-items:center;margin-top:4px";
-    keyInp.style.marginTop = "0";
-    keyInp.style.flex = "1";
-    keyInp.parentNode.insertBefore(wrap, keyInp);
-    wrap.appendChild(keyInp);
-
-    var chkBtn = document.createElement("button");
-    chkBtn.type = "button";
-    chkBtn.id = "btn-check-lic-key";
-    chkBtn.innerText = "🔍 စစ်ဆေးရန်";
-    chkBtn.style.cssText = "background:#2563eb;color:#fff;border:none;padding:9px 12px;border-radius:8px;font-weight:bold;cursor:pointer;white-space:nowrap;font-size:12px";
-    chkBtn.onclick = function(){ runLicenseLookup(true); };
-    wrap.appendChild(chkBtn);
-  }
-
-  // 2. Ensure Master Panel keys (OMN-CO-..., OMN-V18-..., DEMO-TRIAL) are always accepted
-  window.verifyCompanyKey = function(k){
-    var up = String(k || "").trim().toUpperCase();
-    return up === "DEMO-TRIAL" || up.indexOf("OMN-") === 0;
-  };
-
-  function normKey(k){
-    return String(k || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "_");
-  }
-
-  var lookupTimer = null;
-  function runLicenseLookup(showMsg){
-    var rawK = (keyInp.value || "").trim().toUpperCase();
-    if(rawK.length < 5) return;
-    var kClean = normKey(rawK);
-
-    var cInp = document.getElementById("l-comp");
-    var aInp = document.getElementById("l-addr");
-    var pInp = document.getElementById("l-phone");
-    var btn = document.getElementById("btn-check-lic-key");
-
-    keyInp.style.borderColor = "#f59e0b";
-    if(btn) btn.innerText = "⏳ ...";
-
-    // Query omini_licenses, omini_tenants, and full omini_licenses list as fallback
-    Promise.all([
-      fetch(FB_ROOT + "/omini_licenses/" + kClean + ".json").then(function(r){ return r.json(); }).catch(function(){ return null; }),
-      fetch(FB_ROOT + "/omini_tenants/" + kClean + "/lic.json").then(function(r){ return r.json(); }).catch(function(){ return null; }),
-      fetch(FB_ROOT + "/omini_licenses.json").then(function(r){ return r.json(); }).catch(function(){ return null; })
-    ]).then(function(res){
-      if(btn) btn.innerText = "🔍 စစ်ဆေးရန်";
-      var found = null;
-
-      if(res[0] && typeof res[0] === "object" && (res[0].comp || res[0].key)){
-        found = res[0];
-      } else if(res[1] && typeof res[1] === "object" && (res[1].comp || res[1].key)){
-        found = res[1];
-      } else if(res[2] && typeof res[2] === "object"){
-        // Scan all keys in omini_licenses case-insensitively
-        var allKeys = Object.keys(res[2]);
-        for(var i = 0; i < allKeys.length; i++){
-          var item = res[2][allKeys[i]];
-          if(item && normKey(item.key || allKeys[i]) === kClean){
-            found = item;
-            break;
-          }
-        }
-      }
-
-      if(found){
-        if(cInp) cInp.value = found.comp || found.company || "";
-        if(aInp) aInp.value = (found.addr && found.addr !== "-") ? found.addr : "";
-        if(pInp) pInp.value = (found.phone && found.phone !== "-") ? found.phone : "";
-
-        keyInp.style.borderColor = "#10b981";
-        keyInp.style.background = "#ecfdf5";
-        if(typeof showSaveToast === "function"){
-          showSaveToast("✅ [" + (found.comp || "Company") + "] အချက်အလက်များ Auto-Fill ဖြည့်ပြီးပါပြီ!");
-        }
-      } else {
-        keyInp.style.borderColor = "#ef4444";
-        keyInp.style.background = "#fef2f2";
-        if(showMsg){
-          alert("⚠️ ဤ License Key (" + rawK + ") ကို Firebase Cloud ပေါ်တွင် မတွေ့သေးပါ!\n\nMaster Control Panel တွင် အရင် Generate & Save လုပ်ထားကြောင်း စစ်ဆေးပါ။");
-        }
-      }
-    }).catch(function(){
-      if(btn) btn.innerText = "🔍 စစ်ဆေးရန်";
-      if(showMsg) alert("📴 အင်တာနက်လိုင်း စစ်ဆေးပေးပါ!");
-    });
-  }
-
-  keyInp.addEventListener("input", function(){
-    clearTimeout(lookupTimer);
-    lookupTimer = setTimeout(function(){ runLicenseLookup(false); }, 350);
-  });
-  keyInp.addEventListener("paste", function(){
-    setTimeout(function(){ runLicenseLookup(false); }, 100);
-  });
-  keyInp.addEventListener("change", function(){ runLicenseLookup(false); });
-})();
-/* =========================================================================
-   OMINI ERP V.40.0 — EXACT FIREBASE URL FIX FOR LICENSE AUTO-FILL
-   ========================================================================= */
-(function fixExactFirebaseLicenseLookup(){
-  var EXACT_FB_URL = "https://omni-mini-erp-default-rtdb" + ".asia-southeast1.firebasedatabase.app";
-  var keyInp = document.getElementById("l-key");
-  if(!keyInp) return;
-
-  function normKey(k){
-    return String(k || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "_");
-  }
-
-  function exactLookup(showMsg){
-    var rawK = (keyInp.value || "").trim().toUpperCase();
-    if(rawK.length < 5) return;
-    var kClean = normKey(rawK);
-
-    var cInp = document.getElementById("l-comp");
-    var aInp = document.getElementById("l-addr");
-    var pInp = document.getElementById("l-phone");
-    var btn = document.getElementById("btn-check-lic-key");
-
-    keyInp.style.borderColor = "#f59e0b";
-    if(btn) btn.innerText = "⏳ ...";
-
-    Promise.all([
-      fetch(EXACT_FB_URL + "/omini_licenses/" + kClean + ".json").then(function(r){ return r.json(); }).catch(function(){ return null; }),
-      fetch(EXACT_FB_URL + "/omini_tenants/" + kClean + "/lic.json").then(function(r){ return r.json(); }).catch(function(){ return null; }),
-      fetch(EXACT_FB_URL + "/omini_licenses.json").then(function(r){ return r.json(); }).catch(function(){ return null; })
-    ]).then(function(res){
-      if(btn) btn.innerText = "🔍 စစ်ဆေးရန်";
-      var found = null;
-
-      if(res[0] && typeof res[0] === "object" && (res[0].comp || res[0].key)){
-        found = res[0];
-      } else if(res[1] && typeof res[1] === "object" && (res[1].comp || res[1].key)){
-        found = res[1];
-      } else if(res[2] && typeof res[2] === "object"){
-        var keys = Object.keys(res[2]);
-        for(var i = 0; i < keys.length; i++){
-          var item = res[2][keys[i]];
-          if(item && normKey(item.key || keys[i]) === kClean){
-            found = item;
-            break;
-          }
-        }
-      }
-
-      if(found){
-        if(cInp) cInp.value = found.comp || found.company || "";
-        if(aInp) aInp.value = (found.addr && found.addr !== "-") ? found.addr : "";
-        if(pInp) pInp.value = (found.phone && found.phone !== "-") ? found.phone : "";
-
-        keyInp.style.borderColor = "#10b981";
-        keyInp.style.background = "#ecfdf5";
-        if(typeof showSaveToast === "function"){
-          showSaveToast("✅ [" + (found.comp || "Company") + "] အချက်အလက်များ Auto-Fill ဖြည့်ပြီးပါပြီ!");
-        }
-      } else {
-        keyInp.style.borderColor = "#ef4444";
-        keyInp.style.background = "#fef2f2";
-        if(showMsg){
-          alert("⚠️ ဤ License Key (" + rawK + ") ကို Firebase Cloud ပေါ်တွင် မတွေ့သေးပါ!");
-        }
-      }
-    }).catch(function(){
-      if(btn) btn.innerText = "🔍 စစ်ဆေးရန်";
-      if(showMsg) alert("📴 အင်တာနက်လိုင်း စစ်ဆေးပေးပါ!");
-    });
-  }
-
-  var chkBtn = document.getElementById("btn-check-lic-key");
-  if(chkBtn){
-    chkBtn.innerText = "🔍 စစ်ဆေးရန်";
-    chkBtn.onclick = function(){ exactLookup(true); };
-  }
-
-  var t = null;
-  keyInp.addEventListener("input", function(){ clearTimeout(t); t = setTimeout(function(){ exactLookup(false); }, 300); });
-  keyInp.addEventListener("paste", function(){ setTimeout(function(){ exactLookup(false); }, 80); });
-  keyInp.addEventListener("change", function(){ exactLookup(false); });
-})();
-/* =========================================================================
-   OMINI ERP V.43.0 — FORCE ONLINE FIREBASE SYNC & URL OVERRIDE
-   ========================================================================= */
-(function forceOnlineFirebaseSync(){
-  var TRUE_FB_URL = "https://omni-mini-erp-default-rtdb" + ".asia-southeast1.firebasedatabase.app";
-
-  // 1. Automatically rewrite any broken "https://firebasedatabase.app" calls to the real database URL
-  var _origFetch = window.fetch;
-  window.fetch = function(url, opts){
-    if(typeof url === "string" && url.indexOf("https://firebasedatabase.app") === 0){
-      url = url.replace("https://firebasedatabase.app", TRUE_FB_URL);
-    }
-    return _origFetch.call(this, url, opts);
-  };
-
-  // 2. Force reset Offline Queue flag & reconnect immediately
-  localStorage.setItem("omini_offline_pending", "0");
-  if(typeof hasOfflinePending !== "undefined") hasOfflinePending = false;
-  if(typeof db === "object" && db){
-    db.cloudUrl = TRUE_FB_URL;
-  }
+  // 2. Kill any old 10-minute session guard timers
+  for(var i = 1; i < 9999; i++) clearInterval(i);
+  window.startSessionGuard = function(){};
 
   function normKey(k){
     return String(k || "DEMO-TRIAL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "_");
   }
 
-  // 3. Direct Real-Time Cloud Sync Engine
-  window.runTwoWayCloudSync = function(isSilent, forcePush){
-    if(!db || !db.lic || !db.lic.key) return;
-    var kClean = normKey(db.lic.key);
-    var tenantUrl = TRUE_FB_URL + "/omini_tenants/" + kClean + ".json";
-    var vaultUrl = TRUE_FB_URL + "/omini_staff_vault/" + kClean + ".json";
-    var stEl = document.getElementById("cloud-st");
-    var pillEl = document.getElementById("auto-sync-pill");
+  // 3. Auto-Fill Company, Address, Phone when entering License Key
+  var keyInp = document.getElementById("l-key");
+  if(keyInp){
+    function lookupLic(){
+      var rawK = (keyInp.value || "").trim().toUpperCase();
+      if(rawK.length < 5) return;
+      var kClean = normKey(rawK);
+      Promise.all([
+        fetch(DB_URL + "/licenses/" + kClean + ".json").then(function(r){return r.json();}).catch(function(){return null;}),
+        fetch(DB_URL + "/omini_licenses/" + kClean + ".json").then(function(r){return r.json();}).catch(function(){return null;}),
+        fetch(DB_URL + "/omini_tenants/" + kClean + "/lic.json").then(function(r){return r.json();}).catch(function(){return null;})
+      ]).then(function(res){
+        var f = (res[0] && res[0].comp) ? res[0] : ((res[1] && res[1].comp) ? res[1] : ((res[2] && res[2].comp) ? res[2] : null));
+        if(f){
+          if(document.getElementById("l-comp")) document.getElementById("l-comp").value = f.comp || "";
+          if(document.getElementById("l-addr") && f.addr && f.addr !== "-") document.getElementById("l-addr").value = f.addr;
+          if(document.getElementById("l-phone") && f.phone && f.phone !== "-") document.getElementById("l-phone").value = f.phone;
+          keyInp.style.borderColor = "#10b981";
+        }
+      });
+    }
+    keyInp.addEventListener("input", lookupLic);
+    keyInp.addEventListener("paste", function(){ setTimeout(lookupLic, 80); });
+  }
 
-    if(pillEl) pillEl.innerText = "🔄 Syncing...";
+  // 4. Instant Login & Smooth Re-Entry (Never locks you out on Back or Logout!)
+  var oldBtn = document.getElementById("btn-log");
+  if(oldBtn){
+    var newBtn = oldBtn.cloneNode(true);
+    oldBtn.parentNode.replaceChild(newBtn, oldBtn);
 
-    _origFetch(tenantUrl)
-      .then(function(r){
-        if(!r.ok) throw new Error("HTTP " + r.status);
-        return r.json();
-      })
-      .then(function(remote){
-        var delSet = Array.from(new Set([].concat(db.deleted || [], (remote && remote.deleted) || [])));
-        db.deleted = delSet;
+    newBtn.onclick = function(){
+      var u = (document.getElementById("u-id").value || "").trim().toLowerCase();
+      var p = (document.getElementById("u-pw").value || "").trim();
+      if(!u || !p){ alert("⚠ User ID နှင့် Password ရိုက်ထည့်ပါ!"); return; }
 
-        if(remote && typeof remote === "object"){
-          var mFn = forcePush ? mergeArrayByKey : mergeCloudPriority;
-          if(Array.isArray(remote.items)) db.items = mFn(db.items || [], remote.items, "code", delSet);
-          if(Array.isArray(remote.parties)) db.parties = mFn(db.parties || [], remote.parties, "name", delSet);
-          if(Array.isArray(remote.vous)) db.vous = mFn(db.vous || [], remote.vous, "no", delSet);
-          if(Array.isArray(remote.accs)) db.accs = mFn(db.accs || [], remote.accs, "id", delSet);
-          if(Array.isArray(remote.dmgs)) db.dmgs = mFn(db.dmgs || [], remote.dmgs, "id", delSet);
-          if(Array.isArray(remote.adjs)) db.adjs = mFn(db.adjs || [], remote.adjs, "id", delSet);
-          if(Array.isArray(remote.payLogs)) db.payLogs = mFn(db.payLogs || [], remote.payLogs, "id", delSet);
-          if(Array.isArray(remote.routes)) db.routes = mFn(db.routes || [], remote.routes, "id", delSet);
-          if(Array.isArray(remote.attendanceLogs)) db.attendanceLogs = mFn(db.attendanceLogs || [], remote.attendanceLogs, "id", delSet);
-          if(Array.isArray(remote.kiloLogs)) db.kiloLogs = mFn(db.kiloLogs || [], remote.kiloLogs, "id", delSet);
-          if(Array.isArray(remote.preOrders)) db.preOrders = mFn(db.preOrders || [], remote.preOrders, "id", delSet);
-          if(Array.isArray(remote.payrollLogs)) db.payrollLogs = mFn(db.payrollLogs || [], remote.payrollLogs, "id", delSet);
-          if(Array.isArray(remote.srList) && remote.srList.length) db.srList = mFn(db.srList || [], remote.srList, "name", delSet);
-          if(Array.isArray(remote.users) && remote.users.length) db.users = mergeArrayByKey(remote.users, db.users || [], "user", delSet);
-          if(remote.vehicleProfiles) db.vehicleProfiles = Object.assign({}, remote.vehicleProfiles, db.vehicleProfiles || {});
+      var orig = newBtn.innerText;
+      newBtn.disabled = true;
+      newBtn.innerText = "⏳ ဝင်နေသည်...";
+
+      var kClean = normKey((db && db.lic && db.lic.key) ? db.lic.key : "DEMO-TRIAL");
+      Promise.all([
+        fetch(DB_URL + "/omini_staff_vault/" + kClean + ".json").then(function(r){return r.json();}).catch(function(){return null;}),
+        fetch(DB_URL + "/omini_tenants/" + kClean + "/users.json").then(function(r){return r.json();}).catch(function(){return null;})
+      ]).then(function(res){
+        newBtn.disabled = false;
+        newBtn.innerText = orig;
+
+        var map = {};
+        (db.users || []).forEach(function(x){ if(x && x.user) map[x.user.trim().toLowerCase()] = x; });
+        (Array.isArray(res[1]) ? res[1] : []).forEach(function(x){ if(x && x.user) map[x.user.trim().toLowerCase()] = x; });
+        (Array.isArray(res[0]) ? res[0] : []).forEach(function(x){ if(x && x.user) map[x.user.trim().toLowerCase()] = x; });
+        db.users = Object.keys(map).map(function(k){ return map[k]; });
+
+        var found = db.users.find(function(x){
+          return String(x.user || "").trim().toLowerCase() === u && String(x.pass || "").trim() === p;
+        });
+
+        if(!found){
+          alert("⛔ User ID သို့မဟုတ် Password မှားယွင်းနေပါသည်!");
+          return;
         }
 
-        ensureDBFields();
+        user = found;
+        usrUnlocked = false;
+        localStorage.setItem("omini_active_uid", u);
         try { localStorage.setItem("omini_v20_db", JSON.stringify(db)); } catch(e){}
 
-        var patchData = {
-          lic: db.lic,
-          items: db.items || [], parties: db.parties || [], vous: db.vous || [],
-          accs: db.accs || [], dmgs: db.dmgs || [], adjs: db.adjs || [],
-          payLogs: db.payLogs || [], routes: db.routes || [],
-          attendanceLogs: db.attendanceLogs || [], kiloLogs: db.kiloLogs || [],
-          preOrders: db.preOrders || [], payrollLogs: db.payrollLogs || [],
-          srList: db.srList || [], users: db.users || [], deleted: db.deleted || [],
-          vehicleProfiles: db.vehicleProfiles || {}, bankQrs: db.bankQrs || [],
-          kpiProfiles: db.kpiProfiles || [], lastUpdated: Date.now()
-        };
-
-        return Promise.all([
-          _origFetch(tenantUrl, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patchData) }),
-          _origFetch(vaultUrl, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(db.users || []) })
-        ]).then(function(){
-          hasOfflinePending = false;
-          localStorage.setItem("omini_offline_pending", "0");
-          if(pillEl){
-            pillEl.style.background = "rgba(16,185,129,0.22)";
-            pillEl.style.borderColor = "#10b981";
-            pillEl.style.color = "#a7f3d0";
-            pillEl.innerText = "☁ Firebase ON";
-          }
-          if(stEl) stEl.innerText = "☁ Firebase Online (" + new Date().toLocaleTimeString() + ")";
-          if(!isSilent && typeof showSaveToast === "function"){
-            showSaveToast("✅ Firebase Cloud နှင့် အောင်မြင်စွာ ချိတ်ဆက်ပြီးပါပြီ!");
-          }
-          if(typeof drawSide === "function") drawSide();
-          if(typeof updateDueAlarmBadge === "function") updateDueAlarmBadge();
-        });
-      })
-      .catch(function(){
-        if(pillEl) pillEl.innerText = "📴 Offline Mode";
-        if(stEl) stEl.innerText = "📴 Offline Mode (Check Internet/VPN)";
+        document.getElementById("u-id").value = "";
+        document.getElementById("u-pw").value = "";
+        document.getElementById("log-box").classList.add("hidden");
+        if(typeof sync3DWall === "function") sync3DWall();
+        startApp();
+        autoSyncPCAndPhone(true);
+      }).catch(function(){
+        newBtn.disabled = false;
+        newBtn.innerText = orig;
       });
-  };
-
-  // Run immediately after page loads
-  setTimeout(function(){
-    if(db && db.lic && db.lic.key){
-      runTwoWayCloudSync(false, true);
-    }
-  }, 600);
-})();
-  /* =========================================================================
-   OMINI ERP V.44.0 — CLONE LOGIN BUTTON TO REMOVE OLD 10-MIN LOCK LISTENER
-   ========================================================================= */
-(function fixLoginButtonOldListener(){
-  var FB_ROOT = "https://firebasedatabase.app";
-  var oldBtn = document.getElementById("btn-log");
-  if(!oldBtn) return;
-
-  // Clone button to completely wipe out the old 10-minute lockout addEventListener
-  var newBtn = oldBtn.cloneNode(true);
-  oldBtn.parentNode.replaceChild(newBtn, oldBtn);
-
-  // Permanent Device ID for this phone/PC
-  var myDevId = localStorage.getItem("omini_v44_dev_id");
-  if(!myDevId){
-    myDevId = "DEV-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).substring(2,6).toUpperCase();
-    localStorage.setItem("omini_v44_dev_id", myDevId);
-  }
-  window.getDeviceId = function(){ return myDevId; };
-
-  function normKey(k){
-    return String(k || "DEMO-TRIAL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "_");
-  }
-
-  // Ensure Logout button cleanly clears Firebase activeSessions immediately
-  var btnOut = document.getElementById("btn-out");
-  if(btnOut){
-    var cleanOut = btnOut.cloneNode(true);
-    btnOut.parentNode.replaceChild(cleanOut, btnOut);
-    cleanOut.onclick = function(){
-      if(user && user.user && db && db.lic && db.lic.key){
-        var kClean = normKey(db.lic.key);
-        fetch(FB_ROOT + "/omini_tenants/" + kClean + "/activeSessions/" + user.user.toLowerCase() + ".json", {
-          method: "DELETE", keepalive: true
-        }).catch(function(){});
-      }
-      user = null;
-      usrUnlocked = false;
-      localStorage.removeItem("omini_active_uid");
-      document.getElementById("menu-box").classList.add("hidden");
-      document.getElementById("log-box").classList.remove("hidden");
-      if(typeof sync3DWall === "function") sync3DWall();
     };
   }
 
-  // Clean Login Handler (No 10-minute self-lockout!)
-  newBtn.onclick = function(){
-    var u = (document.getElementById("u-id").value || "").trim().toLowerCase();
-    var p = (document.getElementById("u-pw").value || "").trim();
-    if(!u || !p){ alert("⚠ User ID နှင့် Password ရိုက်ထည့်ပါ!"); return; }
+  // Auto-Resume if user accidentally presses Back button on phone
+  window.addEventListener("pageshow", function(){
+    var savedUid = localStorage.getItem("omini_active_uid");
+    if(!user && savedUid && db && Array.isArray(db.users)){
+      var f = db.users.find(function(x){ return x.user.toLowerCase() === savedUid.toLowerCase(); });
+      if(f){
+        user = f;
+        document.getElementById("log-box").classList.add("hidden");
+        if(typeof sync3DWall === "function") sync3DWall();
+        startApp();
+      }
+    }
+  });
 
-    var origTxt = newBtn.innerText;
-    newBtn.disabled = true;
-    newBtn.innerText = "⏳ ဝင်ရောက်နေသည်...";
+  // 5. Real-Time Auto Sync Between PC & Phone (Every 4 Seconds + Instant on Save)
+  var _busy = false;
+  var _lastCloudTs = 0;
 
-    var clientKey = (db && db.lic && db.lic.key) ? db.lic.key : "DEMO-TRIAL";
-    var kClean = normKey(clientKey);
+  function autoSyncPCAndPhone(pushLocal){
+    if(_busy || !db || !db.lic || !db.lic.key) return;
+    _busy = true;
+    var kClean = normKey(db.lic.key);
+    var url = DB_URL + "/omini_tenants/" + kClean + ".json";
+    var pill = document.getElementById("auto-sync-pill");
 
-    Promise.all([
-      fetch(FB_ROOT + "/omini_staff_vault/" + kClean + ".json").then(function(r){ return r.json(); }).catch(function(){ return null; }),
-      fetch(FB_ROOT + "/omini_tenants/" + kClean + "/users.json").then(function(r){ return r.json(); }).catch(function(){ return null; })
-    ]).then(function(res){
-      var vaultUsers = Array.isArray(res[0]) ? res[0] : [];
-      var tenantUsers = Array.isArray(res[1]) ? res[1] : [];
-      var map = {};
-      (db.users || []).forEach(function(x){ if(x && x.user) map[x.user.trim().toLowerCase()] = x; });
-      tenantUsers.forEach(function(x){ if(x && x.user) map[x.user.trim().toLowerCase()] = x; });
-      vaultUsers.forEach(function(x){ if(x && x.user) map[x.user.trim().toLowerCase()] = x; });
-      db.users = Object.keys(map).map(function(k){ return map[k]; });
+    fetch(url).then(function(r){ return r.json(); }).then(function(remote){
+      var delSet = Array.from(new Set([].concat(db.deleted || [], (remote && remote.deleted) || [])));
+      db.deleted = delSet;
+      var remoteTs = (remote && remote.lastUpdated) ? Number(remote.lastUpdated) : 0;
 
-      var foundUser = db.users.find(function(x){
-        return String(x.user || "").trim().toLowerCase() === u && String(x.pass || "").trim() === p;
-      });
-
-      if(!foundUser){
-        newBtn.disabled = false;
-        newBtn.innerText = origTxt;
-        alert("⛔ User ID သို့မဟုတ် Password မှားယွင်းနေပါသည်!");
-        return;
+      if(remote && typeof remote === "object"){
+        var mFn = pushLocal ? mergeArrayByKey : mergeCloudPriority;
+        if(Array.isArray(remote.items)) db.items = mFn(db.items || [], remote.items, "code", delSet);
+        if(Array.isArray(remote.parties)) db.parties = mFn(db.parties || [], remote.parties, "name", delSet);
+        if(Array.isArray(remote.vous)) db.vous = mFn(db.vous || [], remote.vous, "no", delSet);
+        if(Array.isArray(remote.accs)) db.accs = mFn(db.accs || [], remote.accs, "id", delSet);
+        if(Array.isArray(remote.dmgs)) db.dmgs = mFn(db.dmgs || [], remote.dmgs, "id", delSet);
+        if(Array.isArray(remote.adjs)) db.adjs = mFn(db.adjs || [], remote.adjs, "id", delSet);
+        if(Array.isArray(remote.payLogs)) db.payLogs = mFn(db.payLogs || [], remote.payLogs, "id", delSet);
+        if(Array.isArray(remote.routes)) db.routes = mFn(db.routes || [], remote.routes, "id", delSet);
+        if(Array.isArray(remote.attendanceLogs)) db.attendanceLogs = mFn(db.attendanceLogs || [], remote.attendanceLogs, "id", delSet);
+        if(Array.isArray(remote.kiloLogs)) db.kiloLogs = mFn(db.kiloLogs || [], remote.kiloLogs, "id", delSet);
+        if(Array.isArray(remote.preOrders)) db.preOrders = mFn(db.preOrders || [], remote.preOrders, "id", delSet);
+        if(Array.isArray(remote.payrollLogs)) db.payrollLogs = mFn(db.payrollLogs || [], remote.payrollLogs, "id", delSet);
+        if(Array.isArray(remote.srList) && remote.srList.length) db.srList = mFn(db.srList || [], remote.srList, "name", delSet);
+        if(Array.isArray(remote.users) && remote.users.length) db.users = mergeArrayByKey(remote.users, db.users || [], "user", delSet);
       }
 
-      // Check activeSessions: only block if a DIFFERENT device sent a heartbeat within the last 15 seconds
-      fetch(FB_ROOT + "/omini_tenants/" + kClean + "/activeSessions/" + u + ".json")
-        .then(function(r){ return r.json(); })
-        .then(function(existing){
-          newBtn.disabled = false;
-          newBtn.innerText = origTxt;
+      ensureDBFields();
+      try { localStorage.setItem("omini_v20_db", JSON.stringify(db)); } catch(e){}
 
-          var isDifferentDeviceActiveNow = existing && existing.deviceId && (existing.deviceId !== myDevId) && ((Date.now() - (existing.time || 0)) < 15000);
-          if(isDifferentDeviceActiveNow){
-            alert("⛔ User ID [" + u.toUpperCase() + "] ကို အခြားစက်တွင် ယခုလက်ရှိ ဖွင့်သုံးနေဆဲ ဖြစ်ပါသည်။");
-            return;
+      if(pushLocal){
+        var nowTs = Date.now();
+        _lastCloudTs = nowTs;
+        var payload = {
+          lic: db.lic, items: db.items || [], parties: db.parties || [], vous: db.vous || [],
+          accs: db.accs || [], dmgs: db.dmgs || [], adjs: db.adjs || [], payLogs: db.payLogs || [],
+          routes: db.routes || [], attendanceLogs: db.attendanceLogs || [], kiloLogs: db.kiloLogs || [],
+          preOrders: db.preOrders || [], payrollLogs: db.payrollLogs || [], srList: db.srList || [],
+          users: db.users || [], deleted: db.deleted || [], lastUpdated: nowTs
+        };
+        return fetch(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
+          .then(function(){
+            _busy = false;
+            if(pill){ pill.innerText = "☁ Firebase ON"; pill.style.color = "#a7f3d0"; }
+            drawSide(); updateDueAlarmBadge();
+          });
+      } else {
+        _busy = false;
+        if(pill){ pill.innerText = "☁ Firebase ON"; pill.style.color = "#a7f3d0"; }
+        if(remoteTs > _lastCloudTs){
+          _lastCloudTs = remoteTs;
+          drawSide(); updateDueAlarmBadge();
+          var act = document.activeElement;
+          if(user && (!act || (act.tagName !== "INPUT" && act.tagName !== "SELECT" && act.tagName !== "TEXTAREA"))){
+            go(page);
           }
-
-          user = foundUser;
-          usrUnlocked = false;
-          MY_TAB_TOKEN = "SES-" + Date.now() + "-" + Math.random().toString(36).substring(2,8);
-          var sesObj = { token: MY_TAB_TOKEN, deviceId: myDevId, time: Date.now(), active: true };
-          if(!db.activeSessions) db.activeSessions = {};
-          db.activeSessions[u] = sesObj;
-
-          try {
-            localStorage.setItem("omini_v20_db", JSON.stringify(db));
-            localStorage.setItem("omini_active_uid", u);
-          } catch(e){}
-
-          fetch(FB_ROOT + "/omini_tenants/" + kClean + "/activeSessions/" + u + ".json", {
-            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sesObj)
-          }).catch(function(){});
-
-          document.getElementById("u-id").value = "";
-          document.getElementById("u-pw").value = "";
-          if(typeof updateLoginAvatar === "function") updateLoginAvatar("");
-          document.getElementById("log-box").classList.add("hidden");
-          if(typeof sync3DWall === "function") sync3DWall();
-          startApp();
-          setTimeout(function(){ if(typeof checkDueAlarmOnLogin === "function") checkDueAlarmOnLogin(); }, 600);
-          if(typeof runTwoWayCloudSync === "function") runTwoWayCloudSync(true, false);
-        })
-        .catch(function(){
-          newBtn.disabled = false;
-          newBtn.innerText = origTxt;
-          user = foundUser;
-          localStorage.setItem("omini_active_uid", u);
-          document.getElementById("log-box").classList.add("hidden");
-          if(typeof sync3DWall === "function") sync3DWall();
-          startApp();
-        });
+        }
+      }
+    }).catch(function(){
+      _busy = false;
+      if(pill) pill.innerText = "📴 Offline";
     });
-  };
-})();
-  /* =========================================================================
-   OMINI ERP V.45.0 — GLOBAL FIREBASE URL & INSTANT LOGIN / SYNC FIX
-   ========================================================================= */
-(function applyV45GlobalUrlAndLoginFix(){
-  var FULL_DB_URL = "https://omni-mini-erp-default-rtdb" + ".asia-southeast1.firebasedatabase.app";
+  }
 
-  var _nativeFetch = window.fetch;
-  window.fetch = function(url, opts){
-    if(typeof url === "string" && url.indexOf("https://firebasedatabase.app") === 0){
-      url = url.replace("https://firebasedatabase.app", FULL_DB_URL);
-    }
-    return _nativeFetch.call(this, url, opts);
+  window.runTwoWayCloudSync = function(silent, push){ autoSyncPCAndPhone(!!push); };
+  window.save = function(silent){
+    try { localStorage.setItem("omini_v20_db", JSON.stringify(db)); } catch(e){}
+    if(!silent) showSaveToast("✅ သိမ်းဆည်းပြီး PC/Phone သို့ Auto Sync ပို့နေပါသည်...");
+    updateDueAlarmBadge();
+    autoSyncPCAndPhone(true);
   };
+
+  setInterval(function(){
+    if(user && db && db.lic && db.lic.key) autoSyncPCAndPhone(false);
+  }, 4000);
 })();
 </script>
 </body>
