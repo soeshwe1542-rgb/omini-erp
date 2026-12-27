@@ -7018,6 +7018,20 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     });
   };
 })();
+  /* =========================================================================
+   OMINI ERP V.45.0 — GLOBAL FIREBASE URL & INSTANT LOGIN / SYNC FIX
+   ========================================================================= */
+(function applyV45GlobalUrlAndLoginFix(){
+  var FULL_DB_URL = "https://omni-mini-erp-default-rtdb" + ".asia-southeast1.firebasedatabase.app";
+
+  var _nativeFetch = window.fetch;
+  window.fetch = function(url, opts){
+    if(typeof url === "string" && url.indexOf("https://firebasedatabase.app") === 0){
+      url = url.replace("https://firebasedatabase.app", FULL_DB_URL);
+    }
+    return _nativeFetch.call(this, url, opts);
+  };
+})();
 </script>
 </body>
 </html>
