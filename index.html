@@ -6887,6 +6887,137 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     }
   }, 600);
 })();
+  /* =========================================================================
+   OMINI ERP V.44.0 — CLONE LOGIN BUTTON TO REMOVE OLD 10-MIN LOCK LISTENER
+   ========================================================================= */
+(function fixLoginButtonOldListener(){
+  var FB_ROOT = "https://firebasedatabase.app";
+  var oldBtn = document.getElementById("btn-log");
+  if(!oldBtn) return;
+
+  // Clone button to completely wipe out the old 10-minute lockout addEventListener
+  var newBtn = oldBtn.cloneNode(true);
+  oldBtn.parentNode.replaceChild(newBtn, oldBtn);
+
+  // Permanent Device ID for this phone/PC
+  var myDevId = localStorage.getItem("omini_v44_dev_id");
+  if(!myDevId){
+    myDevId = "DEV-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).substring(2,6).toUpperCase();
+    localStorage.setItem("omini_v44_dev_id", myDevId);
+  }
+  window.getDeviceId = function(){ return myDevId; };
+
+  function normKey(k){
+    return String(k || "DEMO-TRIAL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "_");
+  }
+
+  // Ensure Logout button cleanly clears Firebase activeSessions immediately
+  var btnOut = document.getElementById("btn-out");
+  if(btnOut){
+    var cleanOut = btnOut.cloneNode(true);
+    btnOut.parentNode.replaceChild(cleanOut, btnOut);
+    cleanOut.onclick = function(){
+      if(user && user.user && db && db.lic && db.lic.key){
+        var kClean = normKey(db.lic.key);
+        fetch(FB_ROOT + "/omini_tenants/" + kClean + "/activeSessions/" + user.user.toLowerCase() + ".json", {
+          method: "DELETE", keepalive: true
+        }).catch(function(){});
+      }
+      user = null;
+      usrUnlocked = false;
+      localStorage.removeItem("omini_active_uid");
+      document.getElementById("menu-box").classList.add("hidden");
+      document.getElementById("log-box").classList.remove("hidden");
+      if(typeof sync3DWall === "function") sync3DWall();
+    };
+  }
+
+  // Clean Login Handler (No 10-minute self-lockout!)
+  newBtn.onclick = function(){
+    var u = (document.getElementById("u-id").value || "").trim().toLowerCase();
+    var p = (document.getElementById("u-pw").value || "").trim();
+    if(!u || !p){ alert("⚠ User ID နှင့် Password ရိုက်ထည့်ပါ!"); return; }
+
+    var origTxt = newBtn.innerText;
+    newBtn.disabled = true;
+    newBtn.innerText = "⏳ ဝင်ရောက်နေသည်...";
+
+    var clientKey = (db && db.lic && db.lic.key) ? db.lic.key : "DEMO-TRIAL";
+    var kClean = normKey(clientKey);
+
+    Promise.all([
+      fetch(FB_ROOT + "/omini_staff_vault/" + kClean + ".json").then(function(r){ return r.json(); }).catch(function(){ return null; }),
+      fetch(FB_ROOT + "/omini_tenants/" + kClean + "/users.json").then(function(r){ return r.json(); }).catch(function(){ return null; })
+    ]).then(function(res){
+      var vaultUsers = Array.isArray(res[0]) ? res[0] : [];
+      var tenantUsers = Array.isArray(res[1]) ? res[1] : [];
+      var map = {};
+      (db.users || []).forEach(function(x){ if(x && x.user) map[x.user.trim().toLowerCase()] = x; });
+      tenantUsers.forEach(function(x){ if(x && x.user) map[x.user.trim().toLowerCase()] = x; });
+      vaultUsers.forEach(function(x){ if(x && x.user) map[x.user.trim().toLowerCase()] = x; });
+      db.users = Object.keys(map).map(function(k){ return map[k]; });
+
+      var foundUser = db.users.find(function(x){
+        return String(x.user || "").trim().toLowerCase() === u && String(x.pass || "").trim() === p;
+      });
+
+      if(!foundUser){
+        newBtn.disabled = false;
+        newBtn.innerText = origTxt;
+        alert("⛔ User ID သို့မဟုတ် Password မှားယွင်းနေပါသည်!");
+        return;
+      }
+
+      // Check activeSessions: only block if a DIFFERENT device sent a heartbeat within the last 15 seconds
+      fetch(FB_ROOT + "/omini_tenants/" + kClean + "/activeSessions/" + u + ".json")
+        .then(function(r){ return r.json(); })
+        .then(function(existing){
+          newBtn.disabled = false;
+          newBtn.innerText = origTxt;
+
+          var isDifferentDeviceActiveNow = existing && existing.deviceId && (existing.deviceId !== myDevId) && ((Date.now() - (existing.time || 0)) < 15000);
+          if(isDifferentDeviceActiveNow){
+            alert("⛔ User ID [" + u.toUpperCase() + "] ကို အခြားစက်တွင် ယခုလက်ရှိ ဖွင့်သုံးနေဆဲ ဖြစ်ပါသည်။");
+            return;
+          }
+
+          user = foundUser;
+          usrUnlocked = false;
+          MY_TAB_TOKEN = "SES-" + Date.now() + "-" + Math.random().toString(36).substring(2,8);
+          var sesObj = { token: MY_TAB_TOKEN, deviceId: myDevId, time: Date.now(), active: true };
+          if(!db.activeSessions) db.activeSessions = {};
+          db.activeSessions[u] = sesObj;
+
+          try {
+            localStorage.setItem("omini_v20_db", JSON.stringify(db));
+            localStorage.setItem("omini_active_uid", u);
+          } catch(e){}
+
+          fetch(FB_ROOT + "/omini_tenants/" + kClean + "/activeSessions/" + u + ".json", {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sesObj)
+          }).catch(function(){});
+
+          document.getElementById("u-id").value = "";
+          document.getElementById("u-pw").value = "";
+          if(typeof updateLoginAvatar === "function") updateLoginAvatar("");
+          document.getElementById("log-box").classList.add("hidden");
+          if(typeof sync3DWall === "function") sync3DWall();
+          startApp();
+          setTimeout(function(){ if(typeof checkDueAlarmOnLogin === "function") checkDueAlarmOnLogin(); }, 600);
+          if(typeof runTwoWayCloudSync === "function") runTwoWayCloudSync(true, false);
+        })
+        .catch(function(){
+          newBtn.disabled = false;
+          newBtn.innerText = origTxt;
+          user = foundUser;
+          localStorage.setItem("omini_active_uid", u);
+          document.getElementById("log-box").classList.add("hidden");
+          if(typeof sync3DWall === "function") sync3DWall();
+          startApp();
+        });
+    });
+  };
+})();
 </script>
 </body>
 </html>
