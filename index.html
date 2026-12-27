@@ -5897,6 +5897,112 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
   `;
   document.head.appendChild(mobCss);
 })();
+  /* =========================================================================
+   ZERO-SECOND INSTANT LOGOUT SWITCH + 20s HEARTBEAT LOCK
+   ========================================================================= */
+(function initZeroSecondSessionSwitch(){
+  var FULL_FB_URL = "https://omni-mini-erp-default-rtdb" + ".asia-southeast1.firebasedatabase.app";
+
+  // 1. Live Heartbeat every 8 seconds while user is inside workspace
+  setInterval(function(){
+    if(user && user.user && db && db.lic && db.lic.key){
+      var kClean = cleanKeyPath(db.lic.key);
+      var sesObj = { token: MY_TAB_TOKEN || ("SES-" + Date.now()), deviceId: getDeviceId(), time: Date.now(), active: true };
+      fetch(FULL_FB_URL + "/omini_tenants/" + kClean + "/activeSessions/" + user.user.toLowerCase() + ".json", {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sesObj)
+      }).catch(function(){});
+    }
+  }, 8000);
+
+  // 2. Zero-Second Instant Release when Logout (⏻) button is clicked
+  var btnOut = document.getElementById("btn-out");
+  if(btnOut){
+    btnOut.onclick = function(){
+      var uid = (user && user.user) ? user.user.toLowerCase() : (localStorage.getItem("omini_active_uid") || "").toLowerCase();
+      var kClean = cleanKeyPath((db && db.lic && db.lic.key) ? db.lic.key : "DEMO-TRIAL");
+      localStorage.removeItem("omini_active_uid");
+      if(uid){
+        if(db && db.activeSessions) delete db.activeSessions[uid];
+        try { localStorage.setItem("omini_v20_db", JSON.stringify(db)); } catch(e){}
+        // Wait for DELETE to finish before reloading so other device can enter in 0 seconds
+        fetch(FULL_FB_URL + "/omini_tenants/" + kClean + "/activeSessions/" + uid + ".json", {
+          method: "DELETE"
+        }).finally(function(){
+          user = null; usrUnlocked = false;
+          document.getElementById("log-box").classList.remove("hidden");
+          if(typeof sync3DWall === "function") sync3DWall();
+        });
+      } else {
+        user = null; usrUnlocked = false;
+        document.getElementById("log-box").classList.remove("hidden");
+      }
+    };
+  }
+
+  // 3. Login check: Block ONLY if another device sent a heartbeat within last 20 seconds
+  var btnLog = document.getElementById("btn-log");
+  if(btnLog){
+    btnLog.onclick = function(){
+      var u = document.getElementById("u-id").value.trim().toLowerCase();
+      var p = document.getElementById("u-pw").value.trim();
+      if(!u || !p){ alert("⚠ User ID နှင့် Password ရိုက်ထည့်ပါ!"); return; }
+
+      var origTxt = btnLog.innerText;
+      btnLog.disabled = true; btnLog.innerText = "⏳ စစ်ဆေးနေသည်...";
+      var clientKey = (db.lic && db.lic.key) ? db.lic.key : "DEMO-TRIAL";
+      var kClean = cleanKeyPath(clientKey);
+
+      fetch(FULL_FB_URL + "/omini_staff_vault/" + kClean + ".json")
+        .then(function(r){ return r.json(); })
+        .then(function(vList){
+          if(Array.isArray(vList) && vList.length){
+            var delList = db.deleted || [];
+            var map = {};
+            (db.users||[]).forEach(function(x){ if(x && x.user && delList.indexOf(String(x.user))===-1) map[x.user.toLowerCase()] = x; });
+            vList.forEach(function(x){ if(x && x.user && delList.indexOf(String(x.user))===-1) map[x.user.toLowerCase()] = x; });
+            db.users = Object.keys(map).map(function(k){ return map[k]; });
+          }
+          var foundUser = (db.users||[]).find(function(x){ return x.user.toLowerCase() === u && x.pass === p; });
+          if(!foundUser){
+            btnLog.disabled = false; btnLog.innerText = origTxt;
+            alert("⛔ User ID သို့မဟုတ် Password မှားယွင်းနေပါသည်!");
+            return;
+          }
+          verifyFirebaseLicenseAndQuota(clientKey, function(){
+            fetch(FULL_FB_URL + "/omini_tenants/" + kClean + "/activeSessions/" + u + ".json")
+              .then(function(r){ return r.json(); })
+              .then(function(existing){
+                btnLog.disabled = false; btnLog.innerText = origTxt;
+                var isActivelyOnline = existing && existing.token && existing.deviceId && (existing.deviceId !== getDeviceId()) && ((Date.now() - (existing.time || 0)) < 20000);
+                if(isActivelyOnline){
+                  alert("⛔ ဝင်ရောက်ခွင့် လုံးဝပိတ်ပင်ထားပါသည် (1 Account = 1 Device):\n\nUser ID [" + u.toUpperCase() + "] ကို အခြားစက် (" + existing.deviceId + ") တွင် လက်ရှိ အသုံးပြုနေဆဲ ဖြစ်ပါသည်။\n\nအခြားစက်မှ Log Out (⏻) မထွက်မချင်း ဤစက်မှ ဝင်ရောက်၍ မရပါ!");
+                  return;
+                }
+                user = foundUser; usrUnlocked = false;
+                MY_TAB_TOKEN = "SES-" + Date.now() + "-" + Math.random().toString(36).substring(2,8);
+                var sesObj = { token: MY_TAB_TOKEN, deviceId: getDeviceId(), time: Date.now(), active: true };
+                if(!db.activeSessions) db.activeSessions = {};
+                db.activeSessions[user.user] = sesObj;
+                try { localStorage.setItem("omini_v20_db", JSON.stringify(db)); localStorage.setItem("omini_active_uid", user.user); } catch(e){}
+                fetch(FULL_FB_URL + "/omini_tenants/" + kClean + "/activeSessions/" + user.user + ".json", {
+                  method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sesObj)
+                }).catch(function(){});
+                document.getElementById("u-id").value = ""; document.getElementById("u-pw").value = ""; updateLoginAvatar("");
+                document.getElementById("log-box").classList.add("hidden"); sync3DWall(); startApp();
+                setTimeout(checkDueAlarmOnLogin, 600);
+                runTwoWayCloudSync(true, hasOfflinePending);
+              });
+          }, function(blockMsg){
+            btnLog.disabled = false; btnLog.innerText = origTxt; alert(blockMsg);
+          });
+        })
+        .catch(function(){
+          btnLog.disabled = false; btnLog.innerText = origTxt;
+          alert("📴 အင်တာနက်လိုင်း စစ်ဆေးပေးပါ!");
+        });
+    };
+  }
+})();
 </script>
 </body>
 </html>
