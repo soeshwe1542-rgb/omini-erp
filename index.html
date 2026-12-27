@@ -6628,6 +6628,99 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     if(user && db && db.lic && db.lic.key) autoSyncPCAndPhone(false);
   }, 4000);
 })();
+  /* =========================================================================
+   OMINI ERP V.48.0 — STRICT 1-ACCOUNT = 1-DEVICE LOCK + INSTANT LOGOUT RELEASE
+   ========================================================================= */
+(function enforceStrictSingleDevice(){
+  var DB_URL = "https://omni-mini-erp-default-rtdb" + ".asia-southeast1.firebasedatabase.app";
+
+  var myDev = localStorage.getItem("omini_v48_dev");
+  if(!myDev){
+    myDev = "DEV-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).substring(2,6).toUpperCase();
+    localStorage.setItem("omini_v48_dev", myDev);
+  }
+  window.getDeviceId = function(){ return myDev; };
+
+  function normKey(k){
+    return String(k || "DEMO-TRIAL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "_");
+  }
+
+  // 1. Send live heartbeat every 5 seconds while this device is logged in
+  setInterval(function(){
+    if(user && user.user && db && db.lic && db.lic.key){
+      var kC = normKey(db.lic.key);
+      fetch(DB_URL + "/omini_tenants/" + kC + "/activeSessions/" + user.user.toLowerCase() + ".json", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deviceId: myDev, time: Date.now(), active: true })
+      }).catch(function(){});
+    }
+  }, 5000);
+
+  // 2. Immediately release lock when user clicks Logout (⏻) or closes browser
+  var btnOut = document.getElementById("btn-out");
+  if(btnOut){
+    var cleanOut = btnOut.cloneNode(true);
+    btnOut.parentNode.replaceChild(cleanOut, btnOut);
+    cleanOut.onclick = function(){
+      if(user && user.user && db && db.lic && db.lic.key){
+        var kC = normKey(db.lic.key);
+        fetch(DB_URL + "/omini_tenants/" + kC + "/activeSessions/" + user.user.toLowerCase() + ".json", {
+          method: "DELETE", keepalive: true
+        }).catch(function(){});
+      }
+      user = null;
+      usrUnlocked = false;
+      localStorage.removeItem("omini_active_uid");
+      document.getElementById("menu-box").classList.add("hidden");
+      document.getElementById("log-box").classList.remove("hidden");
+      if(typeof sync3DWall === "function") sync3DWall();
+    };
+  }
+
+  // 3. Block second device from logging in while first device is active
+  var btnLog = document.getElementById("btn-log");
+  if(btnLog){
+    var _prevClick = btnLog.onclick;
+    btnLog.onclick = function(){
+      var u = (document.getElementById("u-id").value || "").trim().toLowerCase();
+      var p = (document.getElementById("u-pw").value || "").trim();
+      if(!u || !p){ alert("⚠ User ID နှင့် Password ရိုက်ထည့်ပါ!"); return; }
+
+      var kC = normKey((db && db.lic && db.lic.key) ? db.lic.key : "DEMO-TRIAL");
+      var orig = btnLog.innerText;
+      btnLog.disabled = true;
+      btnLog.innerText = "⏳ စစ်ဆေးနေသည်...";
+
+      fetch(DB_URL + "/omini_tenants/" + kC + "/activeSessions/" + u + ".json")
+        .then(function(r){ return r.json(); })
+        .then(function(ses){
+          btnLog.disabled = false;
+          btnLog.innerText = orig;
+
+          var isOtherDeviceLive = ses && ses.active !== false && ses.deviceId && (ses.deviceId !== myDev) && ((Date.now() - (ses.time || 0)) < 15000);
+          if(isOtherDeviceLive){
+            alert("⛔ ဝင်ရောက်ခွင့် ပိတ်ပင်ထားပါသည် (1 Account = 1 Device):\n\nUser ID [" + u.toUpperCase() + "] ကို အခြားစက် (" + ses.deviceId + ") တွင် လက်ရှိ ဖွင့်သုံးနေဆဲ ဖြစ်ပါသည်။\n\nပထမစက်မှ Log Out (⏻) ထွက်ပြီးမှ ဝင်ရောက်ပါ!");
+            return;
+          }
+
+          // Register this device immediately and proceed to login
+          fetch(DB_URL + "/omini_tenants/" + kC + "/activeSessions/" + u + ".json", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ deviceId: myDev, time: Date.now(), active: true })
+          }).catch(function(){});
+
+          if(_prevClick) _prevClick.call(btnLog);
+        })
+        .catch(function(){
+          btnLog.disabled = false;
+          btnLog.innerText = orig;
+          if(_prevClick) _prevClick.call(btnLog);
+        });
+    };
+  }
+})();
 </script>
 </body>
 </html>
