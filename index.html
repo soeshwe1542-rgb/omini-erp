@@ -7138,6 +7138,501 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     }
   } catch(e){}
 })();
+  /* =========================================================================
+   OMINI ERP V.83.0 — SMART DUE ALARM FIX (AUTO-DETECT VOUCHER DUE DATES + LOUD RING)
+   ========================================================================= */
+(function fixDueDateAlarmV83(){
+  // 1. Upgrade getOverdueList() to scan BOTH Customer dueDate AND all Credit Sale Vouchers!
+  window.getOverdueList = function(){
+    var today = new Date().toISOString().split("T")[0];
+    var results = [];
+    var custMap = {};
+
+    (db.parties || []).forEach(function(p){
+      if(p && p.type === "Customer" && (Number(p.bal) || 0) > 0){
+        custMap[p.name] = {
+          name: p.name, phone: p.phone || "-", tw: p.tw || "-",
+          bal: Number(p.bal) || 0, dueDate: p.dueDate || "", vous: []
+        };
+      }
+    });
+
+    // Also inspect every Sale Voucher with unpaid balance or dueDate
+    (db.vous || []).forEach(function(v){
+      if(!v || v.type !== "sale") return;
+      var dueAmt = Number(v.due) || 0;
+      var cObj = custMap[v.party];
+      if(cObj){
+        cObj.vous.push(v.no);
+        var vDue = v.dueDate || v.date || "";
+        if(vDue && (!cObj.dueDate || vDue < cObj.dueDate)){
+          cObj.dueDate = vDue;
+        }
+      } else if(dueAmt > 0){
+        custMap[v.party] = {
+          name: v.party, phone: "-", tw: "-",
+          bal: dueAmt, dueDate: v.dueDate || v.date || today, vous: [v.no]
+        };
+      }
+    });
+
+    Object.keys(custMap).forEach(function(nm){
+      var item = custMap[nm];
+      // If customer has balance due and dueDate is today or earlier (or unset -> treat as due today)
+      var effectiveDue = item.dueDate || today;
+      if(item.bal > 0 && effectiveDue <= today){
+        var diffDays = Math.max(0, Math.floor((new Date(today).getTime() - new Date(effectiveDue).getTime()) / 86400000));
+        results.push({
+          name: item.name, phone: item.phone, tw: item.tw,
+          bal: item.bal, dueDate: effectiveDue, overdueDays: diffDays,
+          vouchers: item.vous.join(", ") || "-"
+        });
+      }
+    });
+
+    return results.sort(function(a, b){ return b.overdueDays - a.overdueDays; });
+  };
+
+  // 2. Loud Multi-Chime Ringtone that plays reliably even after browser interaction
+  var _ringRepeat = null;
+  window.playDueAlarmSound = function(){
+    if(typeof alarmSoundMuted !== "undefined" && alarmSoundMuted) return;
+    try {
+      var AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if(!AudioCtx) return;
+      if(!window._v83Ctx) window._v83Ctx = new AudioCtx();
+      if(window._v83Ctx.state === "suspended") window._v83Ctx.resume();
+
+      var ctx = window._v83Ctx;
+      var notes = [880, 1174.66, 1318.5, 1567.98, 1318.5, 1567.98];
+      var now = ctx.currentTime;
+      notes.forEach(function(freq, i){
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now + i * 0.16);
+        gain.gain.setValueAtTime(0.45, now + i * 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + i * 0.16);
+        osc.stop(now + i * 0.16 + 0.26);
+      });
+    } catch(e){}
+  };
+
+  // Unlock browser audio on first tap/click anywhere and trigger Due Alarm immediately if overdue exists
+  var _alarmShownThisSession = false;
+  function triggerAlarmIfNeeded(){
+    updateDueAlarmBadge();
+    var list = window.getOverdueList();
+    if(list.length > 0 && !_alarmShownThisSession && typeof user !== "undefined" && user){
+      _alarmShownThisSession = true;
+      checkDueAlarmOnLogin();
+      clearInterval(_ringRepeat);
+      _ringRepeat = setInterval(function(){
+        var pop = document.getElementById("due-alarm-popup");
+        if(pop && !pop.classList.contains("hidden")){
+          window.playDueAlarmSound();
+        } else {
+          clearInterval(_ringRepeat);
+        }
+      }, 4000);
+    }
+  }
+
+  document.addEventListener("click", function(){
+    if(window._v83Ctx && window._v83Ctx.state === "suspended") window._v83Ctx.resume();
+    triggerAlarmIfNeeded();
+  }, { once: false });
+
+  setInterval(updateDueAlarmBadge, 3000);
+  setTimeout(triggerAlarmIfNeeded, 1200);
+})();
+/* =========================================================================
+   OMINI ERP V.84.0 — VOICE RINGTONE ("Due ပြည့်တဲ့လူတွေ ရှိတယ်နော်")
+   ========================================================================= */
+(function addVoiceDueRingtoneV84(){
+  var _prevPlay = window.playDueAlarmSound;
+
+  window.playDueAlarmSound = function(){
+    if(typeof alarmSoundMuted !== "undefined" && alarmSoundMuted) return;
+
+    // 1. Play pleasant bell chime first
+    if(typeof _prevPlay === "function") _prevPlay();
+
+    // 2. Speak Voice Alert right after the chime
+    try {
+      if("speechSynthesis" in window){
+        window.speechSynthesis.cancel();
+        var list = (typeof getOverdueList === "function") ? getOverdueList() : [];
+        var names = list.slice(0, 3).map(function(x){ return x.name; }).join(" နှင့် ");
+        var msgText = list.length > 0
+          ? ("သတိပေးချက်! Due ပြည့်တဲ့လူတွေ ရှိတယ်နော်! " + names + " တို့ ကြွေးကျန် သတ်မှတ်ရက် ပြည့်နေပါပြီ!")
+          : "သတိပေးချက်! Due ပြည့်တဲ့လူတွေ ရှိတယ်နော်!";
+
+        var utter = new SpeechSynthesisUtterance(msgText);
+        utter.rate = 0.95;
+        utter.pitch = 1.1;
+        utter.volume = 1.0;
+
+        setTimeout(function(){
+          try { window.speechSynthesis.speak(utter); } catch(e){}
+        }, 650);
+      }
+    } catch(e){}
+  };
+
+  // Stop voice immediately when Close button is clicked
+  var _prevStop = window.stopDueAlarmSound;
+  window.stopDueAlarmSound = function(){
+    if(typeof _prevStop === "function") _prevStop();
+    try { if("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch(e){}
+  };
+})();
+/* =========================================================================
+   OMINI ERP V.85.0 — GALAXY-STYLE ON/OFF USER RIGHTS & STRICT ENFORCEMENT
+   ========================================================================= */
+(function upgradeGalaxyStyleUserRightsV85(){
+  var st = document.createElement("style");
+  st.innerHTML = "" +
+    ".gx-wrap{display:grid;grid-template-columns:220px 1fr;gap:12px;background:#fff;border:1px solid #cbd5e1;border-radius:12px;overflow:hidden;min-height:480px}" +
+    ".gx-side{background:#1e293b;color:#fff;display:flex;flex-direction:column}" +
+    ".gx-side-hdr{background:#0f172a;padding:10px 12px;font-weight:bold;font-size:12.5px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155}" +
+    ".gx-u-item{padding:10px 12px;border-bottom:1px solid #334155;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:0.15s}" +
+    ".gx-u-item:hover,.gx-u-item.act{background:#2563eb;font-weight:bold}" +
+    ".gx-main{padding:12px;display:flex;flex-direction:column;gap:12px;background:#f8fafc;overflow-y:auto}" +
+    ".gx-prof{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px 12px}" +
+    ".gx-sec{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px}" +
+    ".gx-sec-title{background:#334155;color:#fff;padding:6px 10px;border-radius:6px;font-weight:bold;font-size:12px;margin-bottom:8px}" +
+    ".gx-sw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}" +
+    ".gx-sw-card{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px}" +
+    ".gx-tgl{position:relative;width:44px;height:22px;border-radius:20px;cursor:pointer;transition:0.2s;flex-shrink:0;border:none;font-size:9px;font-weight:900;color:#fff;display:flex;align-items:center;padding:0 5px}" +
+    ".gx-tgl.on{background:#10b981;justify-content:flex-start}" +
+    ".gx-tgl.off{background:#94a3b8;justify-content:flex-end}" +
+    ".gx-tgl::after{content:'';position:absolute;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,0.3);transition:0.2s}" +
+    ".gx-tgl.on::after{left:24px}.gx-tgl.off::after{left:2px}" +
+    "@media(max-width:850px){.gx-wrap{grid-template-columns:1fr}.gx-prof{grid-template-columns:1fr}}";
+  document.head.appendChild(st);
+
+  // Add Pre-Order & Payroll to PERM_DEFS so they can also be toggled On/Off
+  if(Array.isArray(PERM_DEFS) && PERM_DEFS[0] && Array.isArray(PERM_DEFS[0].items)){
+    if(!PERM_DEFS[0].items.some(function(x){ return x.k === "m_ord"; })){
+      PERM_DEFS[0].items.splice(2, 0, { k:"m_ord", en:"Access Pre-Orders", mm:"အော်ဒါကြိုကောက်ဝင်ခွင့်" });
+    }
+    if(!PERM_DEFS[0].items.some(function(x){ return x.k === "m_payr"; })){
+      PERM_DEFS[0].items.push({ k:"m_payr", en:"Access Payroll & Comm", mm:"လစာနှင့်ကော်မရှင်ဝင်ခွင့်" });
+    }
+  }
+
+  // Strict Permission Check: Boss has full access; all other roles/users strictly obey On/Off switches!
+  window.hasPerm = function(k){
+    if(!user) return false;
+    var uid = String(user.user || "").trim().toLowerCase();
+    var role = String(user.role || "").trim();
+    if(uid === "boss" || role === "Boss") return true;
+
+    // Check user-specific override first, then role permissions
+    if(user.customPerms && typeof user.customPerms === "object" && Object.prototype.hasOwnProperty.call(user.customPerms, k)){
+      return !!user.customPerms[k];
+    }
+    if(db && db.perms && db.perms[role] && Object.prototype.hasOwnProperty.call(db.perms[role], k)){
+      return !!db.perms[role][k];
+    }
+    return false;
+  };
+
+  // Hide unauthorized Menu Tiles automatically for non-Boss users
+  var _prevStartAppV85 = window.startApp;
+  window.startApp = function(){
+    if(typeof _prevStartAppV85 === "function") _prevStartAppV85();
+    var isBoss = user && (String(user.user || "").toLowerCase() === "boss" || user.role === "Boss");
+    document.querySelectorAll("#menu-box .tile").forEach(function(tile){
+      var p = tile.getAttribute("data-p");
+      if(!p) return;
+      tile.style.display = (isBoss || window.hasPerm("m_" + p)) ? "flex" : "none";
+    });
+  };
+
+  // Sync db.perms to Firebase Cloud whenever saved
+  var _prevMergeV85 = window.applyMergedCloudPayload;
+  window.applyMergedCloudPayload = function(cData, isPushResponse){
+    var ch = (typeof _prevMergeV85 === "function") ? _prevMergeV85(cData, isPushResponse) : false;
+    if(cData && cData.perms && typeof cData.perms === "object"){
+      if(isPushResponse){
+        db.perms = Object.assign({}, cData.perms, db.perms || {});
+      } else {
+        db.perms = Object.assign({}, db.perms || {}, cData.perms);
+      }
+    }
+    return ch;
+  };
+
+  var _selectedStaffIdx = 0;
+
+  window.gxSelectStaff = function(idx){
+    _selectedStaffIdx = idx;
+    drawUsr(document.getElementById("main-area"));
+  };
+
+  window.gxTogglePerm = function(k){
+    var uObj = (db.users || [])[_selectedStaffIdx];
+    if(!uObj || uObj.user === "boss") return;
+    if(!uObj.customPerms){
+      // Clone current role permissions as starting point for this staff
+      var baseRoleP = (db.perms && db.perms[uObj.role]) ? db.perms[uObj.role] : {};
+      uObj.customPerms = JSON.parse(JSON.stringify(baseRoleP));
+    }
+    uObj.customPerms[k] = !uObj.customPerms[k];
+    if(!db.perms[uObj.role]) db.perms[uObj.role] = {};
+    db.perms[uObj.role][k] = uObj.customPerms[k];
+    drawUsr(document.getElementById("main-area"));
+  };
+
+  window.gxSetAllPerms = function(state){
+    var uObj = (db.users || [])[_selectedStaffIdx];
+    if(!uObj || uObj.user === "boss") return;
+    if(!uObj.customPerms) uObj.customPerms = {};
+    if(!db.perms[uObj.role]) db.perms[uObj.role] = {};
+    PERM_DEFS.forEach(function(g){
+      g.items.forEach(function(it){
+        uObj.customPerms[it.k] = state;
+        db.perms[uObj.role][it.k] = state;
+      });
+    });
+    drawUsr(document.getElementById("main-area"));
+  };
+
+  window.gxAddNewStaff = function(){
+    var uid = prompt(lang === "mm" ? "User ID အသစ် ရိုက်ထည့်ပါ (ဥပမာ- sr3):" : "Enter New User ID (e.g. sr3):");
+    if(!uid || !uid.trim()) return;
+    uid = uid.trim().toLowerCase();
+    if((db.users || []).some(function(x){ return x.user.toLowerCase() === uid; })){
+      alert("⚠ ဤ User ID ရှိပြီးသား ဖြစ်ပါသည်!");
+      return;
+    }
+    var pw = prompt(lang === "mm" ? "Password ရိုက်ထည့်ပါ:" : "Enter Password:", "1234") || "1234";
+    var rl = prompt(lang === "mm" ? "Role Level ရိုက်ထည့်ပါ (Admin, Manager, SR, Warehouse):" : "Enter Role Level:", "SR") || "SR";
+    if(db.roleLevels.indexOf(rl) === -1) db.roleLevels.push(rl);
+    var baseP = JSON.parse(JSON.stringify((db.perms && db.perms[rl]) ? db.perms[rl] : {}));
+    db.users.push({ user: uid, pass: pw, role: rl, name: uid.toUpperCase(), customPerms: baseP });
+    db.deleted = (db.deleted || []).filter(function(d){ return String(d).toLowerCase() !== uid; });
+    _selectedStaffIdx = db.users.length - 1;
+    save(false);
+    drawUsr(document.getElementById("main-area"));
+  };
+
+  window.gxSaveAll = function(){
+    var uObj = (db.users || [])[_selectedStaffIdx];
+    if(uObj){
+      var pwEl = document.getElementById("gx-pw");
+      var nmEl = document.getElementById("gx-nm");
+      var rlEl = document.getElementById("gx-rl");
+      if(pwEl && pwEl.value.trim()) uObj.pass = pwEl.value.trim();
+      if(nmEl) uObj.name = nmEl.value.trim() || uObj.user.toUpperCase();
+      if(rlEl && uObj.user !== "boss") uObj.role = rlEl.value;
+    }
+    save(false);
+    if(db.lic && db.lic.key){
+      var kC = cleanKeyPath(db.lic.key);
+      var FB = "https://omni-mini-erp-default-rtdb" + ".asia-southeast1.firebasedatabase.app";
+      fetch(FB + "/omini_tenants/" + kC + "/perms.json", {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(db.perms || {})
+      }).catch(function(){});
+      fetch(FB + "/omini_tenants/" + kC + "/users.json", {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(db.users || [])
+      }).catch(function(){});
+    }
+    showSaveToast(lang === "mm" ? "✅ User Rights & On/Off Permissions သိမ်းဆည်းပြီးပါပြီ!" : "✅ Saved User Rights & Permissions!");
+    drawUsr(document.getElementById("main-area"));
+  };
+
+  window.gxDeleteStaff = function(){
+    var uObj = (db.users || [])[_selectedStaffIdx];
+    if(!uObj || uObj.user === "boss"){ alert("⚠️ Boss Account ကို ဖျက်၍ မရပါ!"); return; }
+    if(!confirm("[" + uObj.user + "] ကို ဖျက်ပစ်မှာ သေချာပါသလား?")) return;
+    trackDel(uObj.user);
+    db.users.splice(_selectedStaffIdx, 1);
+    _selectedStaffIdx = 0;
+    save(false);
+    drawUsr(document.getElementById("main-area"));
+  };
+
+  window.drawUsr = function(m){
+    if(!usrUnlocked){
+      document.getElementById("usr-lock-mod").classList.remove("hidden");
+      m.innerHTML = "<div class='h1'><span>🔐 " + L("usr") + " (Locked)</span><button type='button' class='btn bp' onclick='document.getElementById(\"usr-lock-mod\").classList.remove(\"hidden\")'>🔓 Enter Password</button></div>";
+      return;
+    }
+    var users = db.users || [];
+    if(_selectedStaffIdx >= users.length) _selectedStaffIdx = 0;
+    var curU = users[_selectedStaffIdx] || { user:"boss", pass:"1234", role:"Boss", name:"Boss" };
+    var isBossUser = (curU.user === "boss" || curU.role === "Boss");
+
+    var usersListHtml = users.map(function(u, idx){
+      var act = idx === _selectedStaffIdx ? " act" : "";
+      return "<div class='gx-u-item" + act + "' onclick='gxSelectStaff(" + idx + ")'>" +
+        "<div><div>👤 " + u.user + "</div><div style='font-size:10px;opacity:0.8'>" + (u.name || "-") + "</div></div>" +
+        "<span class='badge' style='background:#0f172a;color:#38bdf8'>" + u.role + "</span>" +
+      "</div>";
+    }).join("");
+
+    var roleOpts = (db.roleLevels || ["Boss","Admin","Manager","SR","Warehouse"]).map(function(r){
+      return "<option value='" + r + "' " + (curU.role === r ? "selected" : "") + ">" + r + "</option>";
+    }).join("");
+
+    var activeMap = isBossUser ? {} : (curU.customPerms || (db.perms && db.perms[curU.role]) || {});
+    var sectionsHtml = PERM_DEFS.map(function(g){
+      var gTitle = g.grp[lang] || g.grp.en;
+      var cards = g.items.map(function(it){
+        var lbl = it[lang] || it.en;
+        var isOn = isBossUser ? true : !!activeMap[it.k];
+        return "<div class='gx-sw-card'>" +
+          "<span style='font-size:11.5px;font-weight:600;color:#1e293b'>" + lbl + "</span>" +
+          "<button type='button' class='gx-tgl " + (isOn ? "on" : "off") + "' " + (isBossUser ? "disabled" : ("onclick='gxTogglePerm(\"" + it.k + "\")'")) + ">" + (isOn ? "On" : "Off") + "</button>" +
+        "</div>";
+      }).join("");
+      return "<div class='gx-sec'><div class='gx-sec-title'>" + gTitle + "</div><div class='gx-sw-grid'>" + cards + "</div></div>";
+    }).join("");
+
+    m.innerHTML =
+      "<div class='h1'><span>🔐 " + L("usr") + " (On / Off Access Control & Bilingual Translation)</span>" +
+        "<div style='display:flex;gap:5px;flex-wrap:wrap'>" +
+          "<button type='button' class='btn bp' onclick='gxAddNewStaff()'>+ Add User</button>" +
+          "<button type='button' class='btn' onclick='gxSetAllPerms(true)'>✅ All On</button>" +
+          "<button type='button' class='btn' onclick='gxSetAllPerms(false)'>🚫 All Off</button>" +
+          "<button type='button' class='btn bg' onclick='gxSaveAll()'>💾 Save Rights</button>" +
+          "<button type='button' class='btn br' onclick='usrUnlocked=false;go(\"dash\")'>🔒 Lock</button>" +
+        "</div>" +
+      "</div>" +
+      "<div class='gx-wrap'>" +
+        "<div class='gx-side'>" +
+          "<div class='gx-side-hdr'><span>👥 Users List (" + users.length + ")</span><button type='button' class='btn bg' style='padding:2px 7px;font-size:11px' onclick='gxAddNewStaff()'>+</button></div>" +
+          "<div style='overflow-y:auto;flex:1'>" + usersListHtml + "</div>" +
+        "</div>" +
+        "<div class='gx-main'>" +
+          "<div class='gx-prof'>" +
+            "<div class='frow'><label>User ID:</label><input value='" + curU.user + "' readonly style='background:#e2e8f0;font-weight:bold'></div>" +
+            "<div class='frow'><label>Password:</label><input id='gx-pw' value='" + curU.pass + "' style='font-weight:bold'></div>" +
+            "<div class='frow'><label>Role Level:</label><select id='gx-rl' " + (isBossUser ? "disabled" : "") + " onchange='db.users[" + _selectedStaffIdx + "].role=this.value;db.users[" + _selectedStaffIdx + "].customPerms=JSON.parse(JSON.stringify(db.perms[this.value]||{}));drawUsr(document.getElementById(\"main-area\"))'>" + roleOpts + "</select></div>" +
+            "<div class='frow' style='grid-column:span 2'><label>Staff Name:</label><input id='gx-nm' value='" + (curU.name || "") + "'></div>" +
+            "<div style='display:flex;justify-content:flex-end;align-items:center'>" +
+              (!isBossUser ? "<button type='button' class='btn br' onclick='gxDeleteStaff()'>🗑️ Delete User</button>" : "<span class='badge' style='background:#fef3c7;color:#92400e'>👑 Full Owner Access</span>") +
+            "</div>" +
+          "</div>" +
+          sectionsHtml +
+        "</div>" +
+      "</div>";
+  };
+})();
+/* =========================================================================
+   OMINI ERP V.86.0 — DIRECT 58MM / 80MM THERMAL SLIP & BLUETOOTH ESC/POS PRINT
+   ========================================================================= */
+(function addDirectThermalSlipPrintV86(){
+  try {
+    // 1. Direct 58mm or 80mm Thermal Slip Print Function
+    window.directThermalSlipPrint = function(mmWidth){
+      var v = curPrintVou;
+      if(!v && Array.isArray(db.vous) && db.vous.length) v = db.vous[0];
+      if(!v){ alert("⚠ Print ထုတ်ရန် ဘောက်ချာ မရှိသေးပါ!"); return; }
+
+      var wMm = (mmWidth === 58) ? 58 : 80;
+      var szKey = (wMm === 58) ? "paper-58mm" : "paper-80mm";
+      if(!db.printCfg) db.printCfg = {};
+      db.printCfg.size = szKey;
+      db.printCfg.customMm = wMm;
+      db.printCfg.marginMm = 1;
+      save(true);
+
+      var szSel = document.getElementById("p-sz-sel");
+      if(szSel) szSel.value = szKey;
+
+      curPrintVou = v;
+      renderPrintInvoice();
+
+      // Inject exact zero-margin thermal roll CSS so Windows/Android prints cleanly with no extra blank paper
+      var stTag = document.getElementById("any-printer-page-css");
+      if(!stTag){
+        stTag = document.createElement("style");
+        stTag.id = "any-printer-page-css";
+        document.head.appendChild(stTag);
+      }
+      stTag.innerHTML = "@media print { @page { size: " + wMm + "mm auto; margin: 1mm; } body, #pmod, #p-body { background: #fff !important; padding: 0 !important; margin: 0 !important; } #p-body > div { width: " + (wMm - 2) + "mm !important; max-width: " + (wMm - 2) + "mm !important; margin: 0 !important; padding: 2px !important; font-family: monospace, sans-serif !important; } }";
+
+      setTimeout(function(){ window.print(); }, 220);
+    };
+
+    // 2. Direct Bluetooth ESC/POS Text Slip (For Android RawBT / Bluetooth Thermal Printer)
+    window.sendBluetoothEscPosSlip = function(){
+      var v = curPrintVou;
+      if(!v && Array.isArray(db.vous) && db.vous.length) v = db.vous[0];
+      if(!v){ alert("⚠ ဘောက်ချာ မရှိသေးပါ!"); return; }
+
+      var comp = (db.lic && db.lic.comp) ? db.lic.comp : "OMINI ERP";
+      var addr = (db.lic && db.lic.addr) ? db.lic.addr : "";
+      var phone = (db.lic && db.lic.phone) ? db.lic.phone : "";
+      var line = "--------------------------------\n";
+      var txt = "";
+      txt += comp + "\n";
+      if(addr && addr !== "-") txt += addr + "\n";
+      if(phone) txt += "Tel: " + phone + "\n";
+      txt += line;
+      txt += "No: " + v.no + "  Date: " + v.date + "\n";
+      txt += "Customer: " + v.party + "\n";
+      txt += "Pay: " + v.pay + "\n";
+      txt += line;
+      (v.items || []).forEach(function(r){
+        txt += r.name + "\n";
+        txt += "  " + r.qty + " " + r.unit + " x " + Number(r.price).toLocaleString() + " = " + Number(r.amt).toLocaleString() + "\n";
+      });
+      txt += line;
+      txt += "Sub Total : " + Number(v.sub || 0).toLocaleString() + " Ks\n";
+      if(Number(v.disc) > 0) txt += "Discount  : -" + Number(v.disc).toLocaleString() + " Ks\n";
+      txt += "NET TOTAL : " + Number(v.net || 0).toLocaleString() + " Ks\n";
+      txt += "Paid      : " + Number(v.paid || 0).toLocaleString() + " Ks\n";
+      txt += "Due       : " + Number(v.due || 0).toLocaleString() + " Ks\n";
+      txt += line;
+      txt += ((db.printCfg && db.printCfg.footerNote) || "Thank You!") + "\n\n\n";
+
+      // Try RawBT Android Bluetooth Print Intent first, fallback to clipboard/download
+      var rawbtUrl = "rawbt:" + encodeURIComponent(txt);
+      var isAndroid = /Android/i.test(navigator.userAgent || "");
+      if(isAndroid){
+        window.location.href = rawbtUrl;
+        showSaveToast("📲 Bluetooth Thermal Printer (RawBT) သို့ ပို့နေပါသည်...");
+      } else {
+        if(navigator.clipboard) navigator.clipboard.writeText(txt).catch(function(){});
+        directThermalSlipPrint(80);
+      }
+    };
+
+    // 3. Inject 1-Click Direct Slip Buttons into Print Preview Header Bar
+    var pmodHdr = document.querySelector("#pmod .mh div");
+    if(pmodHdr && !document.getElementById("btn-slip-80")){
+      var b80 = document.createElement("button");
+      b80.type = "button"; b80.id = "btn-slip-80";
+      b80.className = "btn bp";
+      b80.innerText = "🧾 80mm Slip";
+      b80.onclick = function(){ directThermalSlipPrint(80); };
+
+      var b58 = document.createElement("button");
+      b58.type = "button"; b58.id = "btn-slip-58";
+      b58.className = "btn bp";
+      b58.innerText = "🧾 58mm Slip";
+      b58.onclick = function(){ directThermalSlipPrint(58); };
+
+      var bBt = document.createElement("button");
+      bBt.type = "button"; bBt.id = "btn-bt-esc";
+      bBt.className = "btn bg";
+      bBt.innerText = "📲 BT Printer";
+      bBt.onclick = sendBluetoothEscPosSlip;
+
+      pmodHdr.insertBefore(bBt, pmodHdr.firstChild);
+      pmodHdr.insertBefore(b58, pmodHdr.firstChild);
+      pmodHdr.insertBefore(b80, pmodHdr.firstChild);
+    }
+  } catch(e){}
+})();
 </script>
 </body>
 </html>
