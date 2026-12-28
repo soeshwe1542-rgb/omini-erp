@@ -7536,6 +7536,156 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     addOpeningLevel1Btn();
   }, 300);
 })();
+  /* =========================================================================
+   OMINI ERP V.75.0 — FIX STOCK STATUS "NO PRODUCTS FOUND" & MULTI-UNIT MATRIX
+   ========================================================================= */
+(function fixStockStatusDisplayV75(){
+  function getProductUnitTiers(item){
+    if(!item) return [{ name: "PCS", conv: 1 }];
+    var raw = (Array.isArray(item.tiers) && item.tiers.length) ? item.tiers :
+              ((Array.isArray(item.units) && item.units.length) ? item.units : []);
+    if(raw.length > 0){
+      return raw.map(function(u){
+        return {
+          name: String(u.unit || u.name || "PCS").trim().toUpperCase(),
+          conv: Math.max(1, Number(u.conv || u.qty || 1))
+        };
+      }).sort(function(a, b){ return b.conv - a.conv; });
+    }
+    var arr = [];
+    if(item.u1 && Number(item.conv) > 1) arr.push({ name: String(item.u1).trim().toUpperCase(), conv: Number(item.conv) });
+    arr.push({ name: String(item.u2 || item.unit || "PCS").trim().toUpperCase(), conv: 1 });
+    return arr;
+  }
+
+  function formatUnitPricesHtml(item){
+    var tiers = getProductUnitTiers(item);
+    return tiers.map(function(t){
+      var rawObj = (item.tiers || item.units || []).find(function(x){
+        return String(x.unit || x.name || "").trim().toUpperCase() === t.name;
+      }) || {};
+      var b = Number(rawObj.buy || rawObj.bPrice || item.bPrice || 0).toLocaleString();
+      var s = Number(rawObj.sell || rawObj.sPrice || item.sPrice || 0).toLocaleString();
+      return "<span style='display:inline-block;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:5px;padding:1px 6px;margin:1px;font-size:11px'><b>" + t.name + ":</b> B=" + b + " / S=" + s + "</span>";
+    }).join(" ");
+  }
+
+  function renderFullStockStatusTable(){
+    try {
+      var mainEl = document.querySelector(".main");
+      if(!mainEl) return;
+      var tbl = mainEl.querySelector("table");
+      if(!tbl) return;
+
+      var firstRow = tbl.querySelector("tr");
+      if(!firstRow || firstRow.cells.length < 5) return;
+
+      // Identify Stock Status table by checking "Unit Prices" and "Stock Value" headers
+      var hdrTxt = firstRow.innerText || "";
+      if(hdrTxt.indexOf("Unit Prices") === -1 || hdrTxt.indexOf("Stock Value") === -1) return;
+
+      var items = (typeof db !== "undefined" && Array.isArray(db.items)) ? db.items : [];
+      var sig = "V75|" + items.length + "|" + JSON.stringify(items.map(function(x){ return [x.code, x.stock, x.qty, x.op]; }));
+      if(tbl.dataset.v75Sig === sig) return;
+
+      // Collect all distinct units across all products (largest first, PCS last)
+      var unitCols = [];
+      var unitConvRank = {};
+      var parsedItems = items.map(function(item){
+        var tiers = getProductUnitTiers(item);
+        var totalBase = Number(item.stock !== undefined ? item.stock : (item.qty || item.op || 0)) || 0;
+        var rem = Math.abs(totalBase);
+        var sgn = totalBase < 0 ? -1 : 1;
+        var qMap = {};
+
+        for(var u = 0; u < tiers.length; u++){
+          var uName = tiers[u].name;
+          var q = (u === tiers.length - 1) ? rem : Math.floor(rem / tiers[u].conv);
+          if(u < tiers.length - 1) rem = rem % tiers[u].conv;
+          qMap[uName] = sgn * q;
+          if(unitCols.indexOf(uName) === -1) unitCols.push(uName);
+          unitConvRank[uName] = Math.max(unitConvRank[uName] || 0, tiers[u].conv);
+        }
+
+        // Calculate stock value
+        var basePrice = Number(item.bPrice || 0);
+        if(!basePrice && Array.isArray(item.tiers) && item.tiers.length){
+          var smallest = item.tiers[item.tiers.length - 1];
+          basePrice = Number(smallest.buy || smallest.bPrice || 0);
+        }
+        var stockVal = totalBase * basePrice;
+
+        return { item: item, totalBase: totalBase, qMap: qMap, stockVal: stockVal };
+      });
+
+      if(unitCols.length === 0) unitCols = ["PCS"];
+      unitCols.sort(function(a, b){
+        if(a === "PCS") return 1;
+        if(b === "PCS") return -1;
+        return (unitConvRank[b] || 1) - (unitConvRank[a] || 1);
+      });
+
+      // Rebuild Header cleanly
+      var unitHeadersHtml = unitCols.map(function(u){
+        return "<th style='text-align:center'>" + u + "</th>";
+      }).join("");
+
+      firstRow.innerHTML =
+        "<th>Code</th>" +
+        "<th>Product Name</th>" +
+        unitHeadersHtml +
+        "<th style='text-align:center'>Total Base</th>" +
+        "<th>Unit Prices (Buy/Sell)</th>" +
+        "<th style='text-align:right'>Stock Value</th>" +
+        "<th style='text-align:center'>Detail</th>";
+
+      // Remove old body rows
+      while(tbl.rows.length > 1){
+        tbl.deleteRow(1);
+      }
+
+      var grandTotalValue = 0;
+      if(parsedItems.length === 0){
+        var emptyTr = tbl.insertRow(-1);
+        var emptyTd = emptyTr.insertCell(0);
+        emptyTd.colSpan = 6 + unitCols.length;
+        emptyTd.style.textAlign = "center";
+        emptyTd.style.padding = "18px";
+        emptyTd.innerText = "No Products Found";
+      } else {
+        parsedItems.forEach(function(entry){
+          grandTotalValue += entry.stockVal;
+          var tr = tbl.insertRow(-1);
+          var unitCellsHtml = unitCols.map(function(uCol){
+            if(Object.prototype.hasOwnProperty.call(entry.qMap, uCol)){
+              return "<td style='text-align:center'><b style='font-size:13px;color:#0f172a'>" + Number(entry.qMap[uCol]).toLocaleString() + "</b></td>";
+            }
+            return "<td style='text-align:center'></td>";
+          }).join("");
+
+          tr.innerHTML =
+            "<td><b>" + (entry.item.code || "") + "</b></td>" +
+            "<td>" + (entry.item.name || "") + "</td>" +
+            unitCellsHtml +
+            "<td style='text-align:center'><b>" + Number(entry.totalBase).toLocaleString() + "</b></td>" +
+            "<td>" + formatUnitPricesHtml(entry.item) + "</td>" +
+            "<td style='text-align:right;font-weight:700;color:#059669'>" + Math.round(entry.stockVal).toLocaleString() + " Ks</td>" +
+            "<td style='text-align:center'><button type='button' class='btn' style='padding:3px 8px;font-size:11px' onclick=\"alert('Product: " + (entry.item.name || "") + "\\nTotal Base: " + entry.totalBase + "')\">View</button></td>";
+        });
+      }
+
+      // Update Top Total Stock Value Badge
+      var topBadge = mainEl.querySelector("div");
+      if(topBadge && topBadge.innerText.indexOf("Total Stock Value:") !== -1){
+        topBadge.innerHTML = topBadge.innerHTML.replace(/Total Stock Value:\s*[0-9,]+\s*Ks/, "Total Stock Value: <b>" + Math.round(grandTotalValue).toLocaleString() + " Ks</b>");
+      }
+
+      tbl.dataset.v75Sig = sig;
+    } catch(e){}
+  }
+
+  setInterval(renderFullStockStatusTable, 300);
+})();
 </script>
 </body>
 </html>
