@@ -8096,6 +8096,136 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     } catch(err){}
   }, 350);
 })();
+  /* =========================================================================
+   OMINI ERP V.68.0 — MIRROR EXACT UNIT STOCK FROM DETAIL TIERS & VOUCHERS
+   ========================================================================= */
+(function syncStockFromVouchersAndTiersV68(){
+  // Calculate exact entered unit quantities directly from Opening Stock, Purchase, Return, Sale & Adjustment vouchers
+  function computeExactUnitMap(item){
+    var map = {};
+    var code = String(item.code || "").trim();
+    var tiers = Array.isArray(item.tiers) && item.tiers.length ? item.tiers :
+                (Array.isArray(item.units) && item.units.length ? item.units : []);
+
+    // Initialize only the units that belong to THIS product
+    tiers.forEach(function(u){
+      var un = String(u.unit || u.name || "").trim().toUpperCase();
+      if(un) map[un] = 0;
+    });
+
+    // If exactUnitStock was saved directly, merge it
+    if(item.exactUnitStock && typeof item.exactUnitStock === "object"){
+      Object.keys(item.exactUnitStock).forEach(function(k){
+        map[k.toUpperCase()] = Number(item.exactUnitStock[k]) || 0;
+      });
+    }
+
+    // Sum actual quantities per unit from all recorded vouchers (Opening, Purchase, Sale, Return)
+    if(typeof db !== "undefined" && Array.isArray(db.vous)){
+      var hasVoucherQty = false;
+      var vMap = {};
+      Object.keys(map).forEach(function(k){ vMap[k] = 0; });
+
+      db.vous.forEach(function(v){
+        if(!v || !Array.isArray(v.items)) return;
+        var t = String(v.type || "").toLowerCase();
+        var sign = (t.indexOf("sale") !== -1 && t.indexOf("ret") === -1) ? -1 :
+                   (t.indexOf("pur") !== -1 && t.indexOf("ret") !== -1) ? -1 : 1;
+        v.items.forEach(function(line){
+          if(String(line.code || "").trim() === code){
+            var uName = String(line.unit || line.u || "").trim().toUpperCase();
+            var q = Number(line.qty || 0);
+            if(uName && q !== 0){
+              hasVoucherQty = true;
+              vMap[uName] = (vMap[uName] || 0) + (sign * q);
+            }
+          }
+        });
+      });
+
+      if(hasVoucherQty && (!item.exactUnitStock || Object.keys(item.exactUnitStock).length === 0)){
+        map = vMap;
+      }
+    }
+    return map;
+  }
+
+  setInterval(function(){
+    try {
+      var mainEl = document.querySelector(".main");
+      if(!mainEl) return;
+      var tbls = mainEl.querySelectorAll("table");
+
+      for(var t = 0; t < tbls.length; t++){
+        var tbl = tbls[t];
+        var firstRow = tbl.querySelector("tr");
+        if(!firstRow || firstRow.cells.length < 5) continue;
+
+        var baseIdx = -1;
+        for(var k = 0; k < firstRow.cells.length; k++){
+          if(firstRow.cells[k].innerText.indexOf("Total Base") !== -1){
+            baseIdx = k;
+            break;
+          }
+        }
+        if(baseIdx <= 2) continue;
+
+        var rows = tbl.querySelectorAll("tr");
+        var unitCols = [];
+        var entries = [];
+
+        for(var r = 1; r < rows.length; r++){
+          var row = rows[r];
+          if(row.cells.length <= baseIdx) continue;
+          var code = (row.cells[0].innerText || "").trim();
+          var item = (typeof db !== "undefined" && Array.isArray(db.items))
+            ? db.items.find(function(x){ return String(x.code || "").trim() === code; })
+            : null;
+          if(!item) continue;
+
+          var qMap = computeExactUnitMap(item);
+          Object.keys(qMap).forEach(function(u){
+            if(unitCols.indexOf(u) === -1) unitCols.push(u);
+          });
+          entries.push({ row: row, qMap: qMap });
+        }
+
+        if(unitCols.length === 0) continue;
+        var sig = unitCols.join(",") + "|" + JSON.stringify(entries.map(function(e){ return e.qMap; }));
+        if(tbl.dataset.v68Sig === sig) continue;
+
+        // Rebuild Header
+        for(var delH = baseIdx - 1; delH >= 2; delH--) firstRow.deleteCell(delH);
+        for(var insH = unitCols.length - 1; insH >= 0; insH--){
+          var th = document.createElement("th");
+          th.innerText = unitCols[insH];
+          th.style.textAlign = "center";
+          firstRow.insertBefore(th, firstRow.cells[2]);
+        }
+
+        // Rebuild Rows (blank for units not used by this product)
+        for(var eIdx = 0; eIdx < entries.length; eIdx++){
+          var ent = entries[eIdx];
+          var tr = ent.row;
+          for(var delC = baseIdx - 1; delC >= 2; delC--) tr.deleteCell(delC);
+          for(var insC = unitCols.length - 1; insC >= 0; insC--){
+            var uName = unitCols[insC];
+            var td = document.createElement("td");
+            td.style.textAlign = "center";
+            if(Object.prototype.hasOwnProperty.call(ent.qMap, uName)){
+              td.innerHTML = "<b style='font-size:13px;color:#0f172a'>" + Number(ent.qMap[uName]).toLocaleString() + "</b>";
+            } else {
+              td.innerHTML = "";
+            }
+            tr.insertBefore(td, tr.cells[2]);
+          }
+        }
+
+        tbl.dataset.v68Sig = sig;
+      }
+    } catch(err){}
+  }, 300);
+})();
 </script>
 </body>
 </html>
