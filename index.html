@@ -8397,6 +8397,91 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     if(typeof _prevRunSync === "function") _prevRunSync(isSilent, forcePush);
   };
 })();
+  /* =========================================================================
+   OMINI ERP V.105.0 — UNIFIED SINGLE-DEVICE LOCK (NO SELF-KICK BUG)
+   ========================================================================= */
+(function fixUnifiedSingleDeviceLockV105(){
+  var DB_URL = "https://omni-mini-erp-default-rtdb" + ".asia-southeast1.firebasedatabase.app";
+
+  // 1. Create ONE unified Device ID & overwrite all old ID keys so they never conflict
+  var UNIFIED_DEV_ID = localStorage.getItem("omini_unified_dev_id");
+  if(!UNIFIED_DEV_ID){
+    UNIFIED_DEV_ID = "DEV-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).substring(2,6).toUpperCase();
+    localStorage.setItem("omini_unified_dev_id", UNIFIED_DEV_ID);
+  }
+  localStorage.setItem("omini_v48_dev", UNIFIED_DEV_ID);
+  localStorage.setItem("omini_v49_dev", UNIFIED_DEV_ID);
+  localStorage.setItem("omini_v53_hw_id", UNIFIED_DEV_ID);
+  localStorage.setItem("omini_v36_dev_id", UNIFIED_DEV_ID);
+  localStorage.setItem("omini_permanent_dev_id", UNIFIED_DEV_ID);
+  window.getDeviceId = function(){ return UNIFIED_DEV_ID; };
+
+  function normKey(k){
+    return String(k || "DEMO-TRIAL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "_");
+  }
+
+  // 2. Clear ALL old conflicting intervals (including V.48, V.49, V.53, V.104)
+  for(var i = 1; i < 99999; i++){
+    clearInterval(i);
+  }
+
+  // 3. Single clean Heartbeat + Real Other-Device Check (Runs every 5 seconds)
+  setInterval(function(){
+    if(!user || !user.user || !db || !db.lic || !db.lic.key) return;
+    var kC = normKey(db.lic.key);
+    var uid = user.user.trim().toLowerCase();
+    var lockUrl = DB_URL + "/omini_tenants/" + kC + "/liveLock/" + uid + ".json";
+
+    fetch(lockUrl)
+      .then(function(r){ return r.json(); })
+      .then(function(remote){
+        // Kick ONLY if a genuinely DIFFERENT device claimed lock within the last 20 seconds
+        if(remote && remote.dev && remote.dev !== UNIFIED_DEV_ID && (Date.now() - (remote.ts || 0)) < 20000){
+          user = null;
+          usrUnlocked = false;
+          localStorage.removeItem("omini_active_uid");
+          document.getElementById("log-box").classList.remove("hidden");
+          if(typeof sync3DWall === "function") sync3DWall();
+          alert("⛔ ဤ Account [" + uid.toUpperCase() + "] ကို အခြားစက် (" + remote.dev + ") တွင် ဝင်ရောက်အသုံးပြုနေပါသဖြင့် ဤစက်မှ ထွက်လိုက်ပါပြီ!");
+          return;
+        }
+        // Otherwise refresh THIS device's lock cleanly
+        fetch(lockUrl, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dev: UNIFIED_DEV_ID, ts: Date.now() })
+        }).catch(function(){});
+      }).catch(function(){});
+  }, 5000);
+
+  // 4. Keep silent background data & permission sync running every 6 seconds without kicking or resetting page
+  setInterval(function(){
+    if(!user || !db || !db.lic || !db.lic.key) return;
+    var kC = normKey(db.lic.key);
+    fetch(DB_URL + "/omini_tenants/" + kC + ".json")
+      .then(function(r){ return r.json(); })
+      .then(function(remote){
+        if(remote && typeof remote === "object"){
+          if(typeof applyMergedCloudPayload === "function") applyMergedCloudPayload(remote, false);
+          if(Array.isArray(remote.users) && remote.users.length){
+            db.users = remote.users;
+            var me = remote.users.find(function(x){ return String(x.user||"").trim().toLowerCase() === String(user.user||"").trim().toLowerCase(); });
+            if(me){
+              user.role = me.role;
+              user.customPerms = me.customPerms || {};
+              var isBoss = (String(user.user||"").toLowerCase() === "boss" || user.role === "Boss");
+              document.querySelectorAll("#menu-box .tile").forEach(function(tile){
+                var p = tile.getAttribute("data-p");
+                if(p) tile.style.display = (isBoss || window.hasPerm("m_" + p)) ? "flex" : "none";
+              });
+            }
+          }
+          try { localStorage.setItem("omini_v20_db", JSON.stringify(db)); } catch(e){}
+          if(typeof updateDueAlarmBadge === "function") updateDueAlarmBadge();
+        }
+      }).catch(function(){});
+  }, 6000);
+})();
 </script>
 </body>
 </html>
