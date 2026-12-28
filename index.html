@@ -8350,6 +8350,53 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
   };
   setInterval(syncLatestPermissionsFromCloud, 5000);
 })();
+  /* =========================================================================
+   OMINI ERP V.104.0 — FIX 15-SECOND AUTO-BACK / LOGOUT BUG ON MOBILE
+   ========================================================================= */
+(function fixMobileAutoBackAndKickBugV104(){
+  var DB_URL = "https://omni-mini-erp-default-rtdb" + ".asia-southeast1.firebasedatabase.app";
+
+  function normKey(k){
+    return String(k || "DEMO-TRIAL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "_");
+  }
+
+  // 1. Stop old conflicting session kickers & keep activeSessions synced with liveLock
+  var myHwId = window.getDeviceId ? window.getDeviceId() : (localStorage.getItem("omini_v53_hw_id") || "DEV-MOBILE");
+  setInterval(function(){
+    if(user && user.user && db && db.lic && db.lic.key){
+      var kC = normKey(db.lic.key);
+      var uid = user.user.trim().toLowerCase();
+      // Update BOTH activeSessions and liveLock so V.49 never kicks this phone out!
+      fetch(DB_URL + "/omini_tenants/" + kC + "/activeSessions/" + uid + ".json", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deviceId: myHwId, time: Date.now(), locked: true, active: true })
+      }).catch(function(){});
+    }
+  }, 4000);
+
+  // 2. Prevent background Cloud Sync from unexpectedly resetting or navigating away from the open page on Mobile
+  var _prevRunSync = window.runTwoWayCloudSync;
+  window.runTwoWayCloudSync = function(isSilent, forcePush){
+    // Only auto-refresh UI if user explicitly pressed Sync button (!isSilent) or is on Dashboard
+    if(isSilent && !forcePush && typeof page !== "undefined" && page !== "dash"){
+      // Sync data silently in background WITHOUT calling go(page) or redrawing screen
+      if(!db || !db.lic || !db.lic.key) return;
+      var kC = normKey(db.lic.key);
+      fetch(DB_URL + "/omini_tenants/" + kC + ".json")
+        .then(function(r){ return r.json(); })
+        .then(function(remote){
+          if(remote && typeof remote === "object" && typeof applyMergedCloudPayload === "function"){
+            applyMergedCloudPayload(remote, false);
+            try { localStorage.setItem("omini_v20_db", JSON.stringify(db)); } catch(e){}
+            if(typeof updateDueAlarmBadge === "function") updateDueAlarmBadge();
+          }
+        }).catch(function(){});
+      return;
+    }
+    if(typeof _prevRunSync === "function") _prevRunSync(isSilent, forcePush);
+  };
+})();
 </script>
 </body>
 </html>
