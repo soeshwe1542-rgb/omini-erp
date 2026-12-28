@@ -7761,6 +7761,41 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     } catch(e){}
   }, 300);
 })();
+  /* =========================================================================
+   OMINI ERP V.64.0 — FORCE "(Qty)" ON ALL UNIT HEADER CELLS (THEAD & TBODY)
+   ========================================================================= */
+(function forceQtyInAllUnitHeaders(){
+  setInterval(function(){
+    try {
+      var mainEl = document.querySelector(".main");
+      if(!mainEl) return;
+      var tbls = mainEl.querySelectorAll("table");
+      for(var t = 0; t < tbls.length; t++){
+        var tbl = tbls[t];
+        var firstRow = tbl.querySelector("tr");
+        if(!firstRow || firstRow.cells.length < 6) continue;
+
+        // Check if this is the Stock Status table (has "Total Base" header)
+        var baseIdx = -1;
+        for(var k = 0; k < firstRow.cells.length; k++){
+          if(firstRow.cells[k].innerText.indexOf("Total Base") !== -1){
+            baseIdx = k;
+            break;
+          }
+        }
+        if(baseIdx <= 2) continue;
+
+        for(var c = 2; c < baseIdx; c++){
+          var cell = firstRow.cells[c];
+          var txt = (cell.innerText || "").trim();
+          if(txt && txt.indexOf("(Qty)") === -1){
+            cell.innerHTML = txt + "<br><span style='font-size:10px;font-weight:700;color:#bae6fd'>(Qty)</span>";
+          }
+        }
+      }
+    } catch(e){}
+  }, 300);
+})();
 </script>
 </body>
 </html>
