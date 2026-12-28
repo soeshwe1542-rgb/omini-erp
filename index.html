@@ -7633,6 +7633,104 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     }
   } catch(e){}
 })();
+  /* =========================================================================
+   OMINI ERP V.87.0 — TRUE FULLSCREEN 3D ANIMATED MENU-ONLY WALL
+   ========================================================================= */
+(function enforceTrue3DMenuOnlyWallV87(){
+  try {
+    var st = document.createElement("style");
+    st.innerHTML = "" +
+      "@keyframes v87GridMove{0%{background-position:0 0}100%{background-position:50px 50px}}" +
+      "@keyframes v87CardFloat{0%,100%{transform:perspective(700px) rotateX(2deg) translateY(0)}50%{transform:perspective(700px) rotateX(0deg) translateY(-5px)}}" +
+      "body.v87-menu-only .wrap { display: none !important; visibility: hidden !important; }" +
+      "body.v87-menu-only #menu-box {" +
+        "display: grid !important;" +
+        "position: fixed !important;" +
+        "top: 50px !important; left: 0 !important; right: 0 !important; bottom: 26px !important;" +
+        "width: 100vw !important; max-width: 100vw !important; height: calc(100vh - 76px) !important; max-height: none !important;" +
+        "border-radius: 0 !important; border: none !important;" +
+        "background: radial-gradient(circle at 18% 20%, rgba(56,189,248,0.22) 0%, transparent 45%), radial-gradient(circle at 82% 80%, rgba(16,185,129,0.20) 0%, transparent 45%), linear-gradient(135deg, #020617 0%, #0f172a 50%, #1e3a8a 100%) !important;" +
+        "background-size: 100% 100%, 100% 100%, 100% 100% !important;" +
+        "padding: 24px 6vw !important;" +
+        "grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;" +
+        "gap: 16px !important; align-content: start !important; z-index: 9000 !important;" +
+        "overflow-y: auto !important;" +
+      "}" +
+      "body.v87-menu-only #menu-box .tile {" +
+        "height: 96px !important; border-radius: 18px !important;" +
+        "border: 1.5px solid rgba(255,255,255,0.3) !important;" +
+        "box-shadow: 0 12px 24px rgba(0,0,0,0.45), inset 0 2px 0 rgba(255,255,255,0.35) !important;" +
+        "animation: v87CardFloat 4.5s ease-in-out infinite !important;" +
+        "transition: transform 0.2s ease, box-shadow 0.2s ease !important;" +
+      "}" +
+      "body.v87-menu-only #menu-box .tile:hover {" +
+        "transform: perspective(700px) translateY(-6px) scale(1.06) !important;" +
+        "box-shadow: 0 18px 35px rgba(56,189,248,0.45), inset 0 2px 0 rgba(255,255,255,0.5) !important;" +
+      "}" +
+      "body.v87-menu-only #menu-box .tile span:first-child { font-size: 30px !important; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.35)); }" +
+      "body.v87-menu-only #menu-box .tile span:nth-child(2) { font-size: 12.5px !important; font-weight: 800 !important; text-shadow: 0 1px 3px rgba(0,0,0,0.4); }" +
+      "@media(max-width:850px){" +
+        "body.v87-menu-only #menu-box {" +
+          "top: 42px !important; height: calc(100vh - 68px) !important; padding: 12px 10px !important;" +
+          "grid-template-columns: repeat(3, 1fr) !important; gap: 10px !important;" +
+        "}" +
+        "body.v87-menu-only #menu-box .tile { height: 78px !important; border-radius: 14px !important; animation: none !important; }" +
+        "body.v87-menu-only #menu-box .tile span:first-child { font-size: 22px !important; }" +
+        "body.v87-menu-only #menu-box .tile span:nth-child(2) { font-size: 10.5px !important; }" +
+      "}";
+    document.head.appendChild(st);
+
+    function open3DMenuWall(){
+      document.body.classList.add("v87-menu-only");
+      var mb = document.getElementById("menu-box");
+      if(mb) mb.classList.remove("hidden");
+      var cm = document.getElementById("cur-mod");
+      if(cm) cm.innerText = "Main Menu";
+    }
+
+    function close3DMenuWall(){
+      document.body.classList.remove("v87-menu-only");
+      var mb = document.getElementById("menu-box");
+      if(mb) mb.classList.add("hidden");
+    }
+
+    // 1. Open 3D Menu-Only Wall immediately on Login / App Start
+    var _prevStartV87 = window.startApp;
+    window.startApp = function(){
+      if(typeof _prevStartV87 === "function") _prevStartV87();
+      open3DMenuWall();
+    };
+
+    // 2. When any module is opened via go(), hide the Menu Wall so that module shows cleanly
+    var _prevGoV87 = window.go;
+    window.go = function(p){
+      close3DMenuWall();
+      if(typeof _prevGoV87 === "function") _prevGoV87(p);
+    };
+
+    // 3. Top-left Menu button always toggles the Fullscreen 3D Menu-Only Wall
+    var mBtn = document.getElementById("btn-menu");
+    if(mBtn){
+      var cleanMBtn = mBtn.cloneNode(true);
+      mBtn.parentNode.replaceChild(cleanMBtn, mBtn);
+      cleanMBtn.onclick = function(){
+        if(document.body.classList.contains("v87-menu-only")) close3DMenuWall();
+        else open3DMenuWall();
+      };
+    }
+
+    // 4. Clean up on Logout
+    var oBtn = document.getElementById("btn-out");
+    if(oBtn){
+      oBtn.addEventListener("click", close3DMenuWall, true);
+    }
+
+    // If user is already logged in when script runs, activate the 3D Menu Wall right away
+    if(typeof user !== "undefined" && user){
+      open3DMenuWall();
+    }
+  } catch(e){}
+})();
 </script>
 </body>
 </html>
