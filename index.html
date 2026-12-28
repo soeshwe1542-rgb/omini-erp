@@ -7378,6 +7378,148 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     } catch(e){}
   }, 300);
 })();
+  /* =========================================================================
+   OMINI ERP V.60.0 — LEVEL 1 EDIT/ADJ TOGGLE + MULTI-UNIT STOCK BREAKDOWN
+   ========================================================================= */
+(function applyV60UnitAndStockUpgrade(){
+  // Helper: Get all units of a product sorted from largest to smallest
+  function getFullUnitHierarchy(item){
+    if(!item) return [{ name: "PCS", conv: 1 }];
+    if(Array.isArray(item.units) && item.units.length > 0){
+      return item.units
+        .map(function(u){ return { name: String(u.name || "PCS").trim(), conv: Math.max(1, Number(u.conv) || 1) }; })
+        .sort(function(a, b){ return b.conv - a.conv; });
+    }
+    var arr = [];
+    if(item.u1 && Number(item.conv) > 1) arr.push({ name: String(item.u1).trim(), conv: Number(item.conv) });
+    arr.push({ name: String(item.u2 || item.unit || "PCS").trim(), conv: 1 });
+    return arr;
+  }
+
+  setInterval(function(){
+    try {
+      var mainEl = document.querySelector(".main");
+      if(!mainEl) return;
+
+      // -------------------------------------------------------------------
+      // 1. OPENING STOCK: Unlock/Edit/Adjustment Button for Level 1 ("1")
+      // -------------------------------------------------------------------
+      var allInputs = mainEl.querySelectorAll("input");
+      for(var i = 0; i < allInputs.length; i++){
+        var inp = allInputs[i];
+        var tr = inp.closest("tr");
+        if(!tr) continue;
+        // Identify the Level 1 row by checking text "Level 1" and disabled/readonly input
+        if(tr.innerText.indexOf("Level 1") !== -1 && (inp.disabled || inp.readOnly) && !tr.querySelector(".v60-lvl1-btn")){
+          inp.style.width = "68px";
+          inp.style.fontWeight = "bold";
+
+          var editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "v60-lvl1-btn";
+          editBtn.dataset.mode = "locked";
+          editBtn.innerText = "✏️ Edit / Adj";
+          editBtn.style.cssText = "margin-left:6px;padding:4px 8px;border-radius:6px;border:1px solid #2563eb;background:#eff6ff;color:#1d4ed8;font-size:11px;font-weight:700;cursor:pointer;vertical-align:middle";
+
+          editBtn.onclick = (function(targetInp, targetBtn){
+            return function(){
+              if(targetBtn.dataset.mode === "locked"){
+                targetInp.disabled = false;
+                targetInp.readOnly = false;
+                targetInp.removeAttribute("disabled");
+                targetInp.removeAttribute("readonly");
+                targetInp.style.background = "#fef3c7";
+                targetInp.style.border = "1.5px solid #f59e0b";
+                targetInp.style.color = "#0f172a";
+                targetInp.style.opacity = "1";
+                targetInp.focus();
+                targetInp.select();
+                targetBtn.dataset.mode = "unlocked";
+                targetBtn.innerText = "🔒 Lock";
+                targetBtn.style.background = "#fef3c7";
+                targetBtn.style.borderColor = "#d97706";
+                targetBtn.style.color = "#92400e";
+              } else {
+                if(!targetInp.value || Number(targetInp.value) <= 0) targetInp.value = "1";
+                targetInp.disabled = true;
+                targetInp.readOnly = true;
+                targetInp.style.background = "#f1f5f9";
+                targetInp.style.border = "1px solid #cbd5e1";
+                targetBtn.dataset.mode = "locked";
+                targetBtn.innerText = "✏️ Edit / Adj";
+                targetBtn.style.background = "#eff6ff";
+                targetBtn.style.borderColor = "#2563eb";
+                targetBtn.style.color = "#1d4ed8";
+              }
+            };
+          })(inp, editBtn);
+
+          inp.parentNode.insertBefore(editBtn, inp.nextSibling);
+        }
+      }
+
+      // -------------------------------------------------------------------
+      // 2. STOCK STATUS: Show Each Product's Exact Units & Qty Side-by-Side
+      //    (e.g., CTN: 1 | PKT: 10 | DZ: 100 | PCS: 12)
+      // -------------------------------------------------------------------
+      var tbls = mainEl.querySelectorAll("table");
+      for(var t = 0; t < tbls.length; t++){
+        var tbl = tbls[t];
+        if(!tbl.tHead || !tbl.tBodies[0] || tbl.dataset.v60Done === "1") continue;
+        var hdr = tbl.tHead.rows[0] ? tbl.tHead.rows[0].cells : null;
+        if(!hdr || hdr.length < 6) continue;
+        if(hdr[4].innerText.indexOf("Total Base") === -1) continue;
+
+        hdr[2].innerText = "Unit အကြီး (Qty)";
+        hdr[3].innerText = "Unit ခွဲများ (Qty)";
+
+        var rows = tbl.tBodies[0].rows;
+        for(var rIdx = 0; rIdx < rows.length; rIdx++){
+          var row = rows[rIdx];
+          if(row.cells.length < 6) continue;
+          var code = (row.cells[0].innerText || "").trim();
+          var item = (typeof db !== "undefined" && Array.isArray(db.items))
+            ? db.items.find(function(x){ return String(x.code || "").trim() === code; })
+            : null;
+          if(!item) continue;
+
+          var totalBase = Number(String(row.cells[4].innerText || "0").replace(/,/g, "")) || 0;
+          var units = getFullUnitHierarchy(item);
+
+          if(units.length === 1){
+            row.cells[2].innerHTML = "<span style='color:#94a3b8'>-</span>";
+            row.cells[3].innerHTML =
+              "<span style='display:inline-flex;align-items:center;gap:4px;background:#e0f2fe;border:1px solid #7dd3fc;padding:2px 8px;border-radius:6px'>" +
+              "<b style='color:#0f172a;font-size:12px'>" + totalBase.toLocaleString() + "</b>" +
+              "<span style='color:#0369a1;font-size:10.5px;font-weight:800'>" + units[0].name + "</span></span>";
+          } else {
+            var rem = totalBase;
+            var badges = [];
+            for(var u = 0; u < units.length; u++){
+              var uObj = units[u];
+              var qty = (u === units.length - 1) ? rem : Math.floor(rem / uObj.conv);
+              if(u < units.length - 1) rem = rem % uObj.conv;
+
+              var bg = (u === 0) ? "#fef3c7" : (u === units.length - 1 ? "#e0f2fe" : "#f3e8ff");
+              var bd = (u === 0) ? "#fcd34d" : (u === units.length - 1 ? "#7dd3fc" : "#d8b4fe");
+              var fg = (u === 0) ? "#92400e" : (u === units.length - 1 ? "#0369a1" : "#6b21a8");
+
+              badges.push(
+                "<span style='display:inline-flex;flex-direction:column;align-items:center;background:" + bg + ";border:1px solid " + bd + ";padding:2px 8px;border-radius:6px;min-width:44px'>" +
+                "<span style='font-size:9.5px;font-weight:800;color:" + fg + ";line-height:1.1'>" + uObj.name + "</span>" +
+                "<b style='font-size:12.5px;color:#0f172a;line-height:1.2'>" + qty.toLocaleString() + "</b></span>"
+              );
+            }
+            // Put largest unit in column 2, and all smaller units neatly side-by-side in column 3
+            row.cells[2].innerHTML = badges[0];
+            row.cells[3].innerHTML = "<div style='display:flex;flex-wrap:wrap;gap:4px;justify-content:center'>" + badges.slice(1).join("") + "</div>";
+          }
+        }
+        tbl.dataset.v60Done = "1";
+      }
+    } catch(e){}
+  }, 300);
+})();
 </script>
 </body>
 </html>
