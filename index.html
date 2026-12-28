@@ -7735,6 +7735,32 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     } catch(e){}
   }, 300);
 })();
+  /* =========================================================================
+   OMINI ERP V.63.0 — ADD "(Qty)" LABEL TO DYNAMIC UNIT HEADERS
+   ========================================================================= */
+(function appendQtyLabelToUnitHeaders(){
+  setInterval(function(){
+    try {
+      var mainEl = document.querySelector(".main");
+      if(!mainEl) return;
+      var tbls = mainEl.querySelectorAll("table");
+      for(var t = 0; t < tbls.length; t++){
+        var tbl = tbls[t];
+        if(!tbl.tHead || tbl.dataset.v62Matrix !== "1" || tbl.dataset.v63Done === "1") continue;
+        var hdrRow = tbl.tHead.rows[0];
+        if(!hdrRow) continue;
+        for(var c = 2; c < hdrRow.cells.length; c++){
+          var txt = (hdrRow.cells[c].innerText || "").trim();
+          if(txt.indexOf("Total Base") !== -1) break;
+          if(txt && txt.indexOf("(Qty)") === -1){
+            hdrRow.cells[c].innerHTML = txt + " <span style='font-size:10.5px;font-weight:600;opacity:0.9'>(Qty)</span>";
+          }
+        }
+        tbl.dataset.v63Done = "1";
+      }
+    } catch(e){}
+  }, 300);
+})();
 </script>
 </body>
 </html>
