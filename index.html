@@ -8226,6 +8226,174 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     } catch(err){}
   }, 300);
 })();
+  /* =========================================================================
+   OMINI ERP V.69.0 — UNIFIED STOCK MATRIX (READS BATCHES, OPSTK & VOUCHERS)
+   ========================================================================= */
+(function unifiedStockMatrixV69(){
+  function getProductUnitQuantities(item, rowText){
+    var map = {};
+    var code = String(item.code || "").trim();
+
+    // 1. Identify which units belong to THIS product from tiers/units or Unit Prices text
+    var tiers = Array.isArray(item.tiers) && item.tiers.length ? item.tiers :
+                (Array.isArray(item.units) && item.units.length ? item.units : []);
+    tiers.forEach(function(u){
+      var un = String(u.unit || u.name || "").trim().toUpperCase();
+      if(un) map[un] = 0;
+    });
+
+    if(Object.keys(map).length === 0 && rowText){
+      var rx = /([A-Za-z]+)\s*:\s*B=/g, m;
+      while((m = rx.exec(rowText)) !== null){
+        map[m[1].trim().toUpperCase()] = 0;
+      }
+    }
+    if(Object.keys(map).length === 0) map["PCS"] = 0;
+
+    // 2. If user saved exactUnitStock via Opening Stock screen, use it directly
+    if(item.exactUnitStock && typeof item.exactUnitStock === "object" && Object.keys(item.exactUnitStock).length > 0){
+      var saved = {};
+      Object.keys(item.exactUnitStock).forEach(function(k){
+        saved[k.toUpperCase()] = Number(item.exactUnitStock[k]) || 0;
+      });
+      return saved;
+    }
+
+    // 3. Scan ALL possible stock sources in db (opStks, batches, vous, adjs, dmgs) per unit
+    var foundAny = false;
+    var sources = []
+      .concat(Array.isArray(db.opStks) ? db.opStks : [])
+      .concat(Array.isArray(db.batches) ? db.batches : [])
+      .concat(Array.isArray(item.batches) ? item.batches : []);
+
+    sources.forEach(function(b){
+      if(!b) return;
+      var bCode = String(b.code || b.itemCode || code).trim();
+      if(bCode === code){
+        var uName = String(b.unit || b.u || "").trim().toUpperCase();
+        var q = Number(b.qty || b.remQty || b.baseQty || 0);
+        if(uName && Object.prototype.hasOwnProperty.call(map, uName) && q !== 0){
+          map[uName] += q;
+          foundAny = true;
+        }
+      }
+    });
+
+    if(Array.isArray(db.vous)){
+      db.vous.forEach(function(v){
+        if(!v || !Array.isArray(v.items)) return;
+        var t = String(v.type || "").toLowerCase();
+        var sign = (t.indexOf("sale") !== -1 && t.indexOf("ret") === -1) ? -1 :
+                   (t.indexOf("pur") !== -1 && t.indexOf("ret") !== -1) ? -1 : 1;
+        v.items.forEach(function(ln){
+          if(String(ln.code || "").trim() === code){
+            var uName = String(ln.unit || ln.u || "").trim().toUpperCase();
+            var q = Number(ln.qty || 0);
+            if(uName && Object.prototype.hasOwnProperty.call(map, uName) && q !== 0){
+              map[uName] += (sign * q);
+              foundAny = true;
+            }
+          }
+        });
+      });
+    }
+
+    // 4. Fallback: if total stock exists in Base units (item.stock / item.qty), break down by tier conversion
+    if(!foundAny){
+      var totalStock = Number(item.stock || item.qty || item.op || 0);
+      if(totalStock > 0 && tiers.length > 0){
+        var sorted = tiers.map(function(u){
+          return { name: String(u.unit || u.name || "PCS").trim().toUpperCase(), conv: Math.max(1, Number(u.conv || 1)) };
+        }).sort(function(a, b){ return b.conv - a.conv; });
+        var rem = totalStock;
+        for(var i = 0; i < sorted.length; i++){
+          var q = (i === sorted.length - 1) ? rem : Math.floor(rem / sorted[i].conv);
+          if(i < sorted.length - 1) rem = rem % sorted[i].conv;
+          map[sorted[i].name] = q;
+        }
+      }
+    }
+
+    return map;
+  }
+
+  // Override table rendering cleanly every 300ms (takes priority over V.62 - V.68)
+  setInterval(function(){
+    try {
+      var mainEl = document.querySelector(".main");
+      if(!mainEl) return;
+      var tbls = mainEl.querySelectorAll("table");
+
+      for(var t = 0; t < tbls.length; t++){
+        var tbl = tbls[t];
+        var firstRow = tbl.querySelector("tr");
+        if(!firstRow || firstRow.cells.length < 5) continue;
+
+        var baseIdx = -1;
+        for(var k = 0; k < firstRow.cells.length; k++){
+          if(firstRow.cells[k].innerText.indexOf("Total Base") !== -1){
+            baseIdx = k;
+            break;
+          }
+        }
+        if(baseIdx <= 2) continue;
+
+        var rows = tbl.querySelectorAll("tr");
+        var unitCols = [];
+        var entries = [];
+
+        for(var r = 1; r < rows.length; r++){
+          var row = rows[r];
+          if(row.cells.length <= baseIdx) continue;
+          var code = (row.cells[0].innerText || "").trim();
+          var item = (typeof db !== "undefined" && Array.isArray(db.items))
+            ? db.items.find(function(x){ return String(x.code || "").trim() === code; })
+            : null;
+          if(!item) continue;
+
+          var qMap = getProductUnitQuantities(item, row.innerText);
+          Object.keys(qMap).forEach(function(u){
+            if(unitCols.indexOf(u) === -1) unitCols.push(u);
+          });
+          entries.push({ row: row, qMap: qMap });
+        }
+
+        if(unitCols.length === 0) continue;
+        var sig = "V69|" + unitCols.join(",") + "|" + JSON.stringify(entries.map(function(e){ return e.qMap; }));
+        if(tbl.dataset.v69Done === sig) continue;
+
+        // Rebuild Header cleanly (no extra "(Qty)" line, clean unit names)
+        for(var delH = baseIdx - 1; delH >= 2; delH--) firstRow.deleteCell(delH);
+        for(var insH = unitCols.length - 1; insH >= 0; insH--){
+          var th = document.createElement("th");
+          th.innerText = unitCols[insH];
+          th.style.textAlign = "center";
+          firstRow.insertBefore(th, firstRow.cells[2]);
+        }
+
+        // Rebuild Data Rows: show Qty ONLY under that product's own units, leave others BLANK!
+        for(var eIdx = 0; eIdx < entries.length; eIdx++){
+          var ent = entries[eIdx];
+          var tr = ent.row;
+          for(var delC = baseIdx - 1; delC >= 2; delC--) tr.deleteCell(delC);
+          for(var insC = unitCols.length - 1; insC >= 0; insC--){
+            var uName = unitCols[insC];
+            var td = document.createElement("td");
+            td.style.textAlign = "center";
+            if(Object.prototype.hasOwnProperty.call(ent.qMap, uName)){
+              td.innerHTML = "<b style='font-size:13px;color:#0f172a'>" + Number(ent.qMap[uName]).toLocaleString() + "</b>";
+            } else {
+              td.innerHTML = ""; // Blank for units not used by this product
+            }
+            tr.insertBefore(td, tr.cells[2]);
+          }
+        }
+
+        tbl.dataset.v69Done = sig;
+      }
+    } catch(err){}
+  }, 250);
+})();
 </script>
 </body>
 </html>
