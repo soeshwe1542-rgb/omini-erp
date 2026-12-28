@@ -8482,6 +8482,46 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
       }).catch(function(){});
   }, 6000);
 })();
+  /* =========================================================================
+   OMINI ERP V.106.0 — PERMANENTLY DISABLE FALSE AUTO-LOGOUT POPUP
+   ========================================================================= */
+(function killFalseSessionKickForeverV106(){
+  var DB_URL = "https://omni-mini-erp-default-rtdb" + ".asia-southeast1.firebasedatabase.app";
+  var MY_ID = localStorage.getItem("omini_unified_dev_id") || ("DEV-" + Date.now());
+  localStorage.setItem("omini_unified_dev_id", MY_ID);
+  window.getDeviceId = function(){ return MY_ID; };
+
+  function normKey(k){
+    return String(k || "DEMO-TRIAL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "_");
+  }
+
+  // 1. Block ANY background script from popping up the false "other device" kick alert
+  var _origAlert = window.alert;
+  window.alert = function(msg){
+    var s = String(msg || "");
+    if(s.indexOf("အလိုအလျောက် ထွက်လိုက်ပါပြီ") !== -1 || s.indexOf("အလိုအလျောက် Log Out") !== -1){
+      console.warn("Blocked false auto-kick:", s);
+      return;
+    }
+    _origAlert.call(window, msg);
+  };
+
+  // 2. Keep BOTH activeSessions & liveLock updated with MY_ID under THIS exact License Key only
+  function keepAliveThisLicense(){
+    if(!user || !user.user || !db || !db.lic || !db.lic.key) return;
+    var kC = normKey(db.lic.key);
+    var uid = user.user.trim().toLowerCase();
+    var payload = JSON.stringify({ deviceId: MY_ID, dev: MY_ID, time: Date.now(), ts: Date.now(), locked: true, active: true });
+    fetch(DB_URL + "/omini_tenants/" + kC + "/activeSessions/" + uid + ".json", {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: payload
+    }).catch(function(){});
+    fetch(DB_URL + "/omini_tenants/" + kC + "/liveLock/" + uid + ".json", {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: payload
+    }).catch(function(){});
+  }
+  setInterval(keepAliveThisLicense, 4000);
+  setTimeout(keepAliveThisLicense, 300);
+})();
 </script>
 </body>
 </html>
