@@ -8033,6 +8033,88 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     }
   } catch(e){}
 })();
+  /* =========================================================================
+   OMINI ERP V.93.0 — GUARANTEED "🏠 HOME" BUTTON TOGGLE FOR 3D MENU WALL
+   ========================================================================= */
+(function fixHomeMenuToggleV93(){
+  function openHome3D(){
+    document.body.classList.add("v92-on-home");
+    var mb = document.getElementById("menu-box");
+    if(mb) mb.classList.remove("hidden");
+  }
+
+  function closeHome3D(){
+    document.body.classList.remove("v92-on-home");
+    var mb = document.getElementById("menu-box");
+    if(mb) mb.classList.add("hidden");
+  }
+
+  // Intercept top-left button click at capture phase so it ALWAYS opens the 3D Home Menu Wall
+  document.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest("#btn-menu");
+    if(btn){
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if(document.body.classList.contains("v92-on-home")) closeHome3D();
+      else openHome3D();
+      return;
+    }
+
+    // When clicking any tile inside #menu-box, close Home Wall cleanly
+    var tile = e.target && e.target.closest("#menu-box .tile");
+    if(tile){
+      closeHome3D();
+    }
+  }, true);
+
+  // Add a clear "🏠 Home" label prefix on the top-left button
+  setInterval(function(){
+    var btn = document.getElementById("btn-menu");
+    if(btn && btn.innerHTML.indexOf("🏠") === -1){
+      btn.innerHTML = "🏠 " + btn.innerHTML;
+      btn.style.background = "linear-gradient(135deg, #0284c7, #1d4ed8)";
+    }
+  }, 500);
+})();
+/* =========================================================================
+   OMINI ERP V.94.0 — HIDE CLUTTERED VOUCHER INFO PANEL & EXPAND FULL WIDTH
+   ========================================================================= */
+(function hideVoucherInfoPanelByDefaultV94(){
+  try {
+    var st = document.createElement("style");
+    st.id = "omini-v94-clean-workspace";
+    st.innerHTML = "" +
+      "body:not(.v94-show-vinfo) .rside, body:not(.v94-show-vinfo) #rside, body:not(.v94-show-vinfo) .vinfo-panel { display: none !important; }" +
+      "body:not(.v94-show-vinfo) .wrap { grid-template-columns: 1fr !important; }" +
+      "body.v94-show-vinfo .rside, body.v94-show-vinfo #rside { display: block !important; position: fixed !important; right: 10px !important; top: 54px !important; bottom: 30px !important; width: 290px !important; z-index: 9200 !important; box-shadow: -8px 0 28px rgba(0,0,0,0.35) !important; background: #fff !important; border-radius: 12px !important; overflow-y: auto !important; }";
+    document.head.appendChild(st);
+
+    // Tag the right-hand Voucher Info panel automatically
+    setInterval(function(){
+      var panels = document.querySelectorAll(".wrap > div");
+      for(var i = 0; i < panels.length; i++){
+        if(panels[i].innerText && panels[i].innerText.indexOf("Voucher Info") !== -1 && panels[i].innerText.indexOf("INVOICE LIST") !== -1){
+          panels[i].classList.add("vinfo-panel");
+        }
+      }
+    }, 300);
+
+    // Add a compact "🧾 Vouchers" toggle button in the top bar for when you actually want to view past invoices
+    var topRight = document.querySelector(".top > div:last-child") || document.querySelector(".top");
+    if(topRight && !document.getElementById("btn-v94-vinfo")){
+      var vBtn = document.createElement("button");
+      vBtn.type = "button";
+      vBtn.id = "btn-v94-vinfo";
+      vBtn.className = "btn";
+      vBtn.innerText = "🧾 Vouchers";
+      vBtn.style.cssText = "padding:4px 9px;font-size:11px;font-weight:700;background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:7px;cursor:pointer;margin-right:4px";
+      vBtn.onclick = function(){
+        document.body.classList.toggle("v94-show-vinfo");
+      };
+      topRight.insertBefore(vBtn, topRight.firstChild);
+    }
+  } catch(e){}
+})();
 </script>
 </body>
 </html>
