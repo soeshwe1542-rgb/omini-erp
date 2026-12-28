@@ -7049,6 +7049,51 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     } catch(e){}
   }, 400);
 })();
+  /* =========================================================================
+   OMINI ERP V.80.0 — DEFAULT BANKING QR SELECTOR IN PRINT SETUP & PREVIEW
+   ========================================================================= */
+(function addQrSelectorToPrintSetupV80(){
+  var _origDrawPrts = window.drawPrts;
+  if(typeof _origDrawPrts !== "function") return;
+
+  window.drawPrts = function(m){
+    _origDrawPrts(m);
+    try {
+      var cfg = db.printCfg || { activeQrIdx: 0 };
+      var qrList = db.bankQrs || [];
+      var curIdx = (cfg.activeQrIdx !== undefined) ? Number(cfg.activeQrIdx) : 0;
+
+      // Find the Voucher Footer Note input inside Print Setup to insert QR selector right below it
+      var footInp = m.querySelector("input[onchange*='footerNote']");
+      if(!footInp || m.querySelector("#ps-qr-row")) return;
+
+      var wrapDiv = document.createElement("div");
+      wrapDiv.id = "ps-qr-row";
+      wrapDiv.style.gridColumn = "span 2";
+
+      var optsHtml = "<option value='-1' " + (curIdx === -1 ? "selected" : "") + ">🚫 Hide QR (ဘောင်ချာတွင် QR မပြပါ)</option>" +
+        qrList.map(function(q, i){
+          return "<option value='" + i + "' " + (curIdx === i ? "selected" : "") + ">💳 " + q.name + (q.accNo ? " (" + q.accNo + ")" : "") + "</option>";
+        }).join("");
+
+      wrapDiv.innerHTML =
+        "<b>💳 Default Banking QR (ဘောင်ချာတွင် တွဲထုတ်မည့် QR):</b>" +
+        "<div style='display:flex;gap:6px;margin-top:3px'>" +
+          "<select id='ps-qr-sel' style='flex:1;padding:6px;border:1.5px solid #10b981;border-radius:6px;font-weight:bold;color:#065f46;background:#f0fdf4'>" + optsHtml + "</select>" +
+          "<button type='button' class='btn bp' style='padding:5px 10px;font-size:11px' onclick='go(\"set\")'>+ Manage QR</button>" +
+        "</div>";
+
+      footInp.parentNode.parentNode.appendChild(wrapDiv);
+
+      document.getElementById("ps-qr-sel").onchange = function(){
+        if(!db.printCfg) db.printCfg = {};
+        db.printCfg.activeQrIdx = Number(this.value);
+        save(true);
+        go("prts");
+      };
+    } catch(e){}
+  };
+})();
 </script>
 </body>
 </html>
