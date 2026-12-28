@@ -8941,6 +8941,110 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     } catch(err){}
   }, 250);
 })();
+  /* =========================================================================
+   OMINI ERP V.73.0 — CALCULATE UNIT BREAKDOWN DIRECTLY FROM TOTAL BASE CELL
+   ========================================================================= */
+(function calcUnitColumnsFromTotalBaseV73(){
+  function getSortedConversions(item, priceText){
+    var list = [];
+    var raw = (item && Array.isArray(item.tiers) && item.tiers.length) ? item.tiers :
+              ((item && Array.isArray(item.units) && item.units.length) ? item.units : []);
+
+    raw.forEach(function(u){
+      var name = String(u.unit || u.name || "").trim().toUpperCase();
+      var conv = Math.max(1, Number(u.conv || u.qty || 1));
+      if(name) list.push({ name: name, conv: conv });
+    });
+
+    // If conversions are missing or all 1, derive exact conversion ratios from Unit Buy/Sell Prices!
+    if(priceText){
+      var parsed = [];
+      var rx = /([A-Za-z]+)\s*:\s*B=([0-9,]+)/g, m;
+      while((m = rx.exec(priceText)) !== null){
+        parsed.push({ name: m[1].trim().toUpperCase(), buy: Number(m[2].replace(/,/g, "")) || 0 });
+      }
+      if(parsed.length >= 2){
+        var minBuy = parsed[parsed.length - 1].buy || 1;
+        list = parsed.map(function(p, idx){
+          var existing = list.find(function(x){ return x.name === p.name; });
+          if(existing && existing.conv > 1) return existing;
+          var estConv = (idx === parsed.length - 1) ? 1 : Math.max(1, Math.round(p.buy / minBuy));
+          return { name: p.name, conv: estConv };
+        });
+      }
+    }
+
+    if(list.length === 0) list = [{ name: "PCS", conv: 1 }];
+    return list.sort(function(a, b){ return b.conv - a.conv; });
+  }
+
+  setInterval(function(){
+    try {
+      var mainEl = document.querySelector(".main");
+      if(!mainEl) return;
+      var tbls = mainEl.querySelectorAll("table");
+
+      for(var t = 0; t < tbls.length; t++){
+        var tbl = tbls[t];
+        var firstRow = tbl.querySelector("tr");
+        if(!firstRow || firstRow.cells.length < 5) continue;
+
+        var baseIdx = -1;
+        for(var k = 0; k < firstRow.cells.length; k++){
+          if(firstRow.cells[k].innerText.indexOf("Total Base") !== -1){
+            baseIdx = k;
+            break;
+          }
+        }
+        if(baseIdx <= 2) continue;
+
+        // Map header column index -> unit name
+        var colUnitMap = {};
+        for(var c = 2; c < baseIdx; c++){
+          var uHdr = (firstRow.cells[c].innerText || "").replace("(Qty)", "").trim().toUpperCase();
+          if(uHdr) colUnitMap[c] = uHdr;
+        }
+
+        var rows = tbl.querySelectorAll("tr");
+        for(var r = 1; r < rows.length; r++){
+          var row = rows[r];
+          if(row.cells.length <= baseIdx) continue;
+          var code = (row.cells[0].innerText || "").trim();
+          var totalBase = Number(String(row.cells[baseIdx].innerText || "0").replace(/,/g, "")) || 0;
+          var sig = code + ":" + totalBase;
+          if(row.dataset.v73Sig === sig) continue;
+
+          var item = (typeof db !== "undefined" && Array.isArray(db.items))
+            ? db.items.find(function(x){ return String(x.code || "").trim() === code; })
+            : null;
+          var priceTxt = row.cells[baseIdx + 1] ? row.cells[baseIdx + 1].innerText : "";
+          var tiers = getSortedConversions(item, priceTxt);
+
+          // Split totalBase into CTN / PKT / PCS (e.g. 1150 -> 11 CTN, 5 PKT, 0 PCS)
+          var qtyByUnit = {};
+          var rem = Math.abs(totalBase);
+          var sgn = totalBase < 0 ? -1 : 1;
+          for(var i = 0; i < tiers.length; i++){
+            var q = (i === tiers.length - 1) ? rem : Math.floor(rem / tiers[i].conv);
+            if(i < tiers.length - 1) rem = rem % tiers[i].conv;
+            qtyByUnit[tiers[i].name] = sgn * q;
+          }
+
+          // Write exact numbers into matching Unit columns, leave unused unit columns blank
+          for(var col = 2; col < baseIdx; col++){
+            var uName = colUnitMap[col];
+            if(uName && Object.prototype.hasOwnProperty.call(qtyByUnit, uName)){
+              row.cells[col].innerHTML = "<b style='font-size:13px;color:#0f172a'>" + Number(qtyByUnit[uName]).toLocaleString() + "</b>";
+            } else {
+              row.cells[col].innerHTML = "";
+            }
+          }
+          row.dataset.v73Sig = sig;
+        }
+      }
+    } catch(err){}
+  }, 250);
+})();
 </script>
 </body>
 </html>
