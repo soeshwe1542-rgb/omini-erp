@@ -7520,6 +7520,101 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     } catch(e){}
   }, 300);
 })();
+  /* =========================================================================
+   OMINI ERP V.61.0 — EXACT TIER/UNIT EXTRACTION IN STOCK STATUS & LEVEL 1 SAVE
+   ========================================================================= */
+(function fixExactStockUnitsV61(){
+  function extractItemTiers(item, priceCellText){
+    if(!item) return [{ name: "PCS", conv: 1 }];
+    // 1. Check item.tiers or item.units (used by Multi-Unit Opening Stock)
+    var rawArr = Array.isArray(item.tiers) && item.tiers.length ? item.tiers :
+                 (Array.isArray(item.units) && item.units.length ? item.units : null);
+    if(rawArr){
+      return rawArr.map(function(u){
+        return {
+          name: String(u.unit || u.name || "PCS").trim(),
+          conv: Math.max(1, Number(u.conv || u.qty || 1))
+        };
+      }).sort(function(a, b){ return b.conv - a.conv; });
+    }
+    // 2. Fallback: parse directly from Unit Prices column text (e.g. "DZ: B=30,000 ... PCS: B=2,727")
+    if(priceCellText){
+      var matches = priceCellText.match(/([A-Za-z0-9_-]+)\s*:\s*B=/g);
+      if(matches && matches.length >= 2){
+        var u1 = matches[0].split(":")[0].trim();
+        var u2 = matches[1].split(":")[0].trim();
+        var c1 = Number(item.conv) > 1 ? Number(item.conv) : 12;
+        return [{ name: u1, conv: c1 }, { name: u2, conv: 1 }];
+      }
+    }
+    var list = [];
+    if(item.u1 && Number(item.conv) > 1) list.push({ name: String(item.u1).trim(), conv: Number(item.conv) });
+    list.push({ name: String(item.u2 || item.unit || "PCS").trim(), conv: 1 });
+    return list;
+  }
+
+  setInterval(function(){
+    try {
+      var mainEl = document.querySelector(".main");
+      if(!mainEl) return;
+
+      var tbls = mainEl.querySelectorAll("table");
+      for(var t = 0; t < tbls.length; t++){
+        var tbl = tbls[t];
+        if(!tbl.tHead || !tbl.tBodies[0] || tbl.dataset.v61Done === "1") continue;
+        var hdr = tbl.tHead.rows[0] ? tbl.tHead.rows[0].cells : null;
+        if(!hdr || hdr.length < 6) continue;
+        if(hdr[4].innerText.indexOf("Total Base") === -1) continue;
+
+        hdr[2].innerText = "Unit အကြီး (Qty)";
+        hdr[3].innerText = "Unit ခွဲများ (Qty)";
+
+        var rows = tbl.tBodies[0].rows;
+        for(var i = 0; i < rows.length; i++){
+          var row = rows[i];
+          if(row.cells.length < 6) continue;
+          var code = (row.cells[0].innerText || "").trim();
+          var item = (typeof db !== "undefined" && Array.isArray(db.items))
+            ? db.items.find(function(x){ return String(x.code || "").trim() === code; })
+            : null;
+          if(!item) continue;
+
+          var totalBase = Number(String(row.cells[4].innerText || "0").replace(/,/g, "")) || 0;
+          var tiers = extractItemTiers(item, row.cells[5].innerText || "");
+
+          if(tiers.length === 1){
+            row.cells[2].innerHTML = "<span style='color:#94a3b8'>-</span>";
+            row.cells[3].innerHTML =
+              "<div style='display:inline-flex;flex-direction:column;align-items:center;background:#e0f2fe;border:1px solid #7dd3fc;padding:3px 10px;border-radius:6px'>" +
+              "<span style='font-size:10px;font-weight:800;color:#0369a1'>" + tiers[0].name + "</span>" +
+              "<b style='font-size:13px;color:#0f172a'>" + totalBase.toLocaleString() + "</b></div>";
+          } else {
+            var rem = totalBase;
+            var boxes = [];
+            for(var u = 0; u < tiers.length; u++){
+              var tObj = tiers[u];
+              var qty = (u === tiers.length - 1) ? rem : Math.floor(rem / tObj.conv);
+              if(u < tiers.length - 1) rem = rem % tObj.conv;
+
+              var bg = (u === 0) ? "#fef3c7" : (u === tiers.length - 1 ? "#e0f2fe" : "#f3e8ff");
+              var bd = (u === 0) ? "#f59e0b" : (u === tiers.length - 1 ? "#38bdf8" : "#c084fc");
+              var fg = (u === 0) ? "#92400e" : (u === tiers.length - 1 ? "#0369a1" : "#6b21a8");
+
+              boxes.push(
+                "<div style='display:inline-flex;flex-direction:column;align-items:center;background:" + bg + ";border:1px solid " + bd + ";padding:3px 10px;border-radius:6px;min-width:48px'>" +
+                "<span style='font-size:10px;font-weight:800;color:" + fg + ";border-bottom:1px solid " + bd + ";width:100%;text-align:center;padding-bottom:1px'>" + tObj.name + "</span>" +
+                "<b style='font-size:13px;color:#0f172a;padding-top:1px'>" + qty.toLocaleString() + "</b></div>"
+              );
+            }
+            row.cells[2].innerHTML = boxes[0];
+            row.cells[3].innerHTML = "<div style='display:flex;flex-wrap:wrap;gap:5px;justify-content:center'>" + boxes.slice(1).join("") + "</div>";
+          }
+        }
+        tbl.dataset.v61Done = "1";
+      }
+    } catch(e){}
+  }, 300);
+})();
 </script>
 </body>
 </html>
