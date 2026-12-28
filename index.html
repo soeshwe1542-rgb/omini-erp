@@ -7796,6 +7796,144 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     } catch(e){}
   }, 300);
 })();
+  /* =========================================================================
+   OMINI ERP V.65.0 — TRACK & DISPLAY EXACT ENTERED QUANTITIES PER UNIT
+   ========================================================================= */
+(function trackExactUnitQuantities(){
+  // 1. Capture exact quantities entered per unit during Opening Stock / Purchase / Sale
+  document.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest("button");
+    if(!btn) return;
+    var txt = (btn.innerText || "").trim();
+
+    // When saving Opening Stock, record exact unit quantities for that product
+    if(typeof page !== "undefined" && page === "opstk" && (txt.indexOf("Save") !== -1 || txt.indexOf("သိမ်း") !== -1)){
+      try {
+        var mainEl = document.querySelector(".main");
+        if(!mainEl || typeof db === "undefined" || !Array.isArray(db.items)) return;
+
+        // Find selected product code
+        var sel = mainEl.querySelector("select");
+        var code = sel ? String(sel.value || "").trim() : "";
+        var item = db.items.find(function(x){ return String(x.code || "").trim() === code; });
+        if(!item) return;
+
+        var unitMap = {};
+        var trs = mainEl.querySelectorAll("tr");
+        for(var i = 0; i < trs.length; i++){
+          var cells = trs[i].querySelectorAll("td");
+          if(cells.length < 3) continue;
+          var uInp = cells[1].querySelector("input");
+          var qInp = cells[cells.length - 1].querySelector("input");
+          if(uInp && qInp){
+            var uName = String(uInp.value || "").trim().toUpperCase();
+            var qVal = Number(qInp.value) || 0;
+            if(uName){
+              unitMap[uName] = (unitMap[uName] || 0) + qVal;
+            }
+          }
+        }
+        if(Object.keys(unitMap).length > 0){
+          item.exactUnitStock = unitMap;
+          try { localStorage.setItem("omini_v20_db", JSON.stringify(db)); } catch(err){}
+        }
+      } catch(err){}
+    }
+  }, true);
+
+  // 2. Display exact entered Unit quantities in Stock Status table (just like the Excel layout)
+  setInterval(function(){
+    try {
+      var mainEl = document.querySelector(".main");
+      if(!mainEl || typeof page === "undefined" || page !== "stk") return;
+      var tbls = mainEl.querySelectorAll("table");
+
+      for(var t = 0; t < tbls.length; t++){
+        var tbl = tbls[t];
+        var firstRow = tbl.querySelector("tr");
+        if(!firstRow || firstRow.cells.length < 5 || tbl.dataset.v65Exact === "1") continue;
+
+        var baseIdx = -1;
+        for(var k = 0; k < firstRow.cells.length; k++){
+          if(firstRow.cells[k].innerText.indexOf("Total Base") !== -1){
+            baseIdx = k;
+            break;
+          }
+        }
+        if(baseIdx <= 2) continue;
+
+        var allRows = tbl.querySelectorAll("tr");
+        var unitCols = [];
+        var rowEntries = [];
+
+        for(var r = 1; r < allRows.length; r++){
+          var row = allRows[r];
+          if(row.cells.length <= baseIdx) continue;
+          var code = (row.cells[0].innerText || "").trim();
+          var item = (typeof db !== "undefined" && Array.isArray(db.items))
+            ? db.items.find(function(x){ return String(x.code || "").trim() === code; })
+            : null;
+
+          var qMap = (item && item.exactUnitStock && typeof item.exactUnitStock === "object")
+            ? Object.assign({}, item.exactUnitStock)
+            : null;
+
+          // If no exactUnitStock saved yet, use existing columns
+          if(!qMap){
+            qMap = {};
+            for(var c = 2; c < baseIdx; c++){
+              var uH = (firstRow.cells[c].innerText || "").replace("(Qty)", "").trim().toUpperCase();
+              var valTxt = (row.cells[c].innerText || "").trim();
+              if(uH && valTxt !== ""){
+                qMap[uH] = Number(valTxt.replace(/,/g, "")) || 0;
+              }
+            }
+          }
+
+          Object.keys(qMap).forEach(function(u){
+            if(unitCols.indexOf(u) === -1) unitCols.push(u);
+          });
+          rowEntries.push({ row: row, qMap: qMap });
+        }
+
+        if(unitCols.length === 0) continue;
+
+        // Rebuild Header with clean Unit names (CTN, PKT, DZ, PCS...)
+        for(var delH = baseIdx - 1; delH >= 2; delH--){
+          firstRow.deleteCell(delH);
+        }
+        for(var insH = unitCols.length - 1; insH >= 0; insH--){
+          var th = document.createElement("th");
+          th.innerText = unitCols[insH];
+          th.style.textAlign = "center";
+          firstRow.insertBefore(th, firstRow.cells[2]);
+        }
+
+        // Rebuild Data Rows with exact entered quantities under their matching Unit columns
+        for(var eIdx = 0; eIdx < rowEntries.length; eIdx++){
+          var ent = rowEntries[eIdx];
+          var tr = ent.row;
+          for(var delC = baseIdx - 1; delC >= 2; delC--){
+            tr.deleteCell(delC);
+          }
+          for(var insC = unitCols.length - 1; insC >= 0; insC--){
+            var uName = unitCols[insC];
+            var td = document.createElement("td");
+            td.style.textAlign = "center";
+            if(Object.prototype.hasOwnProperty.call(ent.qMap, uName)){
+              td.innerHTML = "<b style='font-size:13px;color:#0f172a'>" + Number(ent.qMap[uName]).toLocaleString() + "</b>";
+            } else {
+              td.innerHTML = "";
+            }
+            tr.insertBefore(td, tr.cells[2]);
+          }
+        }
+
+        tbl.dataset.v65Exact = "1";
+      }
+    } catch(err){}
+  }, 300);
+})();
 </script>
 </body>
 </html>
