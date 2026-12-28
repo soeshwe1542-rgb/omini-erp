@@ -7914,6 +7914,125 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     }, 120);
   } catch(e){}
 })();
+  /* =========================================================================
+   OMINI ERP V.92.0 — COMPACT 3D MENU WALL + FULL-WIDTH WORKSPACE + HOME KEY
+   ========================================================================= */
+(function refine3DMenuAndHomeButtonV92(){
+  try {
+    var st = document.createElement("style");
+    st.id = "omini-v92-compact-menu-css";
+    st.innerHTML = "" +
+      /* 1. When inside a workspace module (NOT on Menu Wall): hide #menu-box completely & make workspace full width */
+      "body:not(.v92-on-home) #menu-box { display: none !important; visibility: hidden !important; pointer-events: none !important; }" +
+      "body:not(.v92-on-home) .wrap { display: grid !important; }" +
+
+      /* 2. When on Home (3D Menu Wall): hide workspace and show compact, crisp 3D grid that fits on 1 screen */
+      "body.v92-on-home .wrap { display: none !important; }" +
+      "body.v92-on-home #menu-box {" +
+        "display: grid !important; visibility: visible !important; pointer-events: auto !important;" +
+        "position: fixed !important; top: 50px !important; left: 0 !important; right: 0 !important; bottom: 26px !important;" +
+        "width: 100vw !important; max-width: 100vw !important; height: calc(100vh - 76px) !important; max-height: none !important;" +
+        "border-radius: 0 !important; border: none !important;" +
+        "background: linear-gradient(rgba(56,189,248,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,0.05) 1px, transparent 1px), radial-gradient(circle at 18% 18%, rgba(56,189,248,0.28) 0%, transparent 45%), linear-gradient(135deg, #020617 0%, #0b1938 55%, #172554 100%) !important;" +
+        "background-size: 32px 32px, 32px 32px, 100% 100%, 100% 100% !important;" +
+        "padding: 14px 5vw 20px 5vw !important;" +
+        "grid-template-columns: repeat(8, 1fr) !important;" +
+        "gap: 12px 10px !important; align-content: start !important; z-index: 9600 !important; overflow-y: auto !important;" +
+      "}" +
+      "body.v92-on-home #v89-menu-hero { padding: 8px 14px !important; border-radius: 14px !important; margin-bottom: 2px !important; }" +
+      "body.v92-on-home #menu-box .tile {" +
+        "height: 76px !important; border-radius: 14px !important; padding: 6px 5px !important;" +
+        "border: 1.5px solid rgba(255,255,255,0.38) !important;" +
+        "border-bottom: 4px solid rgba(15,23,42,0.65) !important;" +
+        "box-shadow: 0 6px 0 rgba(9,16,36,0.85), 0 10px 18px rgba(0,0,0,0.45), inset 0 1.5px 0 rgba(255,255,255,0.4) !important;" +
+        "transform: perspective(700px) rotateX(3deg) !important;" +
+      "}" +
+      "body.v92-on-home #menu-box .tile:hover {" +
+        "transform: perspective(700px) rotateX(0deg) translateY(-4px) scale(1.04) !important;" +
+        "box-shadow: 0 9px 0 rgba(9,16,36,0.9), 0 16px 26px rgba(56,189,248,0.45) !important;" +
+      "}" +
+      "body.v92-on-home #menu-box .tile span:first-child {" +
+        "width: 32px !important; height: 32px !important; border-radius: 10px !important;" +
+        "font-size: 18px !important; margin-bottom: 3px !important;" +
+      "}" +
+      "body.v92-on-home #menu-box .tile span:nth-child(2) {" +
+        "font-size: 11px !important; font-weight: 800 !important; line-height: 1.15 !important;" +
+      "}" +
+      "@media(max-width:1150px){ body.v92-on-home #menu-box { grid-template-columns: repeat(6, 1fr) !important; } }" +
+      "@media(max-width:850px){" +
+        "body.v92-on-home #menu-box { top: 42px !important; height: calc(100vh - 68px) !important; padding: 10px 8px 18px 8px !important; grid-template-columns: repeat(4, 1fr) !important; gap: 9px 7px !important; }" +
+        "body.v92-on-home #menu-box .tile { height: 68px !important; border-radius: 12px !important; }" +
+        "body.v92-on-home #menu-box .tile span:first-child { width: 26px !important; height: 26px !important; font-size: 15px !important; }" +
+        "body.v92-on-home #menu-box .tile span:nth-child(2) { font-size: 9.5px !important; }" +
+      "}";
+    document.head.appendChild(st);
+
+    function goHomeMenuWall(){
+      document.body.classList.add("v92-on-home");
+      document.body.classList.remove("v90-full-menu", "v88-menu-screen");
+      var mb = document.getElementById("menu-box");
+      if(mb) mb.classList.remove("hidden");
+      var cm = document.getElementById("cur-mod");
+      if(cm) cm.innerText = "🏠 Home Menu";
+    }
+
+    function enterModuleCleanly(){
+      document.body.classList.remove("v92-on-home", "v90-full-menu", "v88-menu-screen");
+      var mb = document.getElementById("menu-box");
+      if(mb) mb.classList.add("hidden");
+    }
+
+    // 1. Login opens compact 3D Menu Wall first
+    var _prevStartV92 = window.startApp;
+    window.startApp = function(){
+      if(typeof _prevStartV92 === "function") _prevStartV92();
+      goHomeMenuWall();
+    };
+
+    // 2. Clicking any module tile closes Menu Wall completely so module takes full screen cleanly
+    var _prevGoV92 = window.go;
+    window.go = function(p){
+      enterModuleCleanly();
+      if(typeof _prevGoV92 === "function") _prevGoV92(p);
+    };
+
+    // 3. Transform top-left Menu button into "🏠 Home" button that returns directly to 3D Menu Wall
+    var mBtn = document.getElementById("btn-menu");
+    if(mBtn){
+      var homeBtn = mBtn.cloneNode(true);
+      homeBtn.id = "btn-menu";
+      homeBtn.innerHTML = "🏠 <span id='cur-mod'>Home</span>";
+      homeBtn.title = "Return to 3D Home Menu Wall";
+      homeBtn.style.background = "linear-gradient(135deg, #0284c7, #1d4ed8)";
+      homeBtn.style.borderColor = "#38bdf8";
+      mBtn.parentNode.replaceChild(homeBtn, mBtn);
+
+      homeBtn.onclick = function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        goHomeMenuWall();
+      };
+    }
+
+    // Also support physical/keyboard "Home" key to jump straight back to 3D Menu Wall
+    document.addEventListener("keydown", function(e){
+      if(e.key === "Home" && typeof user !== "undefined" && user){
+        e.preventDefault();
+        goHomeMenuWall();
+      }
+    });
+
+    // Clean up on Logout
+    var oBtn = document.getElementById("btn-out");
+    if(oBtn){
+      oBtn.addEventListener("click", enterModuleCleanly, true);
+    }
+
+    if(typeof user !== "undefined" && user){
+      goHomeMenuWall();
+    }
+  } catch(e){}
+})();
 </script>
 </body>
 </html>
