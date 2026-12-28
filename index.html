@@ -8239,10 +8239,116 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
 
       mb.appendChild(panel);
     }
-
     setInterval(injectITBottomWall, 500);
     injectITBottomWall();
   } catch(e){}
+})();
+  /* =========================================================================
+   OMINI ERP V.103.0 — EXACT PER-USER CLOUD PERMISSION SYNC & ENFORCEMENT
+   ========================================================================= */
+(function fixUserRightsCloudSyncV103(){
+  var FB = "https://omni-mini-erp-default-rtdb" + ".asia-southeast1.firebasedatabase.app";
+
+  function normKey(k){
+    return String(k || "DEMO-TRIAL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "_");
+  }
+
+  // 1. Always read permissions strictly from THIS specific user's customPerms (or their Role's perms)
+  window.hasPerm = function(k){
+    if(!user) return false;
+    var uid = String(user.user || "").trim().toLowerCase();
+    var role = String(user.role || "").trim();
+    if(uid === "boss" || role === "Boss") return true;
+
+    // Look up the latest user record inside db.users in case cloud updated it live
+    var liveU = (db && Array.isArray(db.users))
+      ? db.users.find(function(x){ return String(x.user || "").trim().toLowerCase() === uid; })
+      : null;
+    var targetU = liveU || user;
+
+    if(targetU.customPerms && typeof targetU.customPerms === "object" && Object.prototype.hasOwnProperty.call(targetU.customPerms, k)){
+      return Boolean(targetU.customPerms[k]);
+    }
+    if(db && db.perms && db.perms[role] && Object.prototype.hasOwnProperty.call(db.perms[role], k)){
+      return Boolean(db.perms[role][k]);
+    }
+    return false;
+  };
+
+  // 2. When toggling a switch for one user (e.g. sr1), ONLY update that user's customPerms (do NOT overwrite other SR users!)
+  window.gxTogglePerm = function(k){
+    var uObj = (db.users || [])[_selectedStaffIdx];
+    if(!uObj || String(uObj.user).toLowerCase() === "boss") return;
+    if(!uObj.customPerms || typeof uObj.customPerms !== "object"){
+      var baseRoleP = (db.perms && db.perms[uObj.role]) ? db.perms[uObj.role] : {};
+      uObj.customPerms = JSON.parse(JSON.stringify(baseRoleP));
+    }
+    uObj.customPerms[k] = !uObj.customPerms[k];
+    drawUsr(document.getElementById("main-area"));
+  };
+
+  window.gxSetAllPerms = function(state){
+    var uObj = (db.users || [])[_selectedStaffIdx];
+    if(!uObj || String(uObj.user).toLowerCase() === "boss") return;
+    if(!uObj.customPerms) uObj.customPerms = {};
+    PERM_DEFS.forEach(function(g){
+      g.items.forEach(function(it){
+        uObj.customPerms[it.k] = Boolean(state);
+      });
+    });
+    drawUsr(document.getElementById("main-area"));
+  };
+
+  // 3. Push users (with customPerms) & perms immediately to Firebase Cloud on Save
+  var _prevGxSave = window.gxSaveAll;
+  window.gxSaveAll = function(){
+    if(typeof _prevGxSave === "function") _prevGxSave();
+    if(db && db.lic && db.lic.key){
+      var kC = normKey(db.lic.key);
+      Promise.all([
+        fetch(FB + "/omini_tenants/" + kC + "/users.json", {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(db.users || [])
+        }),
+        fetch(FB + "/omini_staff_vault/" + kC + ".json", {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(db.users || [])
+        })
+      ]).catch(function(){});
+    }
+  };
+
+  // 4. Pull latest users & customPerms from Firebase Cloud immediately upon Login and every 5s
+  async function syncLatestPermissionsFromCloud(){
+    try {
+      if(!db || !db.lic || !db.lic.key || normKey(db.lic.key) === "DEMO-TRIAL") return;
+      var kC = normKey(db.lic.key);
+      var res = await fetch(FB + "/omini_tenants/" + kC + "/users.json");
+      var cloudUsers = await res.json();
+      if(Array.isArray(cloudUsers) && cloudUsers.length > 0){
+        db.users = cloudUsers;
+        if(user && user.user){
+          var me = cloudUsers.find(function(x){ return String(x.user || "").trim().toLowerCase() === String(user.user).trim().toLowerCase(); });
+          if(me){
+            user.role = me.role;
+            user.customPerms = me.customPerms || {};
+          }
+          // Update Menu Tile visibility immediately to match latest On/Off switches
+          var isBoss = (String(user.user || "").toLowerCase() === "boss" || user.role === "Boss");
+          document.querySelectorAll("#menu-box .tile").forEach(function(tile){
+            var p = tile.getAttribute("data-p");
+            if(!p) return;
+            tile.style.display = (isBoss || window.hasPerm("m_" + p)) ? "flex" : "none";
+          });
+        }
+      }
+    } catch(e){}
+  }
+
+  var _prevStartV103 = window.startApp;
+  window.startApp = function(){
+    if(typeof _prevStartV103 === "function") _prevStartV103();
+    syncLatestPermissionsFromCloud();
+  };
+  setInterval(syncLatestPermissionsFromCloud, 5000);
 })();
 </script>
 </body>
