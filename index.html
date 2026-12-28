@@ -7615,6 +7615,126 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     } catch(e){}
   }, 300);
 })();
+  /* =========================================================================
+   OMINI ERP V.62.0 — DYNAMIC UNIT COLUMNS MATRIX IN STOCK STATUS (EXCEL STYLE)
+   ========================================================================= */
+(function applyExcelMatrixStockTable(){
+  function getCleanItemTiers(item, priceText){
+    if(!item) return [{ name: "PCS", conv: 1 }];
+    var raw = Array.isArray(item.tiers) && item.tiers.length ? item.tiers :
+              (Array.isArray(item.units) && item.units.length ? item.units : null);
+    if(raw){
+      return raw.map(function(u){
+        return {
+          name: String(u.unit || u.name || "PCS").trim().toUpperCase(),
+          conv: Math.max(1, Number(u.conv || u.qty || 1))
+        };
+      }).sort(function(a, b){ return b.conv - a.conv; });
+    }
+    if(priceText){
+      var found = [];
+      var rx = /([A-Za-z]+)\s*:\s*B=/g, m;
+      while((m = rx.exec(priceText)) !== null){
+        found.push(m[1].trim().toUpperCase());
+      }
+      if(found.length >= 2){
+        var c1 = Number(item.conv) > 1 ? Number(item.conv) : 12;
+        return [{ name: found[0], conv: c1 }, { name: found[1], conv: 1 }];
+      }
+    }
+    var arr = [];
+    if(item.u1 && Number(item.conv) > 1) arr.push({ name: String(item.u1).trim().toUpperCase(), conv: Number(item.conv) });
+    arr.push({ name: String(item.u2 || item.unit || "PCS").trim().toUpperCase(), conv: 1 });
+    return arr;
+  }
+
+  setInterval(function(){
+    try {
+      var mainEl = document.querySelector(".main");
+      if(!mainEl) return;
+      var tbls = mainEl.querySelectorAll("table");
+
+      for(var t = 0; t < tbls.length; t++){
+        var tbl = tbls[t];
+        if(!tbl.tHead || !tbl.tBodies[0] || tbl.dataset.v62Matrix === "1") continue;
+        var hdrRow = tbl.tHead.rows[0];
+        if(!hdrRow || hdrRow.cells.length < 6) continue;
+        if(hdrRow.cells[4].innerText.indexOf("Total Base") === -1) continue;
+
+        var rows = tbl.tBodies[0].rows;
+        var rowDataList = [];
+        var unitOrder = []; // Collect all distinct units across products (largest conv first)
+        var unitMaxConv = {};
+
+        for(var i = 0; i < rows.length; i++){
+          var r = rows[i];
+          if(r.cells.length < 6) continue;
+          var code = (r.cells[0].innerText || "").trim();
+          var item = (typeof db !== "undefined" && Array.isArray(db.items))
+            ? db.items.find(function(x){ return String(x.code || "").trim() === code; })
+            : null;
+          var totalBase = Number(String(r.cells[4].innerText || "0").replace(/,/g, "")) || 0;
+          var tiers = getCleanItemTiers(item, r.cells[5].innerText || "");
+
+          // Calculate qty for each unit belonging to THIS product
+          var qtyMap = {};
+          var rem = totalBase;
+          for(var u = 0; u < tiers.length; u++){
+            var uName = tiers[u].name;
+            var q = (u === tiers.length - 1) ? rem : Math.floor(rem / tiers[u].conv);
+            if(u < tiers.length - 1) rem = rem % tiers[u].conv;
+            qtyMap[uName] = q;
+            if(unitOrder.indexOf(uName) === -1) unitOrder.push(uName);
+            unitMaxConv[uName] = Math.max(unitMaxConv[uName] || 0, tiers[u].conv);
+          }
+          rowDataList.push({ row: r, qtyMap: qtyMap });
+        }
+
+        if(unitOrder.length === 0) unitOrder = ["PCS"];
+        // Sort columns from largest unit (e.g. CTN -> PKT -> DZ) down to smallest (PCS)
+        unitOrder.sort(function(a, b){
+          if(a === "PCS") return 1;
+          if(b === "PCS") return -1;
+          return (unitMaxConv[b] || 1) - (unitMaxConv[a] || 1);
+        });
+
+        // Rebuild Header: replace old cols 2 & 3 with individual Unit columns (CTN, PKT, DZ, PCS...)
+        hdrRow.deleteCell(3);
+        hdrRow.deleteCell(2);
+        for(var c = unitOrder.length - 1; c >= 0; c--){
+          var th = document.createElement("th");
+          th.innerText = unitOrder[c];
+          th.style.textAlign = "center";
+          th.style.background = "#1e3a8a";
+          th.style.color = "#fff";
+          hdrRow.insertBefore(th, hdrRow.cells[2]);
+        }
+
+        // Rebuild Each Product Row: fill ONLY the columns belonging to that product, leave others blank!
+        for(var k = 0; k < rowDataList.length; k++){
+          var entry = rowDataList[k];
+          var tr = entry.row;
+          tr.deleteCell(3);
+          tr.deleteCell(2);
+          for(var c2 = unitOrder.length - 1; c2 >= 0; c2--){
+            var uCol = unitOrder[c2];
+            var td = document.createElement("td");
+            td.style.textAlign = "center";
+            if(Object.prototype.hasOwnProperty.call(entry.qtyMap, uCol)){
+              td.innerHTML = "<b style='font-size:13px;color:#0f172a'>" + Number(entry.qtyMap[uCol]).toLocaleString() + "</b>";
+              td.style.background = "#f8fafc";
+            } else {
+              td.innerHTML = ""; // Leave blank if this product does not use this unit
+            }
+            tr.insertBefore(td, tr.cells[2]);
+          }
+        }
+
+        tbl.dataset.v62Matrix = "1";
+      }
+    } catch(e){}
+  }, 300);
+})();
 </script>
 </body>
 </html>
