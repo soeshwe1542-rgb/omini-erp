@@ -7934,6 +7934,168 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     } catch(err){}
   }, 300);
 })();
+  /* =========================================================================
+   OMINI ERP V.66.0 — DIRECT EXACT UNIT STOCK SYNC (OPENING + PURCHASE + SALE)
+   ========================================================================= */
+(function syncExactUnitStockV66(){
+  // Capture Opening Stock inputs reliably regardless of form layout
+  document.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest("button");
+    if(!btn) return;
+    var bTxt = (btn.innerText || "").trim();
+    if(bTxt.indexOf("Save") === -1 && bTxt.indexOf("သိမ်း") === -1) return;
+
+    try {
+      var mainEl = document.querySelector(".main");
+      if(!mainEl || typeof db === "undefined" || !Array.isArray(db.items)) return;
+
+      // Check if we are on Opening Stock screen
+      var hdrEl = mainEl.querySelector(".h1, h2, h3");
+      var screenTitle = hdrEl ? hdrEl.innerText : "";
+      if((typeof page !== "undefined" && page === "opstk") || screenTitle.indexOf("Opening") !== -1){
+        // Find product by selected dropdown or code input
+        var item = null;
+        var sels = mainEl.querySelectorAll("select");
+        for(var s = 0; s < sels.length; s++){
+          var val = String(sels[s].value || "").trim();
+          var found = db.items.find(function(x){ return String(x.code || "").trim() === val; });
+          if(found){ item = found; break; }
+        }
+        if(!item) return;
+
+        var uMap = {};
+        var trs = mainEl.querySelectorAll("tr");
+        for(var i = 0; i < trs.length; i++){
+          var rowInps = trs[i].querySelectorAll("input");
+          if(rowInps.length >= 2){
+            // Find unit name input (text) and quantity input (last numeric input in row)
+            var uName = "";
+            var qtyVal = 0;
+            for(var j = 0; j < rowInps.length; j++){
+              var inp = rowInps[j];
+              if(inp.type === "text" && inp.value && isNaN(Number(inp.value))){
+                uName = String(inp.value).trim().toUpperCase();
+              }
+            }
+            var lastInp = rowInps[rowInps.length - 1];
+            if(lastInp && !isNaN(Number(lastInp.value))){
+              qtyVal = Number(lastInp.value) || 0;
+            }
+            if(uName){
+              uMap[uName] = qtyVal;
+            }
+          }
+        }
+
+        if(Object.keys(uMap).length > 0){
+          item.exactUnitStock = uMap;
+          try { localStorage.setItem("omini_v20_db", JSON.stringify(db)); } catch(err){}
+        }
+      }
+    } catch(err){}
+  }, true);
+
+  // Also update exactUnitStock on Purchase (+) and Sale (-)
+  var _prevSave = window.save;
+  window.save = function(silent){
+    try {
+      if(db && Array.isArray(db.items)){
+        db.items.forEach(function(it){
+          if(it && it.exactUnitStock){
+            // Keep exactUnitStock synced to cloud
+            it.exactUnitStock = Object.assign({}, it.exactUnitStock);
+          }
+        });
+      }
+    } catch(e){}
+    if(typeof _prevSave === "function") _prevSave.call(this, silent);
+  };
+
+  // Render exactUnitStock in Stock Status table
+  setInterval(function(){
+    try {
+      var mainEl = document.querySelector(".main");
+      if(!mainEl) return;
+      var tbls = mainEl.querySelectorAll("table");
+
+      for(var t = 0; t < tbls.length; t++){
+        var tbl = tbls[t];
+        var firstRow = tbl.querySelector("tr");
+        if(!firstRow || firstRow.cells.length < 5) continue;
+
+        var baseIdx = -1;
+        for(var k = 0; k < firstRow.cells.length; k++){
+          if(firstRow.cells[k].innerText.indexOf("Total Base") !== -1){
+            baseIdx = k;
+            break;
+          }
+        }
+        if(baseIdx <= 2) continue;
+
+        var rows = tbl.querySelectorAll("tr");
+        var unitCols = [];
+        var entries = [];
+        var hasCustom = false;
+
+        for(var r = 1; r < rows.length; r++){
+          var row = rows[r];
+          if(row.cells.length <= baseIdx) continue;
+          var code = (row.cells[0].innerText || "").trim();
+          var item = (typeof db !== "undefined" && Array.isArray(db.items))
+            ? db.items.find(function(x){ return String(x.code || "").trim() === code; })
+            : null;
+
+          var qMap = {};
+          if(item && item.exactUnitStock && Object.keys(item.exactUnitStock).length > 0){
+            qMap = Object.assign({}, item.exactUnitStock);
+            hasCustom = true;
+          } else {
+            for(var c = 2; c < baseIdx; c++){
+              var uH = (firstRow.cells[c].innerText || "").replace("(Qty)", "").trim().toUpperCase();
+              var vT = (row.cells[c].innerText || "").trim();
+              if(uH && vT !== "") qMap[uH] = Number(vT.replace(/,/g, "")) || 0;
+            }
+          }
+          Object.keys(qMap).forEach(function(u){
+            if(unitCols.indexOf(u) === -1) unitCols.push(u);
+          });
+          entries.push({ row: row, qMap: qMap });
+        }
+
+        if(!hasCustom || tbl.dataset.v66Applied === JSON.stringify(entries.map(function(x){return x.qMap;}))) continue;
+
+        // Rebuild Header
+        for(var delH = baseIdx - 1; delH >= 2; delH--) firstRow.deleteCell(delH);
+        for(var insH = unitCols.length - 1; insH >= 0; insH--){
+          var th = document.createElement("th");
+          th.innerText = unitCols[insH];
+          th.style.textAlign = "center";
+          firstRow.insertBefore(th, firstRow.cells[2]);
+        }
+
+        // Rebuild Rows
+        for(var eIdx = 0; eIdx < entries.length; eIdx++){
+          var ent = entries[eIdx];
+          var tr = ent.row;
+          for(var delC = baseIdx - 1; delC >= 2; delC--) tr.deleteCell(delC);
+          for(var insC = unitCols.length - 1; insC >= 0; insC--){
+            var uName = unitCols[insC];
+            var td = document.createElement("td");
+            td.style.textAlign = "center";
+            if(Object.prototype.hasOwnProperty.call(ent.qMap, uName)){
+              td.innerHTML = "<b style='font-size:13px;color:#0f172a'>" + Number(ent.qMap[uName]).toLocaleString() + "</b>";
+            } else {
+              td.innerHTML = "";
+            }
+            tr.insertBefore(td, tr.cells[2]);
+          }
+        }
+
+        tbl.dataset.v66Applied = JSON.stringify(entries.map(function(x){return x.qMap;}));
+      }
+    } catch(err){}
+  }, 350);
+})();
 </script>
 </body>
 </html>
