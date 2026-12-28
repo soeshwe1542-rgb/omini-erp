@@ -7178,6 +7178,40 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     window.sync3DWall();
   } catch(e){}
 })();
+  /* =========================================================================
+   OMINI ERP V.57.0 — SHOW 3D WALL & CONTACT CARD ONLY ON LOGIN/OUTER WALL
+   ========================================================================= */
+(function keep3DWallStrictlyOnLoginScreen(){
+  function updateOuterWallVisibility(){
+    try {
+      var logBox = document.getElementById("log-box");
+      var actBox = document.getElementById("act-box");
+      var isOuterWall = (logBox && !logBox.classList.contains("hidden")) ||
+                        (actBox && !actBox.classList.contains("hidden"));
+
+      // Hide both the new V.56 3D stage AND any original 3D wall elements when logged into Dashboard
+      var v56 = document.getElementById("omini-v56-stage");
+      if(v56) v56.style.display = isOuterWall ? "block" : "none";
+
+      var oldWalls = document.querySelectorAll("#wall-3d, .wall-3d, .wall3d, .bg-3d, [id*='wall']");
+      for(var i = 0; i < oldWalls.length; i++){
+        if(oldWalls[i].id !== "log-box" && oldWalls[i].id !== "act-box"){
+          oldWalls[i].style.display = isOuterWall ? "" : "none";
+        }
+      }
+    } catch(e){}
+  }
+
+  // Watch class changes on log-box and act-box so it hides instantly upon login
+  var obs = new MutationObserver(updateOuterWallVisibility);
+  var lb = document.getElementById("log-box");
+  var ab = document.getElementById("act-box");
+  if(lb) obs.observe(lb, { attributes: true, attributeFilter: ["class", "style"] });
+  if(ab) obs.observe(ab, { attributes: true, attributeFilter: ["class", "style"] });
+
+  setInterval(updateOuterWallVisibility, 500);
+  updateOuterWallVisibility();
+})();
 </script>
 </body>
 </html>
