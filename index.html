@@ -8133,6 +8133,18 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     "@media(max-width:850px){ body.v92-on-home #menu-box, body.v92-on-home #menu-box.hidden { grid-template-columns: repeat(4, 1fr) !important; gap: 7px 6px !important; overflow-y: auto !important; } body.v92-on-home #menu-box .tile { height: 62px !important; } }";
   document.head.appendChild(st);
 })();
+  /* OMINI ERP V.96.0 — FIT ALL 29 MENU TILES ON ONE SCREEN WITHOUT SCROLLING */
+(function fitAllMenuTilesOneScreenV96(){
+  var st = document.createElement("style");
+  st.innerHTML = "" +
+    "body.v92-on-home #menu-box, body.v92-on-home #menu-box.hidden { padding: 10px 4vw !important; grid-template-columns: repeat(8, 1fr) !important; gap: 9px 8px !important; overflow: hidden !important; }" +
+    "body.v92-on-home #v89-menu-hero { padding: 6px 12px !important; margin-bottom: 0 !important; }" +
+    "body.v92-on-home #menu-box .tile { height: 66px !important; padding: 4px !important; border-radius: 12px !important; border-bottom-width: 3px !important; box-shadow: 0 4px 0 rgba(9,16,36,0.85), 0 8px 14px rgba(0,0,0,0.4) !important; }" +
+    "body.v92-on-home #menu-box .tile span:first-child { width: 26px !important; height: 26px !important; font-size: 15px !important; margin-bottom: 2px !important; border-radius: 8px !important; }" +
+    "body.v92-on-home #menu-box .tile span:nth-child(2) { font-size: 10.5px !important; line-height: 1.1 !important; }" +
+    "@media(max-width:850px){ body.v92-on-home #menu-box, body.v92-on-home #menu-box.hidden { grid-template-columns: repeat(4, 1fr) !important; gap: 7px 6px !important; overflow-y: auto !important; } body.v92-on-home #menu-box .tile { height: 62px !important; } }";
+  document.head.appendChild(st);
+})();
 </script>
 </body>
 </html>
