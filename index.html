@@ -8585,6 +8585,184 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     } catch(err){}
   }, 250);
 })();
+  /* =========================================================================
+   OMINI ERP V.72.0 — DIRECT CAPTURE ON PRODUCT/OPENING SAVE & STOCK DISPLAY
+   ========================================================================= */
+(function fixOpeningStockSaveAndDisplayV72(){
+  // 1. Intercept ANY Save button on Opening Stock / Product Setup to permanently store exact unit quantities
+  document.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest("button");
+    if(!btn) return;
+    var txt = (btn.innerText || "").trim();
+    if(txt.indexOf("Save") === -1 && txt.indexOf("သိမ်း") === -1 && txt.indexOf("Update") === -1 && txt.indexOf("ပြင်") === -1) return;
+
+    try {
+      var mainEl = document.querySelector(".main");
+      if(!mainEl || typeof db === "undefined" || !Array.isArray(db.items)) return;
+
+      // Find product code on current form
+      var code = "";
+      var inputs = mainEl.querySelectorAll("input, select");
+      for(var i = 0; i < inputs.length; i++){
+        var v = String(inputs[i].value || "").trim();
+        if(!v) continue;
+        var match = db.items.find(function(x){
+          var c = String(x.code || "").trim();
+          return v === c || v.indexOf(c + " ") === 0 || v.indexOf(c + "-") === 0;
+        });
+        if(match){ code = String(match.code).trim(); break; }
+      }
+      // If creating a brand new product, read the first code input box
+      if(!code && inputs.length > 0){
+        code = String(inputs[0].value || "").trim();
+      }
+      if(!code) return;
+
+      // Read all unit rows (Level 1, Level 2, Level 3...) from the table
+      var unitQtys = {};
+      var totalCalcBase = 0;
+      var trs = mainEl.querySelectorAll("tr");
+      for(var r = 0; r < trs.length; r++){
+        var rowInps = trs[r].querySelectorAll("input");
+        if(rowInps.length < 2) continue;
+
+        var uName = "";
+        var nums = [];
+        for(var j = 0; j < rowInps.length; j++){
+          var raw = String(rowInps[j].value || "").trim();
+          if(!raw) continue;
+          if(isNaN(Number(raw)) && raw.length <= 12){
+            uName = raw.toUpperCase();
+          } else if(!isNaN(Number(raw))){
+            nums.push(Number(raw));
+          }
+        }
+        // In Opening Stock row: nums typically has [conversion, buyPrice, sellPrice, openingQty]
+        if(uName && nums.length >= 2){
+          var conv = Math.max(1, nums[0]);
+          var opQty = nums[nums.length - 1];
+          // Avoid mistaking sellPrice for qty if openingQty box was left blank
+          if(opQty > 0 && opQty < 100000){
+            unitQtys[uName] = opQty;
+            totalCalcBase += (opQty * conv);
+          }
+        }
+      }
+
+      if(Object.keys(unitQtys).length > 0){
+        setTimeout(function(){
+          var targetItem = db.items.find(function(x){ return String(x.code || "").trim() === code; });
+          if(targetItem){
+            targetItem.v72UnitStock = unitQtys;
+            if(totalCalcBase > 0 && !targetItem.stock){
+              targetItem.stock = totalCalcBase;
+            }
+            try { localStorage.setItem("omini_v20_db", JSON.stringify(db)); } catch(err){}
+            if(typeof save === "function") save(true);
+          }
+        }, 120);
+      }
+    } catch(err){}
+  }, true);
+
+  // 2. Render v72UnitStock (or actual item stock) directly in Stock Status table
+  setInterval(function(){
+    try {
+      var mainEl = document.querySelector(".main");
+      if(!mainEl) return;
+      var tbls = mainEl.querySelectorAll("table");
+
+      for(var t = 0; t < tbls.length; t++){
+        var tbl = tbls[t];
+        var firstRow = tbl.querySelector("tr");
+        if(!firstRow || firstRow.cells.length < 5) continue;
+
+        var baseIdx = -1;
+        for(var k = 0; k < firstRow.cells.length; k++){
+          if(firstRow.cells[k].innerText.indexOf("Total Base") !== -1){
+            baseIdx = k;
+            break;
+          }
+        }
+        if(baseIdx <= 2) continue;
+
+        var rows = tbl.querySelectorAll("tr");
+        var unitCols = [];
+        var entries = [];
+
+        for(var r = 1; r < rows.length; r++){
+          var row = rows[r];
+          if(row.cells.length <= baseIdx) continue;
+          var code = (row.cells[0].innerText || "").trim();
+          var item = (typeof db !== "undefined" && Array.isArray(db.items))
+            ? db.items.find(function(x){ return String(x.code || "").trim() === code; })
+            : null;
+          if(!item) continue;
+
+          var qMap = {};
+          var tiers = Array.isArray(item.tiers) && item.tiers.length ? item.tiers :
+                      (Array.isArray(item.units) && item.units.length ? item.units : []);
+
+          if(item.v72UnitStock && Object.keys(item.v72UnitStock).length > 0){
+            qMap = Object.assign({}, item.v72UnitStock);
+          } else {
+            // Initialize product's own units
+            tiers.forEach(function(u){
+              var un = String(u.unit || u.name || "").trim().toUpperCase();
+              if(un) qMap[un] = Number(u.qty || u.stock || 0);
+            });
+            if(Object.keys(qMap).length === 0){
+              var rx = /([A-Za-z]+)\s*:\s*B=/g, m;
+              while((m = rx.exec(row.innerText)) !== null){
+                qMap[m[1].trim().toUpperCase()] = 0;
+              }
+            }
+          }
+
+          Object.keys(qMap).forEach(function(u){
+            if(unitCols.indexOf(u) === -1) unitCols.push(u);
+          });
+          entries.push({ row: row, qMap: qMap, item: item });
+        }
+
+        if(unitCols.length === 0) continue;
+        var sig = "V72|" + unitCols.join(",") + "|" + JSON.stringify(entries.map(function(e){ return e.qMap; }));
+        if(tbl.dataset.v72Done === sig) continue;
+
+        for(var delH = baseIdx - 1; delH >= 2; delH--) firstRow.deleteCell(delH);
+        for(var insH = unitCols.length - 1; insH >= 0; insH--){
+          var th = document.createElement("th");
+          th.innerText = unitCols[insH];
+          th.style.textAlign = "center";
+          firstRow.insertBefore(th, firstRow.cells[2]);
+        }
+
+        var newBaseIdx = 2 + unitCols.length;
+        for(var eIdx = 0; eIdx < entries.length; eIdx++){
+          var ent = entries[eIdx];
+          var tr = ent.row;
+          for(var delC = baseIdx - 1; delC >= 2; delC--) tr.deleteCell(delC);
+          for(var insC = unitCols.length - 1; insC >= 0; insC--){
+            var uName = unitCols[insC];
+            var td = document.createElement("td");
+            td.style.textAlign = "center";
+            if(Object.prototype.hasOwnProperty.call(ent.qMap, uName)){
+              td.innerHTML = "<b style='font-size:13px;color:#0f172a'>" + Number(ent.qMap[uName]).toLocaleString() + "</b>";
+            } else {
+              td.innerHTML = "";
+            }
+            tr.insertBefore(td, tr.cells[2]);
+          }
+          if(tr.cells[newBaseIdx] && ent.item.stock){
+            tr.cells[newBaseIdx].innerHTML = "<b>" + Number(ent.item.stock).toLocaleString() + "</b>";
+          }
+        }
+
+        tbl.dataset.v72Done = sig;
+      }
+    } catch(err){}
+  }, 250);
+})();
 </script>
 </body>
 </html>
