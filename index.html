@@ -8144,6 +8144,17 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     "body.v92-on-home #menu-box .tile span:nth-child(2) { font-size: 10.5px !important; line-height: 1.1 !important; }" +
     "@media(max-width:850px){ body.v92-on-home #menu-box, body.v92-on-home #menu-box.hidden { grid-template-columns: repeat(4, 1fr) !important; gap: 7px 6px !important; overflow-y: auto !important; } body.v92-on-home #menu-box .tile { height: 62px !important; } }";
   document.head.appendChild(st);
+})();.
+  /* OMINI ERP V.97.0 — EXACT 8-COLUMN GRID OVERRIDE (FIT ALL 29 TILES) */
+(function forceExact8ColsV97(){
+  var st = document.createElement("style");
+  st.innerHTML = "" +
+    "html body.v92-on-home #menu-box:not(.hidden), html body.v92-on-home #menu-box { grid-template-columns: repeat(8, 1fr) !important; gap: 8px !important; padding: 10px 4vw !important; }" +
+    "html body.v92-on-home #menu-box .tile { height: 64px !important; min-height: 64px !important; padding: 4px !important; border-radius: 12px !important; }" +
+    "html body.v92-on-home #menu-box .tile span:first-child { width: 24px !important; height: 24px !important; font-size: 14px !important; margin-bottom: 2px !important; }" +
+    "html body.v92-on-home #menu-box .tile span:nth-child(2) { font-size: 10.5px !important; }" +
+    "@media(max-width:850px){ html body.v92-on-home #menu-box:not(.hidden) { grid-template-columns: repeat(4, 1fr) !important; } }";
+  document.head.appendChild(st);
 })();
 </script>
 </body>
