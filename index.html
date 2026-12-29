@@ -8795,6 +8795,274 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     }
   };
 })();
+  /* =========================================================================
+   OMINI ERP V.110.0 — INSTANT POWERPOINT (.PPTX) WITH CHARTS (FIXED CDN)
+   ========================================================================= */
+(function fixRealPptxWithChartsV110(){
+  var PPTX_CDNS = [
+    "https://jsdelivr.net",
+    "https://unpkg.com"
+  ];
+
+  function loadPptxLib(cb){
+    if(window.PptxGenJS){ if(cb) cb(true); return; }
+    var idx = 0;
+    function tryNext(){
+      if(window.PptxGenJS){ if(cb) cb(true); return; }
+      if(idx >= PPTX_CDNS.length){ if(cb) cb(false); return; }
+      var sc = document.createElement("script");
+      sc.src = PPTX_CDNS[idx++];
+      sc.onload = function(){ if(cb) cb(!!window.PptxGenJS); };
+      sc.onerror = tryNext;
+      document.head.appendChild(sc);
+    }
+    tryNext();
+  }
+
+  // Preload immediately in background
+  loadPptxLib();
+
+  function downloadBlobFile(content, mimeType, filename){
+    var blob = new Blob([content], { type: mimeType });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+  }
+
+  function parseNumericVal(txt){
+    var clean = String(txt || "").replace(/[^0-9.-]/g, "");
+    var n = parseFloat(clean);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function extractDashboardVisualData(){
+    var area = document.getElementById("dash-export-area");
+    if(!area) return null;
+    var kpis = [];
+    area.querySelectorAll(".dcard").forEach(function(c){
+      var lbl = c.querySelector("div") ? c.querySelector("div").innerText.trim() : "";
+      var val = c.querySelector("h2") ? c.querySelector("h2").innerText.trim() : "0";
+      if(lbl) kpis.push({ label: lbl, value: val });
+    });
+
+    var dailyLabels = [], dailyVals = [];
+    area.querySelectorAll(".vcol-item").forEach(function(it){
+      var titleAttr = it.getAttribute("title") || "";
+      var spans = it.querySelectorAll("span");
+      var dtLbl = spans.length ? spans[spans.length - 1].innerText.trim() : "";
+      var num = 0;
+      if(titleAttr.indexOf(":") !== -1) num = parseNumericVal(titleAttr.split(":")[1]);
+      else if(spans[0]) num = parseNumericVal(spans[0].innerText) * 1000;
+      if(dtLbl){ dailyLabels.push(dtLbl); dailyVals.push(num); }
+    });
+
+    var barGroups = [];
+    area.querySelectorAll(".cbox").forEach(function(box){
+      var bTitleEl = box.querySelector("b");
+      var bRows = box.querySelectorAll(".bar-row");
+      if(bTitleEl && bRows.length){
+        var labels = [], vals = [];
+        bRows.forEach(function(r){
+          var l = r.querySelector(".bar-lbl") ? r.querySelector(".bar-lbl").innerText.trim() : "";
+          var v = r.querySelector(".bar-val") ? parseNumericVal(r.querySelector(".bar-val").innerText) : 0;
+          if(l){ labels.push(l.slice(0, 18)); vals.push(v); }
+        });
+        if(labels.length) barGroups.push({ title: bTitleEl.innerText.trim(), labels: labels, values: vals });
+      }
+    });
+
+    var payLabels = [], payVals = [];
+    var donutBox = area.querySelector(".donut-wrap");
+    if(donutBox){
+      donutBox.querySelectorAll("div > div").forEach(function(row){
+        var txt = row.innerText || "";
+        if(txt.indexOf(":") !== -1){
+          var parts = txt.split(":");
+          var pName = parts[0].trim();
+          var amtMatch = parts[1].match(/\(([^)]+)\)/);
+          var amt = amtMatch ? parseNumericVal(amtMatch[1]) : parseNumericVal(parts[1]);
+          if(pName && amt > 0){ payLabels.push(pName); payVals.push(amt); }
+        }
+      });
+    }
+
+    return { kpis: kpis, dailyLabels: dailyLabels, dailyVals: dailyVals, barGroups: barGroups, payLabels: payLabels, payVals: payVals };
+  }
+
+  function buildAndDownloadPptx(titleBase, htmlBody, comp, dtLabel, fname){
+    try {
+      var pptx = new PptxGenJS();
+      pptx.layout = "LAYOUT_WIDE";
+
+      if(titleBase.indexOf("Dashboard") !== -1){
+        var dData = extractDashboardVisualData();
+        if(dData){
+          var s1 = pptx.addSlide();
+          s1.addShape(pptx.ShapeType.rect, { x:0, y:0, w:13.33, h:0.75, fill:{ color:"0F172A" } });
+          s1.addText(comp + " — EXECUTIVE BI DASHBOARD (" + dtLabel + ")", { x:0.4, y:0.18, w:12.5, h:0.4, fontSize:18, bold:true, color:"FFFFFF" });
+
+          var cardColors = ["2563EB", "6366F1", "10B981", "EF4444", "F59E0B"];
+          dData.kpis.slice(0, 5).forEach(function(k, idx){
+            var cx = 0.4 + (idx * 2.52);
+            s1.addShape(pptx.ShapeType.roundRect, { x:cx, y:0.95, w:2.38, h:1.05, fill:{ color:"F8FAFC" }, line:{ color:cardColors[idx%5], width:1.5 } });
+            s1.addText(k.label, { x:cx+0.1, y:1.05, w:2.18, h:0.3, fontSize:10, bold:true, color:"64748B" });
+            s1.addText(k.value, { x:cx+0.1, y:1.38, w:2.18, h:0.45, fontSize:13, bold:true, color:cardColors[idx%5] });
+          });
+
+          if(dData.dailyLabels.length){
+            s1.addChart(pptx.ChartType.bar, [{ name:"Daily Sales (Ks)", labels:dData.dailyLabels, values:dData.dailyVals }], {
+              x:0.4, y:2.2, w:7.2, h:4.8, barDir:"col",
+              chartColors:["2563EB"], showTitle:true, title:"Daily Sales Trend", titleFontSize:13,
+              showValue:true, dataLabelFontSize:8, valAxisTitle:"MMK"
+            });
+          }
+
+          if(dData.payLabels.length){
+            s1.addChart(pptx.ChartType.pie, [{ name:"Payment Share", labels:dData.payLabels, values:dData.payVals }], {
+              x:7.8, y:2.2, w:5.1, h:4.8,
+              chartColors:["2563EB", "10B981", "F59E0B", "EC4899", "8B5CF6"],
+              showTitle:true, title:"Payment Method Share", titleFontSize:13,
+              showPercent:true, showLegend:true, legendPos:"b"
+            });
+          }
+
+          if(dData.barGroups.length){
+            var s2 = pptx.addSlide();
+            s2.addText(comp + " — SALES PERFORMANCE BREAKDOWN", { x:0.4, y:0.25, w:12.5, h:0.45, fontSize:16, bold:true, color:"0F172A" });
+            var bColors = ["0284C7", "059669", "D97706", "DC2626"];
+            dData.barGroups.slice(0, 3).forEach(function(bg, bIdx){
+              var bx = 0.4 + (bIdx * 4.2);
+              s2.addChart(pptx.ChartType.bar, [{ name:bg.title, labels:bg.labels, values:bg.values }], {
+                x:bx, y:0.85, w:4.0, h:5.8, barDir:"bar",
+                chartColors:[bColors[bIdx%4]], showTitle:true, title:bg.title, titleFontSize:11,
+                showValue:true, dataLabelFontSize:8
+              });
+            });
+          }
+        }
+      }
+
+      var tmpDiv = document.createElement("div");
+      tmpDiv.innerHTML = htmlBody;
+      var tables = tmpDiv.querySelectorAll("table");
+
+      if(!tables.length && titleBase.indexOf("Dashboard") === -1){
+        var s0 = pptx.addSlide();
+        s0.addText(comp + " — " + titleBase.replace(/_/g, " "), { x:0.5, y:0.4, w:12, h:0.6, fontSize:20, bold:true, color:"1E3A8A" });
+        s0.addText(tmpDiv.innerText || "No Data", { x:0.5, y:1.2, w:12, h:5, fontSize:12, color:"334155" });
+      } else {
+        tables.forEach(function(tbl){
+          var allRows = [], chartLabels = [], chartValues = [], valColTitle = "Amount";
+          var trs = tbl.querySelectorAll("tr");
+          trs.forEach(function(tr, rIdx){
+            var rowCells = [], rowTexts = [];
+            tr.querySelectorAll("th, td").forEach(function(cell){
+              if(cell.classList.contains("no-p")) return;
+              var isHdr = cell.tagName === "TH";
+              var txt = cell.innerText.replace(/\n+/g, " ").trim();
+              rowTexts.push(txt);
+              rowCells.push({
+                text: txt,
+                options: {
+                  bold: isHdr,
+                  fill: isHdr ? "1E3A8A" : "FFFFFF",
+                  color: isHdr ? "FFFFFF" : "1E293B",
+                  fontSize: isHdr ? 10 : 9,
+                  border: { pt: 0.5, color: "CBD5E1" }
+                }
+              });
+            });
+            if(rowCells.length) allRows.push(rowCells);
+
+            if(rIdx === 0 && rowTexts.length >= 2){
+              valColTitle = rowTexts[rowTexts.length - 1];
+            } else if(rIdx > 0 && rIdx <= 10 && rowTexts.length >= 2){
+              var lblCandidate = (rowTexts[1] && isNaN(parseNumericVal(rowTexts[1]))) ? rowTexts[1] : rowTexts[0];
+              var valCandidate = parseNumericVal(rowTexts[rowTexts.length - 1]);
+              if(lblCandidate && lblCandidate.toLowerCase() !== "total" && valCandidate > 0){
+                chartLabels.push(lblCandidate.slice(0, 20));
+                chartValues.push(valCandidate);
+              }
+            }
+          });
+
+          if(titleBase.indexOf("Dashboard") === -1 && chartLabels.length >= 2){
+            var cSlide = pptx.addSlide();
+            cSlide.addText(comp + " — " + titleBase.replace(/_/g, " ") + " (Visual Chart)", { x:0.4, y:0.25, w:12.5, h:0.45, fontSize:16, bold:true, color:"1E3A8A" });
+            cSlide.addChart(pptx.ChartType.bar, [{ name:valColTitle, labels:chartLabels, values:chartValues }], {
+              x:0.5, y:0.85, w:12.3, h:5.8, barDir:"col",
+              chartColors:["2563EB"], showTitle:true, title:valColTitle + " Comparison", titleFontSize:13,
+              showValue:true, dataLabelFontSize:9
+            });
+          }
+
+          var chunkSize = 14;
+          for(var i = 0; i < Math.max(1, allRows.length); i += chunkSize){
+            var slide = pptx.addSlide();
+            slide.addText(comp + " — " + titleBase.replace(/_/g, " ") + " (" + dtLabel + ")", {
+              x:0.4, y:0.25, w:12.5, h:0.45, fontSize:16, bold:true, color:"0F172A"
+            });
+            var sliceRows = allRows.slice(i, i + chunkSize);
+            if(i > 0 && allRows.length > 0) sliceRows.unshift(allRows[0]);
+            if(sliceRows.length){
+              slide.addTable(sliceRows, { x:0.4, y:0.8, w:12.5, autoPage:false });
+            }
+          }
+        });
+      }
+
+      pptx.writeFile({ fileName: fname + ".pptx" });
+      if(typeof showSaveToast === "function") showSaveToast("✅ Chart နှင့် ဇယားပါသော PowerPoint (.pptx) ထုတ်ပြီးပါပြီ!");
+    } catch(err){
+      alert("⚠️ PowerPoint ထုတ်ရာတွင် အမှားဖြစ်သွားပါသည်: " + err.message);
+    }
+  }
+
+  window.multiExportHTML = function(titleBase, htmlBody, csvLines){
+    if(typeof hasPerm === "function" && !hasPerm("r_exp_data")){
+      alert("⛔ Export ထုတ်ယူခွင့် ပိတ်ထားပါသည်!");
+      return;
+    }
+    var comp = (db && db.lic && db.lic.comp) ? db.lic.comp : "OMINI ERP";
+    var dtLabel = new Date().toISOString().split("T")[0];
+    var fname = titleBase + "_" + dtLabel;
+    var fmt = window._nextExpFmt || "excel";
+
+    if(fmt === "csv" && csvLines){
+      downloadBlobFile("\uFEFF" + csvLines.join("\n"), "text/csv;charset=utf-8", fname + ".csv");
+      return;
+    }
+
+    if(fmt === "ppt"){
+      if(typeof showSaveToast === "function") showSaveToast("⏳ PowerPoint (.pptx) ဖိုင် ပြင်ဆင်နေပါသည်...");
+      loadPptxLib(function(ok){
+        if(!ok){
+          alert("📴 အင်တာနက်လိုင်း စစ်ဆေးပေးပါ (PowerPoint Library ချိတ်ဆက်၍ မရပါ)");
+          return;
+        }
+        buildAndDownloadPptx(titleBase, htmlBody, comp, dtLabel, fname);
+      });
+      return;
+    }
+
+    var fullDoc = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:x='urn:schemas-microsoft-com:office:excel' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://w3.org'><head><meta charset='utf-8'><style>table{border-collapse:collapse;width:100%;margin-bottom:12px}th,td{border:1px solid #334155;padding:6px 8px;font-size:11pt;font-family:'Segoe UI',Pyidaungsu,sans-serif}th{background:#e2e8f0;font-weight:bold}</style></head><body><h2>" + comp + " — " + titleBase.replace(/_/g, " ") + " (" + dtLabel + ")</h2>" + htmlBody + "</body></html>";
+
+    if(fmt === "excel"){
+      downloadBlobFile("\uFEFF" + fullDoc, "application/vnd.ms-excel;charset=utf-8", fname + ".xls");
+    } else if(fmt === "word"){
+      downloadBlobFile("\uFEFF" + fullDoc, "application/msword;charset=utf-8", fname + ".doc");
+    } else if(fmt === "pdf"){
+      document.getElementById("p-sz-lbl").innerText = "A4 Report PDF";
+      document.getElementById("p-body").innerHTML = "<div class='paper-a4'><h2>" + comp + " — " + titleBase.replace(/_/g, " ") + " (" + dtLabel + ")</h2>" + htmlBody + "</div>";
+      document.getElementById("pmod").classList.remove("hidden");
+      setTimeout(function(){ window.print(); }, 350);
+    }
+  };
+})();
 </script>
 </body>
 </html>
