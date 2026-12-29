@@ -7500,6 +7500,275 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     }
   });
 })();
+  /* =========================================================================
+   OMINI ERP V.116.0 — INSTANT DUE ALARM (WORKS ON CLICK & AUTO-SCAN)
+   ========================================================================= */
+(function instantDueAlarmV116(){
+  var alarmMuted = false;
+
+  function playDueChime(){
+    if(alarmMuted) return;
+    try {
+      var AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if(!AudioCtx) return;
+      var ctx = new AudioCtx();
+      if(ctx.state === "suspended") ctx.resume();
+      [880, 1108.73, 1318.51, 1760].forEach(function(f, idx){
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(f, ctx.currentTime + idx * 0.14);
+        gain.gain.setValueAtTime(0.25, ctx.currentTime + idx * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + idx * 0.14);
+        osc.stop(ctx.currentTime + idx * 0.14 + 0.36);
+      });
+    } catch(e){}
+  }
+
+  function scanAllOverdue(){
+    var found = [];
+    if(typeof db !== "undefined" && db){
+      var today = new Date().toISOString().split("T")[0];
+      var lists = [db.sales, db.invoices, db.vouchers].filter(Array.isArray);
+      lists.forEach(function(arr){
+        arr.forEach(function(s){
+          var net = Number(s.net || s.total || s.amount || 0);
+          var paid = Number(s.paid || s.received || 0);
+          var bal = (s.bal !== undefined) ? Number(s.bal) : (net - paid);
+          var dueDt = s.dueDate || s.due || s.expDate || s.date || "";
+          if(bal > 0 && (!dueDt || dueDt <= today)){
+            found.push({
+              inv: s.inv || s.no || s.id || "INV",
+              cust: s.cust || s.customer || s.name || "Customer",
+              bal: bal,
+              dueDate: dueDt || today
+            });
+          }
+        });
+      });
+    }
+    return found;
+  }
+
+  window.showDueAlarmPopup = function(isManualClick){
+    var list = scanAllOverdue();
+    // If user clicked "Due: 1" manually, always show popup even if list structure differs
+    if(!list.length && !isManualClick) return;
+
+    playDueChime();
+
+    var old = document.getElementById("v116-due-box");
+    if(old) old.remove();
+
+    var box = document.createElement("div");
+    box.id = "v116-due-box";
+    box.style.cssText = "position:fixed;top:56px;right:16px;z-index:99999;background:linear-gradient(135deg,#7f1d1d,#dc2626);color:#fff;padding:16px 18px;border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,0.5);border:2px solid #fca5a5;width:340px;font-family:'Segoe UI',Pyidaungsu,sans-serif;";
+
+    var bodyHtml = "";
+    if(list.length){
+      var totalBal = list.reduce(function(sum, x){ return sum + x.bal; }, 0);
+      bodyHtml = list.slice(0, 3).map(function(x){
+        return "<div style='background:rgba(0,0,0,0.2);padding:6px 8px;border-radius:6px;margin-bottom:5px;'>" +
+          "<b>" + x.cust + "</b> (" + x.inv + ")<br>" +
+          "<span style='color:#fde047;font-weight:bold;'>ကျန်ငွေ: " + x.bal.toLocaleString() + " Ks</span> • Due: " + x.dueDate +
+        "</div>";
+      }).join("") +
+      "<div style='margin-top:6px;font-size:12px;'>စုစုပေါင်း ကြွေးကျန် (" + list.length + " စောင်): <b>" + totalBal.toLocaleString() + " Ks</b></div>";
+    } else {
+      bodyHtml = "<div style='padding:6px 0;'>⚠️ လက်ရှိ ကြွေးကျန်စာရင်း (Due Alert) စစ်ဆေးရန် ရှိနေပါသည်။</div>";
+    }
+
+    box.innerHTML =
+      "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;'>" +
+        "<b style='font-size:15px;'>🔔 DUE ALARM သတိပေးချက်</b>" +
+        "<button id='v116-x' style='background:rgba(255,255,255,0.2);border:none;color:#fff;border-radius:6px;padding:2px 8px;cursor:pointer;font-weight:bold;'>✕</button>" +
+      "</div>" +
+      "<div style='font-size:12.5px;line-height:1.45;margin-bottom:12px;'>" + bodyHtml + "</div>" +
+      "<div style='display:flex;gap:8px;'>" +
+        "<button id='v116-go' style='flex:1;background:#fff;color:#991b1b;border:none;padding:7px 10px;border-radius:8px;font-weight:bold;font-size:12px;cursor:pointer;'>📋 ကြွေးကျန်စာရင်း ဖွင့်မည်</button>" +
+        "<button id='v116-sound' style='background:rgba(0,0,0,0.3);color:#fff;border:1px solid rgba(255,255,255,0.4);padding:7px 10px;border-radius:8px;font-size:12px;cursor:pointer;'>" + (alarmMuted ? "🔇 Off" : "🔊 Bell") + "</button>" +
+      "</div>";
+
+    document.body.appendChild(box);
+
+    document.getElementById("v116-x").onclick = function(){ box.remove(); };
+    document.getElementById("v116-sound").onclick = function(){
+      alarmMuted = !alarmMuted;
+      this.innerHTML = alarmMuted ? "🔇 Off" : "🔊 Bell";
+      if(!alarmMuted) playDueChime();
+    };
+    document.getElementById("v116-go").onclick = function(){
+      box.remove();
+      var tiles = document.querySelectorAll("button, .tile, .mcard, div");
+      for(var i = 0; i < tiles.length; i++){
+        var t = tiles[i].innerText || "";
+        if(t.indexOf("ကြွေးကျန်အချက်ပေး") !== -1 || t.indexOf("Due Alarm") !== -1 || t.indexOf("ကြွေးကျန်စာရင်း") !== -1){
+          tiles[i].click();
+          break;
+        }
+      }
+    };
+  };
+
+  // Auto-check 3 seconds after page load
+  setTimeout(function(){ window.showDueAlarmPopup(false); }, 3000);
+
+  // Trigger immediately when clicking the top-bar "Due: X" badge
+  document.addEventListener("click", function(e){
+    var el = e.target.closest("button, span, div");
+    if(el && el.innerText && el.innerText.indexOf("Due:") !== -1){
+      window.showDueAlarmPopup(true);
+    }
+  });
+})();
+/* =========================================================================
+   OMINI ERP V.117.0 — FULL-SCREEN 3D MENU + INSTANT DUE ALARM + PPTX FIX
+   ========================================================================= */
+(function ominiErpMasterFixV117(){
+  // 1. Force Full-Screen 3D Command Center & Hide Voucher Info Sidebar
+  var st = document.createElement("style");
+  st.id = "v117-master-style";
+  st.innerHTML =
+    "#v78-card { display: none !important; } " +
+    "body:not(.v94-show-vinfo) .side { display: none !important; } " +
+    "body.v94-show-vinfo .side { display: flex !important; position: fixed !important; right: 10px !important; top: 54px !important; bottom: 30px !important; width: 270px !important; z-index: 9200 !important; box-shadow: -8px 0 28px rgba(0,0,0,0.35) !important; background: #fff !important; border-radius: 12px !important; border: 1px solid #cbd5e1 !important; } " +
+    "#nav-drop.show, .nav-drop.show { position: fixed !important; top: 48px !important; left: 0 !important; right: 0 !important; bottom: 26px !important; width: 100% !important; min-width: 100vw !important; max-width: 100vw !important; height: calc(100vh - 74px) !important; max-height: none !important; margin: 0 !important; border-radius: 0 !important; padding: 20px 28px !important; background: linear-gradient(135deg, #0b132b 0%, #1c2541 100%) !important; display: grid !important; grid-template-columns: repeat(8, minmax(0, 1fr)) !important; gap: 16px !important; align-content: start !important; overflow-y: auto !important; z-index: 9500 !important; box-sizing: border-box !important; } " +
+    "@media (max-width: 900px) { #nav-drop.show, .nav-drop.show { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; padding: 12px !important; gap: 10px !important; } } " +
+    "@keyframes v117Pulse { from { transform: scale(1); } to { transform: scale(1.04); } }";
+  document.head.appendChild(st);
+
+  // 2. Smart Due Alarm System (Sound + Top Badge + Popup Box)
+  var alarmMuted = false;
+
+  function playDueBell(){
+    if(alarmMuted) return;
+    try {
+      var AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if(!AudioCtx) return;
+      var ctx = new AudioCtx();
+      if(ctx.state === "suspended") ctx.resume();
+      [880, 1108.73, 1318.51, 1760].forEach(function(f, idx){
+        var osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(f, ctx.currentTime + idx * 0.14);
+        gain.gain.setValueAtTime(0.28, ctx.currentTime + idx * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.36);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + idx * 0.14);
+        osc.stop(ctx.currentTime + idx * 0.14 + 0.37);
+      });
+    } catch(e){}
+  }
+
+  // Scan ALL unpaid / credit sales so Customer Due (e.g., 20,800 Ks) always shows up
+  function getCreditDueInvoices(){
+    var list = [];
+    if(typeof db !== "undefined" && db && Array.isArray(db.sales)){
+      db.sales.forEach(function(s){
+        var net = Number(s.net || s.total || 0);
+        var paid = Number(s.paid || 0);
+        var bal = (s.bal !== undefined) ? Number(s.bal) : (net - paid);
+        if(bal > 0){
+          list.push({
+            inv: s.inv || s.id || "INV",
+            cust: s.cust || "Customer",
+            bal: bal,
+            date: s.dueDate || s.due || s.date || "-"
+          });
+        }
+      });
+    }
+    return list;
+  }
+
+  window.openDueAlarmBox = function(playSound){
+    if(playSound) playDueBell();
+    var list = getCreditDueInvoices();
+    var old = document.getElementById("v117-due-modal");
+    if(old) old.remove();
+
+    var box = document.createElement("div");
+    box.id = "v117-due-modal";
+    box.style.cssText = "position:fixed;top:56px;right:16px;z-index:99999;background:linear-gradient(135deg,#7f1d1d,#dc2626);color:#fff;padding:16px 18px;border-radius:14px;box-shadow:0 16px 36px rgba(0,0,0,0.55);border:2px solid #fca5a5;width:350px;font-family:'Segoe UI',Pyidaungsu,sans-serif;";
+
+    var rowsHtml = "";
+    if(list.length){
+      var sum = list.reduce(function(a, b){ return a + b.bal; }, 0);
+      rowsHtml = list.slice(0, 4).map(function(x){
+        return "<div style='background:rgba(0,0,0,0.25);padding:7px 9px;border-radius:7px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;'>" +
+          "<div><b>" + x.cust + "</b> <span style='opacity:0.85;font-size:11px;'>(" + x.inv + ")</span><br><span style='font-size:11px;opacity:0.85;'>Date/Due: " + x.date + "</span></div>" +
+          "<div style='color:#fde047;font-weight:bold;font-size:13px;'>" + x.bal.toLocaleString() + " Ks</div>" +
+        "</div>";
+      }).join("") +
+      "<div style='border-top:1px solid rgba(255,255,255,0.25);padding-top:6px;margin-top:4px;font-size:12.5px;display:flex;justify-content:space-between;'>" +
+        "<span>စုစုပေါင်း ကြွေးကျန် (" + list.length + " စောင်):</span><b>" + sum.toLocaleString() + " Ks</b>" +
+      "</div>";
+    } else {
+      rowsHtml = "<div style='padding:8px 0;text-align:center;'>✅ လက်ရှိ ကြွေးကျန်စာရင်း မရှိပါ။</div>";
+    }
+
+    box.innerHTML =
+      "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>" +
+        "<b style='font-size:15px;'>🔔 DUE ALARM (ကြွေးကျန်သတိပေးချက်)</b>" +
+        "<button id='v117-close' style='background:rgba(255,255,255,0.2);border:none;color:#fff;border-radius:6px;padding:3px 8px;cursor:pointer;font-weight:bold;'>✕</button>" +
+      "</div>" +
+      "<div style='font-size:12px;margin-bottom:12px;'>" + rowsHtml + "</div>" +
+      "<div style='display:flex;gap:8px;'>" +
+        "<button id='v117-goto' style='flex:1;background:#fff;color:#991b1b;border:none;padding:8px 10px;border-radius:8px;font-weight:bold;font-size:12px;cursor:pointer;'>📋 Due Alarm စာမျက်နှာဖွင့်မည်</button>" +
+        "<button id='v117-ring' style='background:rgba(0,0,0,0.3);color:#fff;border:1px solid rgba(255,255,255,0.45);padding:8px 10px;border-radius:8px;font-size:12px;cursor:pointer;'>🔊 Ring</button>" +
+      "</div>";
+
+    document.body.appendChild(box);
+    document.getElementById("v117-close").onclick = function(){ box.remove(); };
+    document.getElementById("v117-ring").onclick = function(){ playDueBell(); };
+    document.getElementById("v117-goto").onclick = function(){
+      box.remove();
+      var tiles = document.querySelectorAll("button, .tile, .mcard, div");
+      for(var i = 0; i < tiles.length; i++){
+        var t = tiles[i].innerText || "";
+        if(t.indexOf("Due Alarm") !== -1 || t.indexOf("ကြွေးကျန်အချက်ပေး") !== -1){
+          tiles[i].click();
+          break;
+        }
+      }
+    };
+  };
+
+  // Inject Due Badge + Vouchers Button into Top Bar and keep updated
+  setInterval(function(){
+    var topRight = document.querySelector(".top-r") || document.querySelector(".hdr-r");
+    if(!topRight) return;
+
+    var list = getCreditDueInvoices();
+    var dueBtn = document.getElementById("v117-due-badge");
+    if(!dueBtn){
+      dueBtn = document.createElement("button");
+      dueBtn.id = "v117-due-badge";
+      dueBtn.style.cssText = "background:#dc2626;color:#fff;border:1px solid #fca5a5;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:bold;cursor:pointer;margin-right:6px;animation:v117Pulse 1.2s infinite alternate;";
+      dueBtn.onclick = function(){ window.openDueAlarmBox(true); };
+      topRight.insertBefore(dueBtn, topRight.firstChild);
+    }
+    dueBtn.innerHTML = "🔔 Due: " + list.length;
+    dueBtn.style.display = list.length ? "inline-block" : "none";
+
+    if(!document.getElementById("v117-vinfo-btn")){
+      var vBtn = document.createElement("button");
+      vBtn.id = "v117-vinfo-btn";
+      vBtn.innerHTML = "🧾 Vouchers";
+      vBtn.style.cssText = "background:#1e293b;color:#fff;border:1px solid #475569;padding:4px 10px;border-radius:8px;font-size:11px;font-weight:bold;cursor:pointer;margin-right:6px;";
+      vBtn.onclick = function(){ document.body.classList.toggle("v94-show-vinfo"); };
+      topRight.insertBefore(vBtn, topRight.firstChild);
+    }
+  }, 1000);
+
+  // Auto show popup 2.5s after login if there are unpaid invoices
+  setTimeout(function(){
+    if(getCreditDueInvoices().length) window.openDueAlarmBox(true);
+  }, 2500);
+})();
 </script>
 </body>
 </html>
