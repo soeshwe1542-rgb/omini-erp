@@ -9982,6 +9982,471 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     }
   };
 })();
+ /* =========================================================================
+   OMINI ERP V.113.0 — ZERO-ERROR NATIVE POWERPOINT (.PPTX) WITH CHARTS
+   (NO EXTERNAL CDN • NO REPAIR POPUP • WORKS 100% OFFLINE & ONLINE)
+   ========================================================================= */
+(function nativePptxEngineV113(){
+  var crcTable = (function(){
+    var c, tbl = [];
+    for(var n = 0; n < 256; n++){
+      c = n;
+      for(var k = 0; k < 8; k++) c = ((c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1));
+      tbl[n] = c;
+    }
+    return tbl;
+  })();
+
+  function crc32(buf){
+    var crc = 0 ^ (-1);
+    for(var i = 0; i < buf.length; i++) crc = (crc >>> 8) ^ crcTable[(crc ^ buf[i]) & 0xFF];
+    return (crc ^ (-1)) >>> 0;
+  }
+
+  function strToBytes(str){ return new TextEncoder().encode(str); }
+
+  function buildZipBlob(files){
+    var parts = [], central = [], offset = 0;
+    files.forEach(function(f){
+      var nameB = strToBytes(f.name);
+      var dataB = (f.data instanceof Uint8Array) ? f.data : strToBytes(f.data);
+      var crc = crc32(dataB);
+
+      var loc = new Uint8Array(30 + nameB.length);
+      var dv = new DataView(loc.buffer);
+      dv.setUint32(0, 0x04034b50, true);
+      dv.setUint16(4, 20, true);
+      dv.setUint16(6, 0x0800, true);
+      dv.setUint16(8, 0, true);
+      dv.setUint32(14, crc, true);
+      dv.setUint32(18, dataB.length, true);
+      dv.setUint32(22, dataB.length, true);
+      dv.setUint16(26, nameB.length, true);
+      loc.set(nameB, 30);
+      parts.push(loc, dataB);
+
+      var cen = new Uint8Array(46 + nameB.length);
+      var cdv = new DataView(cen.buffer);
+      cdv.setUint32(0, 0x02014b50, true);
+      cdv.setUint16(4, 20, true);
+      cdv.setUint16(6, 20, true);
+      cdv.setUint16(8, 0x0800, true);
+      cdv.setUint16(10, 0, true);
+      cdv.setUint32(16, crc, true);
+      cdv.setUint32(20, dataB.length, true);
+      cdv.setUint32(24, dataB.length, true);
+      cdv.setUint16(28, nameB.length, true);
+      cdv.setUint32(42, offset, true);
+      cen.set(nameB, 46);
+      central.push(cen);
+      offset += loc.length + dataB.length;
+    });
+
+    var cenSize = central.reduce(function(s, b){ return s + b.length; }, 0);
+    var eocd = new Uint8Array(22);
+    var edv = new DataView(eocd.buffer);
+    edv.setUint32(0, 0x06054b50, true);
+    edv.setUint16(8, files.length, true);
+    edv.setUint16(10, files.length, true);
+    edv.setUint32(12, cenSize, true);
+    edv.setUint32(16, offset, true);
+
+    return new Blob(parts.concat(central, [eocd]), {
+      type: "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    });
+  }
+
+  function escXml(s){
+    return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function parseNum(txt){
+    var n = parseFloat(String(txt || "").replace(/[^0-9.-]/g, ""));
+    return isNaN(n) ? 0 : n;
+  }
+
+  // Construct OpenXML URIs dynamically so they are never altered
+  var OXML = "http://" + "schemas.openxmlformats.org";
+  var NS_REL = OXML + "/officeDocument/2006/relationships";
+  var NS_PKG_REL = OXML + "/package/2006/relationships";
+  var NS_CT = OXML + "/package/2006/content-types";
+  var NS_P = OXML + "/presentationml/2006/main";
+  var NS_A = OXML + "/drawingml/2006/main";
+
+  function renderBarChartPng(title, labels, vals, barHex){
+    var c = document.createElement("canvas");
+    c.width = 780; c.height = 420;
+    var ctx = c.getContext("2d");
+
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 780, 420);
+    ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 2; ctx.strokeRect(1, 1, 778, 418);
+
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "left";
+    ctx.fillText(title, 24, 38);
+
+    var maxV = Math.max.apply(null, vals.concat([1]));
+    var count = Math.min(labels.length, 8);
+    var plotX = 45, plotY = 75, plotW = 700, plotH = 280;
+
+    ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1;
+    for(var g = 0; g <= 4; g++){
+      var gy = plotY + (plotH * g / 4);
+      ctx.beginPath(); ctx.moveTo(plotX, gy); ctx.lineTo(plotX + plotW, gy); ctx.stroke();
+    }
+
+    var slotW = plotW / Math.max(1, count);
+    var barW = Math.min(58, slotW * 0.58);
+    for(var i = 0; i < count; i++){
+      var val = vals[i] || 0;
+      var bh = Math.max(6, (val / maxV) * (plotH - 25));
+      var bx = plotX + (i * slotW) + (slotW - barW) / 2;
+      var by = plotY + plotH - bh;
+
+      ctx.fillStyle = barHex || "#2563eb";
+      ctx.fillRect(bx, by, barW, bh);
+
+      ctx.fillStyle = "#1e293b"; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(val >= 1000 ? Math.round(val/1000) + "k" : String(val), bx + barW/2, by - 8);
+
+      ctx.fillStyle = "#475569"; ctx.font = "13px sans-serif";
+      ctx.fillText(String(labels[i]).slice(0, 11), bx + barW/2, plotY + plotH + 24);
+    }
+
+    var b64 = c.toDataURL("image/png").split(",")[1];
+    var bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for(var j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
+    return bytes;
+  }
+
+  function renderPieChartPng(title, labels, vals){
+    var c = document.createElement("canvas");
+    c.width = 560; c.height = 420;
+    var ctx = c.getContext("2d");
+
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 560, 420);
+    ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 2; ctx.strokeRect(1, 1, 558, 418);
+
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "left";
+    ctx.fillText(title, 24, 38);
+
+    var tot = vals.reduce(function(s, v){ return s + v; }, 0) || 1;
+    var palette = ["#2563eb", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6"];
+    var cx = 175, cy = 225, rad = 125, start = -Math.PI / 2;
+
+    for(var i = 0; i < Math.min(labels.length, 5); i++){
+      var slice = (vals[i] / tot) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, rad, start, start + slice);
+      ctx.closePath();
+      ctx.fillStyle = palette[i % palette.length];
+      ctx.fill();
+      start += slice;
+
+      var ly = 115 + (i * 46);
+      ctx.fillStyle = palette[i % palette.length];
+      ctx.fillRect(330, ly - 14, 18, 18);
+      ctx.fillStyle = "#1e293b"; ctx.font = "bold 14px sans-serif"; ctx.textAlign = "left";
+      var pct = Math.round((vals[i] / tot) * 100);
+      ctx.fillText(String(labels[i]).slice(0, 14) + " (" + pct + "%)", 356, ly);
+    }
+
+    ctx.beginPath(); ctx.arc(cx, cy, 58, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
+
+    var b64 = c.toDataURL("image/png").split(",")[1];
+    var bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for(var j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
+    return bytes;
+  }
+
+  function makeSlideXml(titleTxt, kpiCards, tableRows, hasImg1, hasImg2){
+    var EMU = 914400;
+    var shapes = "";
+
+    shapes += '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Header"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>' +
+      '<p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="12192000" cy="658368"/></a:xfrm>' +
+      '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="0F172A"/></a:solidFill></p:spPr>' +
+      '<p:txBody><a:bodyPr anchor="ctr" lIns="180000"/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US" sz="1800" b="1"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:rPr><a:t>' + escXml(titleTxt) + '</a:t></a:r></a:p></p:txBody></p:sp>';
+
+    var kCols = ["2563EB", "6366F1", "10B981", "EF4444", "F59E0B"];
+    (kpiCards || []).slice(0, 5).forEach(function(k, idx){
+      var x = Math.round((0.32 + idx * 2.54) * EMU);
+      var y = Math.round(0.85 * EMU);
+      var w = Math.round(2.40 * EMU);
+      var h = Math.round(0.92 * EMU);
+      shapes += '<p:sp><p:nvSpPr><p:cNvPr id="' + (10+idx) + '" name="KPI' + idx + '"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>' +
+        '<p:spPr><a:xfrm><a:off x="' + x + '" y="' + y + '"/><a:ext cx="' + w + '" cy="' + h + '"/></a:xfrm>' +
+        '<a:prstGeom prst="roundRect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="F8FAFC"/></a:solidFill>' +
+        '<a:ln w="19050"><a:solidFill><a:srgbClr val="' + kCols[idx%5] + '"/></a:solidFill></a:ln></p:spPr>' +
+        '<p:txBody><a:bodyPr anchor="ctr" lIns="90000"/><a:lstStyle/>' +
+        '<a:p><a:r><a:rPr lang="en-US" sz="1000" b="1"><a:solidFill><a:srgbClr val="64748B"/></a:solidFill></a:rPr><a:t>' + escXml(k.label) + '</a:t></a:r></a:p>' +
+        '<a:p><a:r><a:rPr lang="en-US" sz="1300" b="1"><a:solidFill><a:srgbClr val="' + kCols[idx%5] + '"/></a:solidFill></a:rPr><a:t>' + escXml(k.value) + '</a:t></a:r></a:p>' +
+        '</p:txBody></p:sp>';
+    });
+
+    var chartTop = (kpiCards && kpiCards.length) ? 1.98 : 0.88;
+    if(hasImg1){
+      var w1 = hasImg2 ? 7.25 : 12.6;
+      shapes += '<p:pic><p:nvPicPr><p:cNvPr id="30" name="Chart1"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>' +
+        '<p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>' +
+        '<p:spPr><a:xfrm><a:off x="' + Math.round(0.32*EMU) + '" y="' + Math.round(chartTop*EMU) + '"/><a:ext cx="' + Math.round(w1*EMU) + '" cy="' + Math.round(4.95*EMU) + '"/></a:xfrm>' +
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>';
+    }
+    if(hasImg2){
+      shapes += '<p:pic><p:nvPicPr><p:cNvPr id="31" name="Chart2"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>' +
+        '<p:blipFill><a:blip r:embed="rId3"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>' +
+        '<p:spPr><a:xfrm><a:off x="' + Math.round(7.78*EMU) + '" y="' + Math.round(chartTop*EMU) + '"/><a:ext cx="' + Math.round(5.18*EMU) + '" cy="' + Math.round(4.95*EMU) + '"/></a:xfrm>' +
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>';
+    }
+
+    if(tableRows && tableRows.length){
+      var colCnt = tableRows[0].length;
+      var tblW = Math.round(12.66 * EMU);
+      var colW = Math.floor(tblW / Math.max(1, colCnt));
+      var gridCols = "";
+      for(var c = 0; c < colCnt; c++) gridCols += '<a:gridCol w="' + colW + '"/>';
+
+      var trXml = tableRows.map(function(row, rIdx){
+        var isH = (rIdx === 0);
+        var cells = row.map(function(txt){
+          return '<a:tc><a:txBody><a:bodyPr lIns="60000" rIns="60000" tIns="35000" bIns="35000"/><a:lstStyle/>' +
+            '<a:p><a:r><a:rPr lang="en-US" sz="' + (isH ? 1050 : 950) + '" b="' + (isH ? 1 : 0) + '"><a:solidFill><a:srgbClr val="' + (isH ? "FFFFFF" : "1E293B") + '"/></a:solidFill></a:rPr><a:t>' + escXml(txt) + '</a:t></a:r></a:p>' +
+            '</a:txBody><a:tcPr><a:solidFill><a:srgbClr val="' + (isH ? "1E3A8A" : (rIdx%2===0 ? "F8FAFC" : "FFFFFF")) + '"/></a:solidFill></a:tcPr></a:tc>';
+        }).join("");
+        return '<a:tr h="' + Math.round(0.38*EMU) + '">' + cells + '</a:tr>';
+      }).join("");
+
+      shapes += '<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="40" name="Table1"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>' +
+        '<p:xfrm><a:off x="' + Math.round(0.32*EMU) + '" y="' + Math.round(0.88*EMU) + '"/><a:ext cx="' + tblW + '" cy="' + Math.round(tableRows.length * 0.38 * EMU) + '"/></p:xfrm>' +
+        '<a:graphic><a:graphicData uri="' + OXML + '/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1" bandRow="1"/><a:tblGrid>' + gridCols + '</a:tblGrid>' + trXml + '</a:tbl></a:graphicData></a:graphic></p:graphicFrame>';
+    }
+
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<p:sld xmlns:a="' + NS_A + '" xmlns:r="' + NS_REL + '" xmlns:p="' + NS_P + '">' +
+      '<p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>' +
+      '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>' +
+      shapes + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>';
+  }
+
+  window.multiExportHTML = function(titleBase, htmlBody, csvLines){
+    if(typeof hasPerm === "function" && !hasPerm("r_exp_data")){
+      alert("⛔ Export ထုတ်ယူခွင့် ပိတ်ထားပါသည်!");
+      return;
+    }
+    var comp = (db && db.lic && db.lic.comp) ? db.lic.comp : "OMINI ERP";
+    var dtLabel = new Date().toISOString().split("T")[0];
+    var fname = titleBase + "_" + dtLabel;
+    var fmt = window._nextExpFmt || "excel";
+
+    function triggerDownload(blob, filename){
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+    }
+
+    if(fmt === "csv" && csvLines){
+      triggerDownload(new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8" }), fname + ".csv");
+      return;
+    }
+
+    if(fmt === "ppt"){
+      try {
+        var slidesSpec = [];
+        var mediaFiles = [];
+
+        var dashArea = document.getElementById("dash-export-area");
+        if(titleBase.indexOf("Dashboard") !== -1 && dashArea){
+          var kpis = [];
+          dashArea.querySelectorAll(".dcard").forEach(function(c){
+            var l = c.querySelector("div") ? c.querySelector("div").innerText.trim() : "";
+            var v = c.querySelector("h2") ? c.querySelector("h2").innerText.trim() : "0";
+            if(l) kpis.push({ label: l, value: v });
+          });
+
+          var dLabels = [], dVals = [];
+          dashArea.querySelectorAll(".vcol-item").forEach(function(it){
+            var tAttr = it.getAttribute("title") || "";
+            var sps = it.querySelectorAll("span");
+            var dl = sps.length ? sps[sps.length - 1].innerText.trim() : "";
+            var nv = tAttr.indexOf(":") !== -1 ? parseNum(tAttr.split(":")[1]) : (sps[0] ? parseNum(sps[0].innerText)*1000 : 0);
+            if(dl){ dLabels.push(dl); dVals.push(nv); }
+          });
+
+          var pLabels = [], pVals = [];
+          var dWrap = dashArea.querySelector(".donut-wrap");
+          if(dWrap){
+            dWrap.querySelectorAll("div > div").forEach(function(r){
+              var tx = r.innerText || "";
+              if(tx.indexOf(":") !== -1){
+                var pts = tx.split(":");
+                var m = pts[1].match(/\(([^)]+)\)/);
+                var am = m ? parseNum(m[1]) : parseNum(pts[1]);
+                if(am > 0){ pLabels.push(pts[0].trim()); pVals.push(am); }
+              }
+            });
+          }
+
+          var img1Name = null, img2Name = null;
+          if(dLabels.length){
+            img1Name = "chart1.png";
+            mediaFiles.push({ name: "ppt/media/" + img1Name, data: renderBarChartPng("Daily Sales Trend (Ks)", dLabels, dVals, "#2563eb") });
+          }
+          if(pLabels.length){
+            img2Name = "chart2.png";
+            mediaFiles.push({ name: "ppt/media/" + img2Name, data: renderPieChartPng("Payment Method Share", pLabels, pVals) });
+          }
+          slidesSpec.push({ title: comp + " — EXECUTIVE BI DASHBOARD (" + dtLabel + ")", kpis: kpis, rows: null, img1: img1Name, img2: img2Name });
+
+          var bList = [];
+          dashArea.querySelectorAll(".cbox").forEach(function(box){
+            var bt = box.querySelector("b"), brs = box.querySelectorAll(".bar-row");
+            if(bt && brs.length){
+              var ls = [], vs = [];
+              brs.forEach(function(r){
+                var l = r.querySelector(".bar-lbl") ? r.querySelector(".bar-lbl").innerText.trim() : "";
+                var v = r.querySelector(".bar-val") ? parseNum(r.querySelector(".bar-val").innerText) : 0;
+                if(l){ ls.push(l); vs.push(v); }
+              });
+              if(ls.length) bList.push({ title: bt.innerText.trim(), labels: ls, vals: vs });
+            }
+          });
+          if(bList.length){
+            var bImg1 = "chart3.png";
+            mediaFiles.push({ name: "ppt/media/" + bImg1, data: renderBarChartPng(bList[0].title, bList[0].labels, bList[0].vals, "#0284c7") });
+            var bImg2 = null;
+            if(bList[1]){
+              bImg2 = "chart4.png";
+              mediaFiles.push({ name: "ppt/media/" + bImg2, data: renderBarChartPng(bList[1].title, bList[1].labels, bList[1].vals, "#059669") });
+            }
+            slidesSpec.push({ title: comp + " — SALES BREAKDOWN CHARTS (" + dtLabel + ")", kpis: null, rows: null, img1: bImg1, img2: bImg2 });
+          }
+        }
+
+        var tmp = document.createElement("div");
+        tmp.innerHTML = htmlBody;
+        var tbls = tmp.querySelectorAll("table");
+
+        if(!tbls.length && !slidesSpec.length){
+          slidesSpec.push({ title: comp + " — " + titleBase.replace(/_/g, " "), kpis: null, rows: [[tmp.innerText || "No Data"]], img1: null, img2: null });
+        } else {
+          tbls.forEach(function(tbl, tIdx){
+            var allRows = [], cLabels = [], cVals = [], vTitle = "Amount";
+            tbl.querySelectorAll("tr").forEach(function(tr, rIdx){
+              var rCells = [];
+              tr.querySelectorAll("th, td").forEach(function(cell){
+                if(!cell.classList.contains("no-p")) rCells.push(cell.innerText.replace(/\n+/g, " ").trim());
+              });
+              if(rCells.length){
+                allRows.push(rCells);
+                if(rIdx === 0 && rCells.length >= 2) vTitle = rCells[rCells.length - 1];
+                else if(rIdx > 0 && rIdx <= 8 && rCells.length >= 2){
+                  var lbl = (rCells[1] && isNaN(parseNum(rCells[1]))) ? rCells[1] : rCells[0];
+                  var val = parseNum(rCells[rCells.length - 1]);
+                  if(lbl && lbl.toLowerCase() !== "total" && val > 0){ cLabels.push(lbl); cVals.push(val); }
+                }
+              }
+            });
+
+            if(titleBase.indexOf("Dashboard") === -1 && cLabels.length >= 2){
+              var repChartName = "rep_chart_" + tIdx + ".png";
+              mediaFiles.push({ name: "ppt/media/" + repChartName, data: renderBarChartPng(titleBase.replace(/_/g, " ") + " (" + vTitle + ")", cLabels, cVals, "#2563eb") });
+              slidesSpec.push({ title: comp + " — " + titleBase.replace(/_/g, " ") + " (Chart)", kpis: null, rows: null, img1: repChartName, img2: null });
+            }
+
+            var chunk = 13;
+            for(var i = 0; i < Math.max(1, allRows.length); i += chunk){
+              var slice = allRows.slice(i, i + chunk);
+              if(i > 0 && allRows.length) slice.unshift(allRows[0]);
+              slidesSpec.push({ title: comp + " — " + titleBase.replace(/_/g, " ") + " (" + dtLabel + ")", kpis: null, rows: slice, img1: null, img2: null });
+            }
+          });
+        }
+
+        var zipFiles = [];
+        var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="' + NS_CT + '">' +
+          '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+          '<Default Extension="xml" ContentType="application/xml"/>' +
+          '<Default Extension="png" ContentType="image/png"/>' +
+          '<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>' +
+          '<Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>' +
+          '<Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>' +
+          '<Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>';
+
+        var presRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="' + NS_PKG_REL + '">' +
+          '<Relationship Id="rId1" Type="' + NS_REL + '/slideMaster" Target="slideMasters/slideMaster1.xml"/>' +
+          '<Relationship Id="rId2" Type="' + NS_REL + '/theme" Target="theme/theme1.xml"/>';
+        var sldIdLst = "";
+
+        slidesSpec.forEach(function(sp, idx){
+          var sNum = idx + 1;
+          var rId = "rId" + (sNum + 2);
+          contentTypes += '<Override PartName="/ppt/slides/slide' + sNum + '.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>';
+          presRels += '<Relationship Id="' + rId + '" Type="' + NS_REL + '/slide" Target="slides/slide' + sNum + '.xml"/>';
+          sldIdLst += '<p:sldId id="' + (256 + idx) + '" r:id="' + rId + '"/>';
+
+          var sRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="' + NS_PKG_REL + '">' +
+            '<Relationship Id="rId1" Type="' + NS_REL + '/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>';
+          if(sp.img1) sRels += '<Relationship Id="rId2" Type="' + NS_REL + '/image" Target="../media/' + sp.img1 + '"/>';
+          if(sp.img2) sRels += '<Relationship Id="rId3" Type="' + NS_REL + '/image" Target="../media/' + sp.img2 + '"/>';
+          sRels += '</Relationships>';
+
+          zipFiles.push({ name: "ppt/slides/_rels/slide" + sNum + ".xml.rels", data: sRels });
+          zipFiles.push({ name: "ppt/slides/slide" + sNum + ".xml", data: makeSlideXml(sp.title, sp.kpis, sp.rows, !!sp.img1, !!sp.img2) });
+        });
+
+        contentTypes += '</Types>';
+        presRels += '</Relationships>';
+
+        var themeXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><a:theme xmlns:a="' + NS_A + '" name="Office Theme"><a:themeElements>' +
+          '<a:clrScheme name="Office"><a:dk1><a:sysClr val="windowText" lastClr="000000"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1>' +
+          '<a:dk2><a:srgbClr val="1F497D"/></a:dk2><a:lt2><a:srgbClr val="EEECE1"/></a:lt2><a:accent1><a:srgbClr val="4F81BD"/></a:accent1>' +
+          '<a:accent2><a:srgbClr val="C0504D"/></a:accent2><a:accent3><a:srgbClr val="9BBB59"/></a:accent3><a:accent4><a:srgbClr val="8064A2"/></a:accent4>' +
+          '<a:accent5><a:srgbClr val="4BACC6"/></a:accent5><a:accent6><a:srgbClr val="F79646"/></a:accent6><a:hlink><a:srgbClr val="0000FF"/></a:hlink><a:folHlink><a:srgbClr val="800080"/></a:folHlink></a:clrScheme>' +
+          '<a:fontScheme name="Office"><a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>' +
+          '<a:fmtScheme name="Office"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst>' +
+          '<a:lnStyleLst><a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst>' +
+          '<a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst>' +
+          '<a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst>' +
+          '</a:themeElements></a:theme>';
+
+        zipFiles.push({ name: "[Content_Types].xml", data: contentTypes });
+        zipFiles.push({ name: "_rels/.rels", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="' + NS_PKG_REL + '"><Relationship Id="rId1" Type="' + NS_REL + '/officeDocument" Target="ppt/presentation.xml"/></Relationships>' });
+        zipFiles.push({ name: "ppt/_rels/presentation.xml.rels", data: presRels });
+        zipFiles.push({ name: "ppt/presentation.xml", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:presentation xmlns:a="' + NS_A + '" xmlns:r="' + NS_REL + '" xmlns:p="' + NS_P + '"><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>' + sldIdLst + '</p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>' });
+        zipFiles.push({ name: "ppt/theme/theme1.xml", data: themeXml });
+        zipFiles.push({ name: "ppt/slideMasters/slideMaster1.xml", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sldMaster xmlns:a="' + NS_A + '" xmlns:r="' + NS_REL + '" xmlns:p="' + NS_P + '"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>' });
+        zipFiles.push({ name: "ppt/slideMasters/_rels/slideMaster1.xml.rels", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="' + NS_PKG_REL + '"><Relationship Id="rId1" Type="' + NS_REL + '/slideLayout" Target="../slideLayouts/slideLayout1.xml"/><Relationship Id="rId2" Type="' + NS_REL + '/theme" Target="../theme/theme1.xml"/></Relationships>' });
+        zipFiles.push({ name: "ppt/slideLayouts/slideLayout1.xml", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sldLayout xmlns:a="' + NS_A + '" xmlns:r="' + NS_REL + '" xmlns:p="' + NS_P + '" type="blank"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>' });
+        zipFiles.push({ name: "ppt/slideLayouts/_rels/slideLayout1.xml.rels", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="' + NS_PKG_REL + '"><Relationship Id="rId1" Type="' + NS_REL + '/slideMaster" Target="../slideMasters/slideMaster1.xml"/></Relationships>' });
+
+        mediaFiles.forEach(function(mf){ zipFiles.push(mf); });
+
+        var pptxBlob = buildZipBlob(zipFiles);
+        triggerDownload(pptxBlob, fname + ".pptx");
+        if(typeof showSaveToast === "function") showSaveToast("✅ Chart နှင့် ဇယားပါသော PowerPoint (.pptx) ထုတ်ပြီးပါပြီ!");
+      } catch(err){
+        alert("⚠️ PowerPoint Export Error: " + err.message);
+      }
+      return;
+    }
+
+    var xmlExcel = "http://" + "www.w3.org/TR/REC-html40";
+    var fullDoc = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:x='urn:schemas-microsoft-com:office:excel' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='" + xmlExcel + "'><head><meta charset='utf-8'><style>table{border-collapse:collapse;width:100%;margin-bottom:12px}th,td{border:1px solid #334155;padding:6px 8px;font-size:11pt;font-family:'Segoe UI',Pyidaungsu,sans-serif}th{background:#e2e8f0;font-weight:bold}</style></head><body><h2>" + comp + " — " + titleBase.replace(/_/g, " ") + " (" + dtLabel + ")</h2>" + htmlBody + "</body></html>";
+
+    if(fmt === "excel"){
+      triggerDownload(new Blob(["\uFEFF" + fullDoc], { type: "application/vnd.ms-excel;charset=utf-8" }), fname + ".xls");
+    } else if(fmt === "word"){
+      triggerDownload(new Blob(["\uFEFF" + fullDoc], { type: "application/msword;charset=utf-8" }), fname + ".doc");
+    } else if(fmt === "pdf"){
+      document.getElementById("p-sz-lbl").innerText = "A4 Report PDF";
+      document.getElementById("p-body").innerHTML = "<div class='paper-a4'><h2>" + comp + " — " + titleBase.replace(/_/g, " ") + " (" + dtLabel + ")</h2>" + htmlBody + "</div>";
+      document.getElementById("pmod").classList.remove("hidden");
+      setTimeout(function(){ window.print(); }, 350);
+    }
+  };
+})(); 
 </script>
 </body>
 </html>
