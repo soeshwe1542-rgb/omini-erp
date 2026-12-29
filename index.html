@@ -8522,6 +8522,23 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
   setInterval(keepAliveThisLicense, 4000);
   setTimeout(keepAliveThisLicense, 300);
 })();
+  /* =========================================================================
+   OMINI ERP V.107.0 — HIDE SUPPORT CARD & VOUCHER INFO SIDEBAR CLEANLY
+   ========================================================================= */
+(function hideSupportAndVoucherSidebarV107(){
+  // 1. Hide "ဆက်သွယ်ရန်လိပ်စာ & SUPPORT" card permanently
+  var st = document.createElement("style");
+  st.innerHTML = "#v78-card { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; } " +
+    "body:not(.v94-show-vinfo) .side { display: none !important; } " +
+    "body.v94-show-vinfo .side { display: flex !important; position: fixed !important; right: 10px !important; top: 54px !important; bottom: 30px !important; width: 270px !important; z-index: 9200 !important; box-shadow: -8px 0 28px rgba(0,0,0,0.35) !important; background: #fff !important; border-radius: 12px !important; border: 1px solid #cbd5e1 !important; }";
+  document.head.appendChild(st);
+
+  // 2. Remove v78-card element from DOM if created
+  setInterval(function(){
+    var card = document.getElementById("v78-card");
+    if(card) card.remove();
+  }, 300);
+})();
 </script>
 </body>
 </html>
