@@ -8067,6 +8067,243 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
   setTimeout(pollLicenseStatus, 400);
   setInterval(pollLicenseStatus, 3000);
 })();
+  /* =========================================================================
+   OMINI ERP V.146.0 — EXCEL BACKUP EXPORT (.XLS) & IMPORT (.XLS / .CSV)
+   ========================================================================= */
+(function initExcelBackupExportImportV146(){
+  function escHtml(v){
+    return String(v === undefined || v === null ? "" : v)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  // 1. Export All Database Sections into a Multi-Section Excel (.xls) File
+  window.downloadExcelFullBackup = function(){
+    var r = (typeof getSmartRange === "function") ? getSmartRange("bk") : { mode: "all" };
+    var comp = (db && db.lic && db.lic.comp) ? db.lic.comp : "OMINI_ERP";
+    var today = new Date().toISOString().split("T")[0];
+
+    var items = db.items || [];
+    var parties = db.parties || [];
+    var vous = (db.vous || []).filter(function(v){ return typeof inSmartRange === "function" ? inSmartRange("bk", v.date) : true; });
+    var accs = (db.accs || []).filter(function(a){ return typeof inSmartRange === "function" ? inSmartRange("bk", a.date) : true; });
+    var srList = db.srList || [];
+
+    var html = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:x='urn:schemas-microsoft-com:office:excel' xmlns='http://w3.org'>" +
+      "<head><meta charset='utf-8'><style>" +
+      "table{border-collapse:collapse;width:100%;margin-bottom:18px}" +
+      "th,td{border:1px solid #334155;padding:5px 8px;font-size:10.5pt;font-family:'Segoe UI',Pyidaungsu,sans-serif}" +
+      "th{background:#dbeafe;font-weight:bold}" +
+      ".sec-hdr{background:#0f172a;color:#ffffff;font-weight:bold;font-size:11pt}" +
+      "</style></head><body>" +
+      "<h2>" + escHtml(comp) + " — FULL EXCEL BACKUP (" + today + ")</h2>" +
+      "<p><b>မှတ်ချက်:</b> ဤ Excel ဖိုင်ကို ပြန်လည် Import လုပ်လိုပါက Column ခေါင်းစဉ်များနှင့် JSON_DATA ကော်လံကို မဖျက်ပါနှင့်။</p>";
+
+    // SECTION 1: ITEMS
+    html += "<table><tr class='sec-hdr'><td colspan='8'>[SECTION:ITEMS] — ကုန်ပစ္စည်းနှင့် လက်ကျန်စာရင်း (" + items.length + ")</td></tr>" +
+      "<tr><th>Code</th><th>Name</th><th>Category</th><th>Base_Stock</th><th>Buy_Price</th><th>Sell_Price</th><th>Units_Summary</th><th>JSON_DATA</th></tr>" +
+      items.map(function(it){
+        var uStr = it.units ? Object.keys(it.units).map(function(u){ return u + "(x" + it.units[u].mult + ")"; }).join(", ") : "PCS";
+        return "<tr><td>" + escHtml(it.code) + "</td><td>" + escHtml(it.name) + "</td><td>" + escHtml(it.category || "General") + "</td>" +
+          "<td>" + (Number(it.stock)||0) + "</td><td>" + (Number(it.buy)||0) + "</td><td>" + (Number(it.sell)||0) + "</td>" +
+          "<td>" + escHtml(uStr) + "</td><td>" + escHtml(JSON.stringify(it)) + "</td></tr>";
+      }).join("") + "</table>";
+
+    // SECTION 2: PARTIES
+    html += "<table><tr class='sec-hdr'><td colspan='7'>[SECTION:PARTIES] — ဖောက်သည်နှင့် ကုန်ပေးသွင်းသူများ (" + parties.length + ")</td></tr>" +
+      "<tr><th>Type</th><th>Name</th><th>Township</th><th>Phone</th><th>Address</th><th>Balance_Due</th><th>JSON_DATA</th></tr>" +
+      parties.map(function(p){
+        return "<tr><td>" + escHtml(p.type) + "</td><td>" + escHtml(p.name) + "</td><td>" + escHtml(p.tw || "-") + "</td>" +
+          "<td>" + escHtml(p.phone || "-") + "</td><td>" + escHtml(p.addr || "-") + "</td><td>" + (Number(p.bal)||0) + "</td>" +
+          "<td>" + escHtml(JSON.stringify(p)) + "</td></tr>";
+      }).join("") + "</table>";
+
+    // SECTION 3: VOUCHERS
+    html += "<table><tr class='sec-hdr'><td colspan='8'>[SECTION:VOUCHERS] — အရောင်း/အဝယ် ဘောင်ချာများ (" + vous.length + ")</td></tr>" +
+      "<tr><th>Voucher_No</th><th>Type</th><th>Date</th><th>Party</th><th>SR_WH</th><th>Net_Total</th><th>Due</th><th>JSON_DATA</th></tr>" +
+      vous.map(function(v){
+        return "<tr><td>" + escHtml(v.no) + "</td><td>" + escHtml(v.type) + "</td><td>" + escHtml(v.date) + "</td>" +
+          "<td>" + escHtml(v.party) + "</td><td>" + escHtml(v.sman || "-") + "</td><td>" + (Number(v.net)||0) + "</td>" +
+          "<td>" + (Number(v.due)||0) + "</td><td>" + escHtml(JSON.stringify(v)) + "</td></tr>";
+      }).join("") + "</table>";
+
+    // SECTION 4: ACCOUNTING
+    html += "<table><tr class='sec-hdr'><td colspan='6'>[SECTION:ACCOUNTING] — ဝင်ငွေ/အသုံးစရိတ် ငွေစာရင်း (" + accs.length + ")</td></tr>" +
+      "<tr><th>Date</th><th>Type</th><th>Category</th><th>Amount</th><th>Note</th><th>JSON_DATA</th></tr>" +
+      accs.map(function(a){
+        return "<tr><td>" + escHtml(a.date) + "</td><td>" + escHtml(a.type) + "</td><td>" + escHtml(a.cat) + "</td>" +
+          "<td>" + (Number(a.amt)||0) + "</td><td>" + escHtml(a.note || "-") + "</td><td>" + escHtml(JSON.stringify(a)) + "</td></tr>";
+      }).join("") + "</table>";
+
+    // SECTION 5: SALES TEAM (SR)
+    html += "<table><tr class='sec-hdr'><td colspan='6'>[SECTION:SR_TEAM] — အရောင်းအဖွဲ့နှင့် Target (" + srList.length + ")</td></tr>" +
+      "<tr><th>Team</th><th>SR_Name</th><th>Month</th><th>Working_Days</th><th>Target</th><th>JSON_DATA</th></tr>" +
+      srList.map(function(s){
+        return "<tr><td>" + escHtml(s.team) + "</td><td>" + escHtml(s.name) + "</td><td>" + escHtml(s.targetMonth || "-") + "</td>" +
+          "<td>" + (Number(s.wd)||25) + "</td><td>" + (Number(s.target)||0) + "</td><td>" + escHtml(JSON.stringify(s)) + "</td></tr>";
+      }).join("") + "</table></body></html>";
+
+    var fname = "OMINI_ERP_Excel_Backup_" + today + ".xls";
+    var blob = new Blob(["\uFEFF" + html], { type: "application/vnd.ms-excel;charset=utf-8;" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.style.display = "none"; a.href = url; a.download = fname;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
+
+    if(!db.backupLogs) db.backupLogs = [];
+    db.backupLogs.unshift({ time: new Date().toLocaleString("en-GB"), type: "EXCEL_BACKUP (.XLS)", file: fname });
+    save(true);
+    if(typeof showSaveToast === "function") showSaveToast("📊 Excel Backup (.xls) ဖိုင် ထုတ်ယူပြီးပါပြီ!");
+    if(page === "bk") drawBk(document.getElementById("main-area"));
+  };
+
+  // 2. Import / Restore from Excel (.xls) or CSV (.csv) Backup File
+  window.importExcelBackupFile = function(ev){
+    var f = ev.target.files && ev.target.files[0];
+    if(!f) return;
+    var reader = new FileReader();
+    reader.onload = function(e){
+      try {
+        var text = String(e.target.result || "");
+        var parser = new DOMParser();
+        var doc = parser.parseFromString(text, "text/html");
+        var tables = doc.querySelectorAll("table");
+
+        var newItems = [], newParties = [], newVous = [], newAccs = [], newSrs = [];
+        var importedCount = 0;
+
+        if(tables.length > 0){
+          tables.forEach(function(tbl){
+            var rows = tbl.querySelectorAll("tr");
+            if(rows.length < 2) return;
+            var hdrTxt = rows[0].innerText || "";
+            var sec = "";
+            if(hdrTxt.indexOf("[SECTION:ITEMS]") !== -1) sec = "ITEMS";
+            else if(hdrTxt.indexOf("[SECTION:PARTIES]") !== -1) sec = "PARTIES";
+            else if(hdrTxt.indexOf("[SECTION:VOUCHERS]") !== -1) sec = "VOUCHERS";
+            else if(hdrTxt.indexOf("[SECTION:ACCOUNTING]") !== -1) sec = "ACCOUNTING";
+            else if(hdrTxt.indexOf("[SECTION:SR_TEAM]") !== -1) sec = "SR_TEAM";
+            if(!sec) return;
+
+            for(var i = 2; i < rows.length; i++){
+              var cells = rows[i].querySelectorAll("td");
+              if(!cells.length) continue;
+              var lastCellTxt = (cells[cells.length - 1].innerText || "").trim();
+              var parsedObj = null;
+              if(lastCellTxt.charAt(0) === "{"){
+                try { parsedObj = JSON.parse(lastCellTxt); } catch(err){}
+              }
+
+              if(sec === "ITEMS"){
+                var itObj = parsedObj || {
+                  code: (cells[0].innerText||"").trim().toUpperCase(),
+                  name: (cells[1].innerText||"").trim(),
+                  category: (cells[2].innerText||"General").trim(),
+                  stock: Number((cells[3].innerText||"0").replace(/,/g,"")) || 0,
+                  buy: Number((cells[4].innerText||"0").replace(/,/g,"")) || 0,
+                  sell: Number((cells[5].innerText||"0").replace(/,/g,"")) || 0,
+                  units: { PCS: { mult: 1, buy: Number((cells[4].innerText||"0").replace(/,/g,""))||0, sell: Number((cells[5].innerText||"0").replace(/,/g,""))||0 } }
+                };
+                if(itObj.code){
+                  itObj.stock = Number((cells[3].innerText||itObj.stock).toString().replace(/,/g,"")) || 0;
+                  itObj.buy = Number((cells[4].innerText||itObj.buy).toString().replace(/,/g,"")) || 0;
+                  itObj.sell = Number((cells[5].innerText||itObj.sell).toString().replace(/,/g,"")) || 0;
+                  newItems.push(itObj); importedCount++;
+                }
+              } else if(sec === "PARTIES"){
+                var ptObj = parsedObj || {
+                  id: "PT-" + Date.now() + "-" + i,
+                  type: (cells[0].innerText||"Customer").trim(),
+                  name: (cells[1].innerText||"").trim(),
+                  tw: (cells[2].innerText||"-").trim(),
+                  phone: (cells[3].innerText||"-").trim(),
+                  addr: (cells[4].innerText||"-").trim(),
+                  bal: Number((cells[5].innerText||"0").replace(/,/g,"")) || 0
+                };
+                if(ptObj.name){
+                  ptObj.bal = Number((cells[5].innerText||ptObj.bal).toString().replace(/,/g,"")) || 0;
+                  newParties.push(ptObj); importedCount++;
+                }
+              } else if(sec === "VOUCHERS" && parsedObj && parsedObj.no){
+                newVous.push(parsedObj); importedCount++;
+              } else if(sec === "ACCOUNTING"){
+                var acObj = parsedObj || {
+                  id: "ACC-" + Date.now() + "-" + i,
+                  date: (cells[0].innerText||"").trim(),
+                  type: (cells[1].innerText||"Expense").trim(),
+                  cat: (cells[2].innerText||"General").trim(),
+                  amt: Number((cells[3].innerText||"0").replace(/,/g,"")) || 0,
+                  note: (cells[4].innerText||"").trim()
+                };
+                if(acObj.cat){ newAccs.push(acObj); importedCount++; }
+              } else if(sec === "SR_TEAM"){
+                var srObj = parsedObj || {
+                  team: (cells[0].innerText||"DT-1").trim(),
+                  name: (cells[1].innerText||"").trim(),
+                  targetMonth: (cells[2].innerText||new Date().toISOString().slice(0,7)).trim(),
+                  wd: Number(cells[3].innerText) || 25,
+                  target: Number((cells[4].innerText||"0").replace(/,/g,"")) || 0,
+                  holidays: [], holidayNotes: {}, coTarget: 40
+                };
+                if(srObj.name){ newSrs.push(srObj); importedCount++; }
+              }
+            }
+          });
+        }
+
+        if(importedCount === 0){
+          alert("⛔ Excel Backup ဖိုင်ထဲတွင် ဒေတာ မတွေ့ပါ! OMINI ERP မှ Export ထုတ်ထားသော Excel (.xls) ဖိုင်ကို ရွေးချယ်ပါ။");
+          return;
+        }
+
+        if(!confirm("📊 Excel Backup ဖိုင်မှ ဒေတာ စုစုပေါင်း (" + importedCount + " ခု) တွေ့ရှိပါသည်။\n\nလက်ရှိစနစ်ထဲသို့ Import (ပေါင်းထည့်/အစားထိုး) သွင်းမည်မှာ သေချာပါသလား?")) return;
+
+        var delSet = db.deleted || [];
+        if(newItems.length) db.items = mergeArrayByKey(db.items || [], newItems, "code", delSet);
+        if(newParties.length) db.parties = mergeArrayByKey(db.parties || [], newParties, "name", delSet);
+        if(newVous.length) db.vous = mergeArrayByKey(db.vous || [], newVous, "no", delSet);
+        if(newAccs.length) db.accs = mergeArrayByKey(db.accs || [], newAccs, "id", delSet);
+        if(newSrs.length) db.srList = mergeArrayByKey(db.srList || [], newSrs, "name", delSet);
+
+        if(!db.backupLogs) db.backupLogs = [];
+        db.backupLogs.unshift({ time: new Date().toLocaleString("en-GB"), type: "EXCEL_IMPORT (" + importedCount + " rows)", file: f.name });
+        logAudit("Imported Excel Backup: " + f.name + " (" + importedCount + " records)");
+        save(false);
+        alert("✅ Excel Backup ဖိုင်မှ ဒေတာ (" + importedCount + " ခု) ကို အောင်မြင်စွာ Import သွင်းပြီးပါပြီ!");
+        go("dash");
+      } catch(err){
+        alert("⛔ Excel ဖိုင် ဖတ်ယူရာတွင် အမှားရှိနေပါသည်: " + err.message);
+      }
+      ev.target.value = "";
+    };
+    reader.readAsText(f, "UTF-8");
+  };
+
+  // 3. Upgrade Backup Screen (drawBk) with Excel Export & Excel Import Buttons
+  var _origDrawBk = window.drawBk;
+  window.drawBk = function(m){
+    _origDrawBk(m);
+    var btnRow = m.querySelector(".fgrid > div");
+    if(btnRow && !document.getElementById("btn-xl-bk-exp")){
+      var xlExpBtn = document.createElement("button");
+      xlExpBtn.type = "button";
+      xlExpBtn.id = "btn-xl-bk-exp";
+      xlExpBtn.className = "btn bo";
+      xlExpBtn.innerHTML = "📊 Export Excel Backup (.xls)";
+      xlExpBtn.onclick = window.downloadExcelFullBackup;
+
+      var xlImpLbl = document.createElement("label");
+      xlImpLbl.className = "btn bp";
+      xlImpLbl.style.cursor = "pointer";
+      xlImpLbl.innerHTML = "📥 Import Excel Backup (.xls)<input type='file' accept='.xls,.xlsx,.html,.htm' onchange='importExcelBackupFile(event)' style='display:none'>";
+
+      btnRow.insertBefore(xlImpLbl, btnRow.firstChild);
+      btnRow.insertBefore(xlExpBtn, btnRow.firstChild);
+    }
+  };
+})();
 </script>
 </body>
 </html>
