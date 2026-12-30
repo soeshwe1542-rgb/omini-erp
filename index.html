@@ -8010,6 +8010,63 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     checkLiveLicenseStatus();
   };
 })();
+  /* =========================================================================
+   OMINI ERP V.138.0 — HARD REAL-TIME LICENSE LOCK (FULL FIREBASE HOST)
+   ========================================================================= */
+(function enforceHardLicenseLockV138(){
+  var FB_HOST = "omni-mini-erp-default-rtdb.asia-southeast1.firebasedatabase.app";
+  var FB_ROOT = "https://" + FB_HOST;
+
+  function normKey(k){
+    return String(k || "DEMO-TRIAL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "_");
+  }
+
+  function lockAppNow(msg){
+    user = null;
+    usrUnlocked = false;
+    localStorage.removeItem("omini_active_uid");
+    if(typeof stopDueAlarmSound === "function") stopDueAlarmSound();
+    var mBox = document.getElementById("menu-box"); if(mBox) mBox.classList.add("hidden");
+    var lBox = document.getElementById("log-box"); if(lBox) lBox.classList.remove("hidden");
+    if(typeof sync3DWall === "function") sync3DWall();
+
+    var ban = document.getElementById("v138-lic-ban");
+    if(!ban){
+      ban = document.createElement("div");
+      ban.id = "v138-lic-ban";
+      ban.style.cssText = "position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:999999;background:#dc2626;color:#fff;padding:12px 20px;border-radius:12px;font-weight:bold;font-size:13px;border:2px solid #fca5a5;box-shadow:0 12px 30px rgba(0,0,0,0.75);text-align:center;max-width:92vw";
+      document.body.appendChild(ban);
+    }
+    ban.innerText = msg;
+  }
+
+  function pollLicenseStatus(){
+    if(!db || !db.lic || !db.lic.key) return;
+    var kClean = normKey(db.lic.key);
+    if(kClean === "DEMO-TRIAL") return;
+
+    Promise.all([
+      fetch(FB_ROOT + "/licenses/" + kClean + ".json?t=" + Date.now()).then(function(r){ return r.json(); }).catch(function(){ return null; }),
+      fetch(FB_ROOT + "/omini_licenses/" + kClean + ".json?t=" + Date.now()).then(function(r){ return r.json(); }).catch(function(){ return null; })
+    ]).then(function(res){
+      var licObj = (res[0] && typeof res[0] === "object") ? res[0] : ((res[1] && typeof res[1] === "object") ? res[1] : null);
+      if(!licObj) return;
+
+      var todayIso = new Date().toISOString().split("T")[0];
+      if(licObj.status === "SUSPENDED"){
+        lockAppNow("⛔ သင့် Software လိုင်စင်ကို Admin မှ ပိတ်သိမ်းထားပါသည် (SUSPENDED)!");
+      } else if(licObj.endDate && todayIso > licObj.endDate){
+        lockAppNow("⚠️ သင့် Software လိုင်စင် သက်တမ်း (" + licObj.endDate + ") ကုန်ဆုံးသွားပါပြီ!");
+      } else {
+        var oldBan = document.getElementById("v138-lic-ban");
+        if(oldBan) oldBan.remove();
+      }
+    }).catch(function(){});
+  }
+
+  setTimeout(pollLicenseStatus, 400);
+  setInterval(pollLicenseStatus, 3000);
+})();
 </script>
 </body>
 </html>
