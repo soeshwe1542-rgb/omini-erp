@@ -7763,6 +7763,253 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     box.querySelectorAll(".v132-row-out-btn").forEach(function(btn){ btn.onclick = jumpToOutstanding; });
   };
 })();
+  /* =========================================================================
+   OMINI ERP V.135.0 — MASTER 5-IN-1 FIX PATCH
+   1. Stock Status Unit Qty & Table Alignment Fix
+   2. Sale Return & Stock Adjust Unit Setup Direct Link
+   3. Live License Suspension Lock (Checks /licenses & /omini_licenses)
+   4. Blob-Based Unlimited Export (Excel, Word, PPT, PDF, CSV)
+   ========================================================================= */
+(function applyOminiMasterFixV135(){
+  var REAL_FB = "https://firebasedatabase.app";
+
+  function normKey(k){
+    return String(k || "DEMO-TRIAL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "_");
+  }
+
+  // -------------------------------------------------------------------------
+  // FIX 1: UNLIMITED BLOB EXPORT (EXCEL, WORD, PPT, PDF, CSV NEVER FAIL)
+  // -------------------------------------------------------------------------
+  window.multiExportHTML = function(titleBase, htmlBody, csvLines){
+    if(typeof hasPerm === "function" && !hasPerm("r_exp_data")){
+      alert("⛔ Export ထုတ်ယူခွင့် ပိတ်ထားပါသည်!");
+      return;
+    }
+    var comp = (db && db.lic && db.lic.comp) ? db.lic.comp : "OMINI ERP";
+    var dtLabel = new Date().toISOString().split("T")[0];
+    var fname = titleBase + "_" + dtLabel;
+    var fmt = window._nextExpFmt || "excel";
+
+    function triggerBlobDownload(blob, filename){
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.style.display = "none";
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 1500);
+      if(typeof showSaveToast === "function") showSaveToast("✅ " + filename + " Export ထုတ်ပြီးပါပြီ!");
+    }
+
+    if(fmt === "csv"){
+      var lines = csvLines || [];
+      var csvBlob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      triggerBlobDownload(csvBlob, fname + ".csv");
+      return;
+    }
+
+    var fullDoc = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:x='urn:schemas-microsoft-com:office:excel' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://w3.org'>" +
+      "<head><meta charset='utf-8'><style>" +
+      "table{border-collapse:collapse;width:100%;margin-bottom:12px}" +
+      "th,td{border:1px solid #334155;padding:6px 8px;font-size:11pt;font-family:'Segoe UI',Pyidaungsu,sans-serif}" +
+      "th{background:#e2e8f0;font-weight:bold}" +
+      "</style></head><body><h2>" + comp + " — " + titleBase.replace(/_/g, " ") + " (" + dtLabel + ")</h2>" + htmlBody + "</body></html>";
+
+    if(fmt === "excel"){
+      triggerBlobDownload(new Blob(["\uFEFF" + fullDoc], { type: "application/vnd.ms-excel;charset=utf-8;" }), fname + ".xls");
+    } else if(fmt === "word"){
+      triggerBlobDownload(new Blob(["\uFEFF" + fullDoc], { type: "application/msword;charset=utf-8;" }), fname + ".doc");
+    } else if(fmt === "ppt"){
+      triggerBlobDownload(new Blob(["\uFEFF" + fullDoc], { type: "application/vnd.ms-powerpoint;charset=utf-8;" }), fname + ".ppt");
+    } else if(fmt === "pdf"){
+      var pLbl = document.getElementById("p-sz-lbl");
+      var pBody = document.getElementById("p-body");
+      var pMod = document.getElementById("pmod");
+      if(pLbl) pLbl.innerText = "A4 Report PDF";
+      if(pBody) pBody.innerHTML = "<div class='paper-a4'><h2>" + comp + " — " + titleBase.replace(/_/g, " ") + " (" + dtLabel + ")</h2>" + htmlBody + "</div>";
+      if(pMod) pMod.classList.remove("hidden");
+      setTimeout(function(){ window.print(); }, 400);
+    }
+  };
+
+  // -------------------------------------------------------------------------
+  // FIX 2: STOCK STATUS UNIT QTY & CLEAN BREAKDOWN
+  // -------------------------------------------------------------------------
+  window.getQtyInUnit = function(it, targetU){
+    var rem = Number(it && it.stock) || 0;
+    if(!it || !it.units || !it.units[targetU]) return 0;
+    var arr = Object.keys(it.units).map(function(u){
+      return { u: u, mult: Math.max(1, Number(it.units[u].mult) || 1) };
+    }).sort(function(a, b){ return b.mult - a.mult; });
+
+    for(var i = 0; i < arr.length; i++){
+      var x = arr[i];
+      var q = (x.mult > 1) ? Math.floor(rem / x.mult) : rem;
+      rem = (x.mult > 1) ? (rem % x.mult) : 0;
+      if(x.u === targetU) return q;
+    }
+    return 0;
+  };
+
+  var _origDrawStk = window.drawStk;
+  window.drawStk = function(m){
+    // Ensure every item has valid units object
+    (db.items || []).forEach(function(it){
+      if(!it.units || Object.keys(it.units).length === 0){
+        it.units = { PCS: { mult: 1, buy: Number(it.buy)||0, sell: Number(it.sell)||0 } };
+      }
+    });
+    _origDrawStk(m);
+  };
+
+  // -------------------------------------------------------------------------
+  // FIX 3: SALE RETURN & STOCK ADJUST DIRECT UNIT SETUP LINK
+  // -------------------------------------------------------------------------
+  function buildAllAvailableUnits(itemObj){
+    var setupUnits = Array.isArray(db.unitList) ? db.unitList.slice() : ["CTN", "PKT", "PCS"];
+    var itemUnits = (itemObj && itemObj.units) ? Object.keys(itemObj.units) : [];
+    var merged = Array.from(new Set(itemUnits.concat(setupUnits)));
+    return merged.map(function(u){
+      var hasItemSpec = itemObj && itemObj.units && itemObj.units[u];
+      var lbl = hasItemSpec ? (u + " (x" + (itemObj.units[u].mult || 1) + ")") : u;
+      return "<option value='" + u + "'>" + lbl + "</option>";
+    }).join("");
+  }
+
+  // Patch Sale / Purchase / Sale Return Unit Dropdown
+  var _origDrawVouV135 = window.drawVou;
+  window.drawVou = function(m){
+    _origDrawVouV135(m);
+    var uSel = document.getElementById("vi-u");
+    if(uSel){
+      uSel.innerHTML = buildAllAvailableUnits(window.vouDraftItem);
+    }
+    var pInp = document.getElementById("vi-p");
+    if(pInp){
+      var _oldFocus = pInp.onfocus;
+      var _oldInput = pInp.oninput;
+      function syncUnitsAfterPick(){
+        setTimeout(function(){
+          var uEl = document.getElementById("vi-u");
+          if(uEl && window.vouDraftItem){
+            uEl.innerHTML = buildAllAvailableUnits(window.vouDraftItem);
+            if(typeof onVouUnitChange === "function") onVouUnitChange();
+          }
+        }, 50);
+      }
+      pInp.addEventListener("blur", syncUnitsAfterPick);
+      document.addEventListener("mousedown", function(e){
+        if(e.target && e.target.closest("#vi-sug .sug-itm")) syncUnitsAfterPick();
+      });
+    }
+  };
+
+  // Patch Stock Adjust Unit Dropdown
+  var _origDrawAdjV135 = window.drawAdj;
+  window.drawAdj = function(m){
+    _origDrawAdjV135(m);
+    var adjUSel = document.getElementById("adj-u");
+    if(adjUSel){
+      adjUSel.innerHTML = buildAllAvailableUnits(null);
+    }
+    var adjInp = document.getElementById("adj-p-in");
+    if(adjInp){
+      document.addEventListener("mousedown", function(e){
+        var sugItm = e.target && e.target.closest("#adj-sug .sug-itm");
+        if(sugItm){
+          var cd = sugItm.getAttribute("data-cd");
+          var it = (db.items || []).find(function(x){ return x.code === cd; });
+          setTimeout(function(){
+            var uEl = document.getElementById("adj-u");
+            if(uEl && it) uEl.innerHTML = buildAllAvailableUnits(it);
+          }, 40);
+        }
+      });
+    }
+  };
+
+  // Patch Damage/Reject Unit Dropdown too
+  var _origDrawDmgV135 = window.drawDmg;
+  window.drawDmg = function(m){
+    _origDrawDmgV135(m);
+    var dmgUSel = document.getElementById("dmg-u");
+    if(dmgUSel){
+      dmgUSel.innerHTML = buildAllAvailableUnits(null);
+    }
+    document.addEventListener("mousedown", function(e){
+      var sugItm = e.target && e.target.closest("#dmg-sug .sug-itm");
+      if(sugItm){
+        var cd = sugItm.getAttribute("data-cd");
+        var it = (db.items || []).find(function(x){ return x.code === cd; });
+        setTimeout(function(){
+          var uEl = document.getElementById("dmg-u");
+          if(uEl && it) uEl.innerHTML = buildAllAvailableUnits(it);
+        }, 40);
+      }
+    });
+  };
+
+  // -------------------------------------------------------------------------
+  // FIX 4: LIVE LICENSE SUSPENSION LOCK (CHECKS BOTH /licenses & /omini_licenses)
+  // -------------------------------------------------------------------------
+  function forceLockClientScreen(reasonMsg){
+    user = null;
+    usrUnlocked = false;
+    localStorage.removeItem("omini_active_uid");
+    if(typeof stopDueAlarmSound === "function") stopDueAlarmSound();
+    var mBox = document.getElementById("menu-box");
+    if(mBox) mBox.classList.add("hidden");
+    var lBox = document.getElementById("log-box");
+    if(lBox) lBox.classList.remove("hidden");
+    if(typeof sync3DWall === "function") sync3DWall();
+
+    if(!document.getElementById("v135-lock-alert")){
+      var ban = document.createElement("div");
+      ban.id = "v135-lock-alert";
+      ban.style.cssText = "position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:999999;background:#dc2626;color:#fff;padding:12px 20px;border-radius:12px;font-weight:bold;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,0.6);border:2px solid #fca5a5;text-align:center;max-width:92vw";
+      ban.innerText = reasonMsg;
+      document.body.appendChild(ban);
+      setTimeout(function(){ if(ban) ban.remove(); }, 8000);
+    }
+  }
+
+  function checkLiveLicenseStatus(){
+    if(!db || !db.lic || !db.lic.key) return;
+    var kClean = normKey(db.lic.key);
+    if(kClean === "DEMO-TRIAL") return;
+
+    Promise.all([
+      fetch(REAL_FB + "/licenses/" + kClean + ".json").then(function(r){ return r.json(); }).catch(function(){ return null; }),
+      fetch(REAL_FB + "/omini_licenses/" + kClean + ".json").then(function(r){ return r.json(); }).catch(function(){ return null; })
+    ]).then(function(res){
+      var licObj = (res[0] && typeof res[0] === "object") ? res[0] : ((res[1] && typeof res[1] === "object") ? res[1] : null);
+      if(!licObj) return;
+
+      if(licObj.status === "SUSPENDED"){
+        forceLockClientScreen("⛔ သင့် Software လိုင်စင်ကို Admin မှ ပိတ်သိမ်းထားပါသည် (SUSPENDED)! ဆက်လက်အသုံးပြုရန် Vendor ထံ ဆက်သွယ်ပါ။");
+        return;
+      }
+      var todayIso = new Date().toISOString().split("T")[0];
+      if(licObj.endDate && todayIso > licObj.endDate){
+        forceLockClientScreen("⚠️ သင့် Software လိုင်စင် သက်တမ်း (" + licObj.endDate + ") ကုန်ဆုံးသွားပါပြီ! သက်တမ်းတိုးရန် ဆက်သွယ်ပါ။");
+      }
+    }).catch(function(){});
+  }
+
+  // Run license check immediately on startup, on login, and every 5 seconds
+  setTimeout(checkLiveLicenseStatus, 600);
+  setInterval(checkLiveLicenseStatus, 5000);
+
+  var _origStartV135 = window.startApp;
+  window.startApp = function(){
+    _origStartV135();
+    checkLiveLicenseStatus();
+  };
+})();
 </script>
 </body>
 </html>
