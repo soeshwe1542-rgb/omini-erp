@@ -9861,6 +9861,113 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     window.drawUsr(document.getElementById("main-area"));
   }
 })(); 
+  /* =========================================================================
+   FINAL COMPLETE USER RIGHT: EXACT SELECT + EDIT/DELETE + ROLE LEVEL SYNC
+   ========================================================================= */
+;(function finalUserRightCompleteSync(){
+  window.gxSaveCurrentUser = function(){
+    var idx = Number(window._gxSelUserIdx) || 0;
+    var u = (db.users || [])[idx];
+    if(!u) return;
+    var uid = (document.getElementById("gx-uid").value || "").trim().toLowerCase();
+    var unm = (document.getElementById("gx-unm").value || "").trim() || uid.toUpperCase();
+    var upw = (document.getElementById("gx-upw").value || "").trim();
+    var url = document.getElementById("gx-url").value || u.role;
+    if(!uid || !upw){ alert("⚠️ UserShort (ID) နှင့် Password ဖြည့်သွင်းပါ!"); return; }
+    if(u.user === "boss"){ uid = "boss"; url = "Boss"; }
+    db.users[idx] = Object.assign({}, u, { user: uid, name: unm, pass: upw, role: url });
+    selPermRole = url;
+    try { localStorage.setItem("omini_v31_db", JSON.stringify(db)); } catch(e){}
+    if(typeof save === "function") try { save(false); } catch(e){}
+    alert("✅ ဝန်ထမ်း [" + unm + "] (Role: " + url + ") ကို သိမ်းဆည်းပြီးပါပြီ!");
+    window.drawUsr(document.getElementById("main-area"));
+  };
+
+  window.gxDeleteUserAt = function(idx){
+    var u = (db.users || [])[idx];
+    if(!u || u.user === "boss"){ alert("⚠️ Boss အကောင့်ကို ဖျက်၍ မရပါ!"); return; }
+    if(!confirm("ဝန်ထမ်း [" + (u.name || u.user) + "] ကို ဖျက်ပစ်မှာ သေချာပါသလား?")) return;
+    if(typeof trackDel === "function") try { trackDel(u.user); } catch(e){}
+    db.users.splice(idx, 1);
+    window._gxSelUserIdx = 0;
+    try { localStorage.setItem("omini_v31_db", JSON.stringify(db)); } catch(e){}
+    if(typeof save === "function") try { save(false); } catch(e){}
+    window.drawUsr(document.getElementById("main-area"));
+  };
+
+  var _baseDrawUsrFinal = window.drawUsr;
+  window.drawUsr = function(m){
+    _baseDrawUsrFinal(m);
+    if(!usrUnlocked) return;
+    var idx = Number(window._gxSelUserIdx) || 0;
+    if(idx >= db.users.length) idx = 0;
+    var u = db.users[idx];
+    if(!u) return;
+
+    // 1. Left Users Sidebar with Exact Click + Edit (✏️) & Delete (🗑️) Buttons
+    var sideBox = m.querySelector(".gx-users");
+    if(sideBox){
+      sideBox.innerHTML = "<div class='gx-uhdr'>👤 Users (" + db.users.length + ")</div>" +
+        db.users.map(function(usr, i){
+          var act = (i === idx);
+          var delBtn = usr.user === "boss" ? "" :
+            "<button type='button' onclick='event.stopPropagation();gxDeleteUserAt(" + i + ")' title='Delete User' style='background:#ef4444;color:#fff;border:none;border-radius:4px;padding:1px 5px;font-size:10px;cursor:pointer'>🗑️</button>";
+          return "<div class='gx-uitm" + (act ? " act" : "") + "' onclick='window._gxSelUserIdx=" + i + ";selPermRole=db.users[" + i + "].role;window.drawUsr(document.getElementById(\"main-area\"))'>" +
+            "<span style='overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>👤 " + (usr.name || usr.user) + "</span>" +
+            "<span style='display:inline-flex;align-items:center;gap:4px'>" +
+              "<span class='badge' style='font-size:9px'>" + usr.role + "</span>" +
+              "<button type='button' onclick='event.stopPropagation();window._gxSelUserIdx=" + i + ";selPermRole=db.users[" + i + "].role;window.drawUsr(document.getElementById(\"main-area\"));document.getElementById(\"gx-unm\").focus()' title='Edit User' style='background:#f59e0b;color:#fff;border:none;border-radius:4px;padding:1px 5px;font-size:10px;cursor:pointer'>✏️</button>" +
+              delBtn +
+            "</span>" +
+          "</div>";
+        }).join("");
+    }
+
+    // 2. Show Selected User Name + Role directly inside both Role Level Dropdowns
+    var userRoleLabel = (u.name || u.user) + " — [" + u.role + "]";
+    var topRole = document.getElementById("gx-url");
+    var botRole = m.querySelector(".gx-perm-wrap select");
+
+    [topRole, botRole].forEach(function(sel){
+      if(!sel) return;
+      var oldOpt = sel.querySelector("option[data-sel-usr]");
+      if(oldOpt) oldOpt.remove();
+      var opt = document.createElement("option");
+      opt.setAttribute("data-sel-usr", "1");
+      opt.value = u.role;
+      opt.text = userRoleLabel;
+      sel.insertBefore(opt, sel.firstChild);
+      sel.selectedIndex = 0;
+      sel.onchange = function(){
+        u.role = this.value;
+        selPermRole = this.value;
+        window.drawUsr(document.getElementById("main-area"));
+      };
+    });
+
+    // 3. Add Save Profile & Delete Buttons in Profile Card
+    var profBox = m.querySelector(".gx-prof");
+    if(profBox && !document.getElementById("gx-prof-save-btn")){
+      var btnRow = document.createElement("div");
+      btnRow.style.cssText = "grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;border-top:1px dashed #94a3b8;padding-top:8px;margin-top:4px;";
+      btnRow.innerHTML =
+        "<button type='button' id='gx-prof-save-btn' class='btn bg' onclick='gxSaveCurrentUser()'>💾 Save User Profile &amp; Role</button>" +
+        (u.user !== "boss" ? "<button type='button' class='btn br' onclick='gxDeleteUserAt(" + idx + ")'>🗑️ Delete User</button>" : "");
+      profBox.appendChild(btnRow);
+    }
+
+    // 4. Bind Individual User Permissions
+    var activePerms = (u.perms && Object.keys(u.perms).length) ? u.perms : (db.perms[u.role] || {});
+    m.querySelectorAll(".perm-chk").forEach(function(chk){
+      var k = chk.getAttribute("data-k");
+      chk.checked = !!activePerms[k];
+    });
+  };
+
+  if(typeof page !== "undefined" && page === "usr"){
+    window.drawUsr(document.getElementById("main-area"));
+  }
+})();
 </script>
 </body>
 </html>
