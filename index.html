@@ -9260,6 +9260,93 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     window.drawUsr(document.getElementById("main-area"));
   }
 })();
+ /* =========================================================================
+   FIX "12B. Sales Summary Report" TO SALE INVOICE SUMMARY TABLE
+   ========================================================================= */
+;(function fixSalesSummaryToInvoiceFormat(){
+  var _prevDrawRepInvSum = window.drawRep;
+  window.drawRep = function(m){
+    _prevDrawRepInvSum(m);
+    if(curRepKey !== "s_summary_rp") return;
+
+    var contentBox = document.getElementById("bi-rep-content");
+    if(!contentBox) return;
+
+    var compName = (db.lic && db.lic.comp) ? db.lic.comp.toUpperCase() : "OMINI ENTERPRISE";
+    var rInfo = getSmartRange("rep");
+    var periodLbl = rInfo.mode === "all" ? "All Periods" : (fmtDdMmmYy(rInfo.from) + " To " + fmtDdMmmYy(rInfo.to));
+
+    var sVous = (db.vous || []).filter(function(v){
+      if(v.type !== "sale") return false;
+      if(!inSmartRange("rep", v.date)) return false;
+      if(repSrFilter !== "ALL" && v.sman !== repSrFilter) return false;
+      if(repCustFilter !== "ALL" && v.party !== repCustFilter) return false;
+      if(repPayFilter !== "ALL" && v.pay !== repPayFilter) return false;
+      return true;
+    });
+
+    var totSub = 0, totDisc = 0, totNet = 0, totPaid = 0, totDue = 0;
+    var rowsHtml = sVous.map(function(v, idx){
+      var sub = Number(v.sub) || Number(v.net) || 0;
+      var disc = Number(v.disc) || 0;
+      var net = Number(v.net) || 0;
+      var paid = Number(v.paid) || 0;
+      var due = Number(v.due) || 0;
+      totSub += sub; totDisc += disc; totNet += net; totPaid += paid; totDue += due;
+
+      var itemList = (v.items || []).map(function(r){
+        return r.name + " (" + r.qty + (r.focQty > 0 ? "+" + r.focQty + "FOC" : "") + " " + r.unit + ")";
+      }).join(", ");
+
+      return "<tr>" +
+        "<td style='text-align:center'>" + (idx + 1) + "</td>" +
+        "<td><b>" + v.no + "</b></td>" +
+        "<td>" + v.date + "</td>" +
+        "<td><b>" + v.party + "</b></td>" +
+        "<td>" + (v.sman || "-") + "</td>" +
+        "<td><span class='badge' style='background:#e0f2fe;color:#0369a1'>" + (v.pay || "Cash") + "</span></td>" +
+        "<td style='max-width:220px;white-space:normal;font-size:11px'>" + (itemList || "-") + "</td>" +
+        "<td style='text-align:right'>" + sub.toLocaleString() + "</td>" +
+        "<td style='text-align:right;color:#d97706'>" + (disc > 0 ? "-" + disc.toLocaleString() : "0") + "</td>" +
+        "<td style='text-align:right;color:#16a34a'><b>" + net.toLocaleString() + "</b></td>" +
+        "<td style='text-align:right'>" + paid.toLocaleString() + "</td>" +
+        "<td style='text-align:right;color:#dc2626'><b>" + due.toLocaleString() + "</b></td>" +
+      "</tr>";
+    }).join("") || "<tr><td colspan='12' style='text-align:center;padding:18px;color:#64748b'>ရွေးချယ်ထားသော Filter အတွင်း အရောင်းဘောင်ချာ မရှိသေးပါ</td></tr>";
+
+    contentBox.innerHTML =
+      "<h3>" + compName + " — SALES SUMMARY REPORT (BY SALE INVOICES)</h3>" +
+      "<div style='color:#64748b;margin-bottom:8px'>Period: <b>" + periodLbl + "</b> | Total Invoices: <b>" + sVous.length + "</b></div>" +
+      "<table><thead><tr>" +
+        "<th style='text-align:center'>#</th>" +
+        "<th>Voucher No</th>" +
+        "<th>Date</th>" +
+        "<th>Customer</th>" +
+        "<th>SR / Team</th>" +
+        "<th>Payment</th>" +
+        "<th>Items Summary</th>" +
+        "<th style='text-align:right'>Sub Total</th>" +
+        "<th style='text-align:right'>Discount</th>" +
+        "<th style='text-align:right'>Net Total</th>" +
+        "<th style='text-align:right'>Paid Amt</th>" +
+        "<th style='text-align:right'>Balance Due</th>" +
+      "</tr></thead><tbody>" +
+        rowsHtml +
+        "<tr style='background:#0f172a;color:#fde047;font-weight:bold'>" +
+          "<td colspan='7' style='text-align:right'>TOTAL (" + sVous.length + " INVOICES):</td>" +
+          "<td style='text-align:right'>" + totSub.toLocaleString() + "</td>" +
+          "<td style='text-align:right'>" + totDisc.toLocaleString() + "</td>" +
+          "<td style='text-align:right'>" + totNet.toLocaleString() + " Ks</td>" +
+          "<td style='text-align:right'>" + totPaid.toLocaleString() + "</td>" +
+          "<td style='text-align:right'>" + totDue.toLocaleString() + " Ks</td>" +
+        "</tr>" +
+      "</tbody></table>";
+  };
+
+  if(typeof page !== "undefined" && page === "rep" && curRepKey === "s_summary_rp"){
+    window.drawRep(document.getElementById("main-area"));
+  }
+})(); 
 </script>
 </body>
 </html>
