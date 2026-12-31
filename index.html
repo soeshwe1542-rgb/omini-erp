@@ -9347,6 +9347,121 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     window.drawRep(document.getElementById("main-area"));
   }
 })(); 
+  /* =========================================================================
+   UPGRADE "19. Sales By Township" WITH OUTLET, ADD, PH, PRODUCT, QTY, FOC, DIS, AMT
+   ========================================================================= */
+;(function upgradeSalesByTownshipDetail(){
+  var _prevDrawRepTw = window.drawRep;
+  window.drawRep = function(m){
+    _prevDrawRepTw(m);
+    if(curRepKey !== "s_by_tw") return;
+
+    var contentBox = document.getElementById("bi-rep-content");
+    if(!contentBox) return;
+
+    var compName = (db.lic && db.lic.comp) ? db.lic.comp.toUpperCase() : "OMINI ENTERPRISE";
+    var rInfo = getSmartRange("rep");
+    var periodLbl = rInfo.mode === "all" ? "All Periods" : (fmtDdMmmYy(rInfo.from) + " To " + fmtDdMmmYy(rInfo.to));
+
+    var sVous = (db.vous || []).filter(function(v){
+      if(v.type !== "sale") return false;
+      if(!inSmartRange("rep", v.date)) return false;
+      if(repSrFilter !== "ALL" && v.sman !== repSrFilter) return false;
+      if(repCustFilter !== "ALL" && v.party !== repCustFilter) return false;
+      if(repPayFilter !== "ALL" && v.pay !== repPayFilter) return false;
+      return true;
+    });
+
+    var rowsList = [];
+    var totQty = 0, totFoc = 0, totDisc = 0, totAmt = 0;
+
+    sVous.forEach(function(v){
+      var pt = (db.parties || []).find(function(p){ return p.type === "Customer" && p.name === v.party; }) || {};
+      var tw = pt.tw || "Other";
+      var addr = pt.addr || "-";
+      var ph = pt.phone || "-";
+
+      (v.items || []).forEach(function(r){
+        var itObj = (db.items || []).find(function(x){ return x.code === r.code; }) || {};
+        if(repCatFilter !== "ALL" && (itObj.category || "General") !== repCatFilter) return;
+
+        var q = Number(r.qty) || 0;
+        var foc = Number(r.focQty) || (r.foc ? q : 0);
+        var dAmt = Number(r.discAmt) || 0;
+        var amt = Number(r.amt) || 0;
+
+        totQty += q;
+        totFoc += foc;
+        totDisc += dAmt;
+        totAmt += amt;
+
+        rowsList.push({
+          tw: tw,
+          outlet: v.party,
+          addr: addr,
+          ph: ph,
+          date: v.date,
+          vno: v.no,
+          prd: (r.code ? r.code + " - " : "") + r.name,
+          unit: r.unit || "PCS",
+          qty: q,
+          foc: foc,
+          disc: r.disc && String(r.disc) !== "0" ? (r.disc + (dAmt > 0 && String(r.disc).indexOf("%") !== -1 ? " (-" + dAmt.toLocaleString() + ")" : "")) : (dAmt > 0 ? dAmt.toLocaleString() : "0"),
+          amt: amt
+        });
+      });
+    });
+
+    // Sort by Township (TS) then Outlet Name
+    rowsList.sort(function(a, b){
+      return a.tw.localeCompare(b.tw) || a.outlet.localeCompare(b.outlet) || a.date.localeCompare(b.date);
+    });
+
+    var rowsHtml = rowsList.map(function(x, idx){
+      return "<tr>" +
+        "<td style='text-align:center'>" + (idx + 1) + "</td>" +
+        "<td><span class='badge' style='background:#dbeafe;color:#1e40af'>" + x.tw + "</span></td>" +
+        "<td><b>" + x.outlet + "</b><br><span style='font-size:10px;color:#64748b'>" + x.vno + " (" + x.date + ")</span></td>" +
+        "<td style='max-width:160px;white-space:normal;font-size:11px'>" + x.addr + "</td>" +
+        "<td>" + x.ph + "</td>" +
+        "<td><b>" + x.prd + "</b></td>" +
+        "<td style='text-align:right'><b>" + x.qty.toLocaleString() + "</b> <span style='font-size:10px;color:#475569'>" + x.unit + "</span></td>" +
+        "<td style='text-align:right;color:#059669'><b>" + (x.foc > 0 ? x.foc.toLocaleString() : "-") + "</b></td>" +
+        "<td style='text-align:right;color:#d97706'>" + x.disc + "</td>" +
+        "<td style='text-align:right;color:#16a34a'><b>" + x.amt.toLocaleString() + "</b></td>" +
+      "</tr>";
+    }).join("") || "<tr><td colspan='10' style='text-align:center;padding:18px;color:#64748b'>ရွေးချယ်ထားသော Filter အတွင်း Township အရောင်းစာရင်း မရှိသေးပါ</td></tr>";
+
+    contentBox.innerHTML =
+      "<h3>" + compName + " — SALES BY TOWNSHIP (OUTLET DETAIL REPORT)</h3>" +
+      "<div style='color:#64748b;margin-bottom:8px'>Period: <b>" + periodLbl + "</b> | Total Records: <b>" + rowsList.length + "</b></div>" +
+      "<table><thead><tr>" +
+        "<th style='text-align:center'>#</th>" +
+        "<th>TS (Township)</th>" +
+        "<th>Outlet (Customer)</th>" +
+        "<th>ADD (Address)</th>" +
+        "<th>PH (Phone)</th>" +
+        "<th>Product</th>" +
+        "<th style='text-align:right'>Qty</th>" +
+        "<th style='text-align:right'>FOC</th>" +
+        "<th style='text-align:right'>Dis</th>" +
+        "<th style='text-align:right'>Amt (Ks)</th>" +
+      "</tr></thead><tbody>" +
+        rowsHtml +
+        "<tr style='background:#0f172a;color:#fde047;font-weight:bold'>" +
+          "<td colspan='6' style='text-align:right'>TOTAL:</td>" +
+          "<td style='text-align:right'>" + totQty.toLocaleString() + "</td>" +
+          "<td style='text-align:right'>" + totFoc.toLocaleString() + "</td>" +
+          "<td style='text-align:right'>" + totDisc.toLocaleString() + "</td>" +
+          "<td style='text-align:right'>" + totAmt.toLocaleString() + " Ks</td>" +
+        "</tr>" +
+      "</tbody></table>";
+  };
+
+  if(typeof page !== "undefined" && page === "rep" && curRepKey === "s_by_tw"){
+    window.drawRep(document.getElementById("main-area"));
+  }
+})();
 </script>
 </body>
 </html>
