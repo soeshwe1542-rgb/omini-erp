@@ -8724,6 +8724,149 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     go(page);
   }
 })();
+  ;(function addUserRightScrollbar(){
+  var s = document.createElement("style");
+  s.innerHTML = ".gx-shell{max-height:calc(100vh - 82px)!important;overflow-y:auto!important}.gx-perm-wrap{max-height:52vh!important;overflow-y:auto!important}";
+  document.head.appendChild(s);
+})();
+/* =========================================================================
+   UPGRADE "12B. Sales Summary Report" TO FULL DSSR MATRIX FORMAT
+   ========================================================================= */
+;(function upgradeSalesSummaryToDSSR(){
+  var _prevDrawRepDssr = window.drawRep;
+  window.drawRep = function(m){
+    _prevDrawRepDssr(m);
+    if(curRepKey !== "s_summary_rp") return;
+
+    var contentBox = document.getElementById("bi-rep-content");
+    if(!contentBox) return;
+
+    var compName = (db.lic && db.lic.comp) ? db.lic.comp.toUpperCase() : "OMINI ENTERPRISE";
+    var rInfo = getSmartRange("rep");
+    var selDt = (rInfo.to && rInfo.mode !== "all") ? rInfo.to : new Date().toISOString().split("T")[0];
+    var selYm = selDt.slice(0, 7);
+    var selDay = Number(selDt.slice(8, 10)) || 1;
+    var periodLbl = rInfo.mode === "all" ? ("As of " + selDt) : (fmtDdMmmYy(rInfo.from) + " To " + fmtDdMmmYy(rInfo.to));
+
+    var list = (db.srList || []).filter(function(s){
+      if(repSrFilter !== "ALL" && s.name !== repSrFilter) return false;
+      return true;
+    });
+
+    var totMTarget=0, totMAct=0, totMNeed=0, totDTarget=0, totDAct=0, totDNeed=0, totMtdTarget=0, totMtdAct=0, totMtdNeed=0, totDCo=0, totDVc=0, totDEc=0, totMtdCo=0, totMtdVc=0, totMtdEc=0;
+
+    var rowsHtml = list.map(function(s, idx){
+      var adj = s.srrpAdj || {};
+      var wd = Math.max(1, Number(s.wd) || 25);
+      var hols = s.holidays || [];
+      var isHolidayToday = hols.indexOf(selDay) !== -1;
+      var passedWd = 0;
+      for(var d = 1; d <= selDay; d++){ if(hols.indexOf(d) === -1) passedWd++; }
+      passedWd = Math.min(wd, Math.max(0, passedWd));
+
+      var mTarget = Number(s.target) || 0;
+      var dTarget = isHolidayToday ? 0 : Math.round(mTarget / wd);
+      var mtdTarget = Math.round((mTarget / wd) * passedWd);
+
+      var srMonthSales = (db.vous || []).filter(function(v){
+        if(v.type !== "sale" || v.sman !== s.name || !v.date || v.date.slice(0, 7) !== selYm) return false;
+        if(repCustFilter !== "ALL" && v.party !== repCustFilter) return false;
+        if(repPayFilter !== "ALL" && v.pay !== repPayFilter) return false;
+        return true;
+      });
+      var srDaySales = srMonthSales.filter(function(v){ return v.date === selDt; });
+      var srMtdSales = srMonthSales.filter(function(v){ return v.date <= selDt; });
+
+      var dAct = (adj.dailyAct !== undefined) ? Number(adj.dailyAct) : srDaySales.reduce(function(a,v){ return a + (Number(v.net)||0); }, 0);
+      var mtdAct = (adj.mtdAct !== undefined) ? Number(adj.mtdAct) : srMtdSales.reduce(function(a,v){ return a + (Number(v.net)||0); }, 0);
+      var mAct = Math.max(mtdAct, srMonthSales.reduce(function(a,v){ return a + (Number(v.net)||0); }, 0));
+
+      var mAch = mTarget > 0 ? Math.round((mAct / mTarget) * 100) : 0, mNeed = Math.max(0, mTarget - mAct);
+      var dAch = dTarget > 0 ? Math.round((dAct / dTarget) * 100) : 0, dNeed = Math.max(0, dTarget - dAct);
+      var mtdAch = mtdTarget > 0 ? Math.round((mtdAct / mtdTarget) * 100) : 0, mtdNeed = Math.max(0, mtdTarget - mtdAct);
+
+      var baseCo = (adj.co !== undefined) ? Number(adj.co) : (Number(s.coTarget) || 40);
+      var dCo = isHolidayToday ? 0 : baseCo;
+      var dGpsVisits = (db.attendanceLogs || []).filter(function(g){ return g.date === selDt && g.staff === s.name; }).length;
+      var dEc = (adj.dailyEc !== undefined) ? Number(adj.dailyEc) : new Set(srDaySales.map(function(v){ return v.party; })).size;
+      var dVc = (adj.dailyVc !== undefined) ? Number(adj.dailyVc) : Math.max(dEc, dGpsVisits);
+      var dCallAch = dCo > 0 ? Math.round((dEc / dCo) * 100) : 0;
+
+      var mtdCo = baseCo * passedWd;
+      var mtdGpsVisits = (db.attendanceLogs || []).filter(function(g){ return g.date && g.date.slice(0, 7) === selYm && g.date <= selDt && g.staff === s.name; }).length;
+      var mtdEc = (adj.mtdEc !== undefined) ? Number(adj.mtdEc) : srMtdSales.length;
+      var mtdVc = (adj.mtdVc !== undefined) ? Number(adj.mtdVc) : Math.max(mtdEc, mtdGpsVisits);
+      var mtdCallAch = mtdCo > 0 ? Math.round((mtdEc / mtdCo) * 100) : 0;
+
+      totMTarget+=mTarget; totMAct+=mAct; totMNeed+=mNeed;
+      totDTarget+=dTarget; totDAct+=dAct; totDNeed+=dNeed;
+      totMtdTarget+=mtdTarget; totMtdAct+=mtdAct; totMtdNeed+=mtdNeed;
+      totDCo+=dCo; totDVc+=dVc; totDEc+=dEc;
+      totMtdCo+=mtdCo; totMtdVc+=mtdVc; totMtdEc+=mtdEc;
+
+      return "<tr>" +
+        "<td style='text-align:center'>" + (idx + 1) + "</td>" +
+        "<td><b>" + s.team + "</b><br><span style='font-size:10px;color:#475569'>" + s.name + (isHolidayToday ? " <b style='color:#dc2626'>(OFF)</b>" : "") + "</span></td>" +
+        "<td style='text-align:right'><b>" + mTarget.toLocaleString() + "</b></td>" +
+        "<td style='text-align:right'>" + mAct.toLocaleString() + "</td>" +
+        "<td style='text-align:center;font-weight:bold'>" + mAch + "%</td>" +
+        "<td style='text-align:right'>" + mNeed.toLocaleString() + "</td>" +
+        "<td style='text-align:right'>" + dTarget.toLocaleString() + "</td>" +
+        "<td style='text-align:right'><b>" + dAct.toLocaleString() + "</b></td>" +
+        "<td style='text-align:center;font-weight:bold'>" + dAch + "%</td>" +
+        "<td style='text-align:right'>" + dNeed.toLocaleString() + "</td>" +
+        "<td style='text-align:right'>" + mtdTarget.toLocaleString() + "</td>" +
+        "<td style='text-align:right'><b>" + mtdAct.toLocaleString() + "</b></td>" +
+        "<td style='text-align:center;font-weight:bold'>" + mtdAch + "%</td>" +
+        "<td style='text-align:right'>" + mtdNeed.toLocaleString() + "</td>" +
+        "<td style='text-align:center'>" + dCo + "</td>" +
+        "<td style='text-align:center'>" + dVc + "</td>" +
+        "<td style='text-align:center'>" + dEc + "</td>" +
+        "<td style='text-align:center;font-weight:bold'>" + dCallAch + "%</td>" +
+        "<td style='text-align:center'>" + mtdCo + "</td>" +
+        "<td style='text-align:center'>" + mtdVc + "</td>" +
+        "<td style='text-align:center'>" + mtdEc + "</td>" +
+        "<td style='text-align:center;font-weight:bold'>" + mtdCallAch + "%</td>" +
+      "</tr>";
+    }).join("");
+
+    contentBox.innerHTML =
+      "<h3>" + compName + " — DAILY SALES SUMMARY REPORT (DSSR)</h3>" +
+      "<div style='color:#64748b;margin-bottom:8px'>Period: <b>" + periodLbl + "</b> | Cutoff Date: <b>" + selDt + "</b></div>" +
+      "<table><thead>" +
+        "<tr>" +
+          "<th rowspan='2' style='background:#f1f5f9;text-align:center'>Sr</th>" +
+          "<th rowspan='2' style='background:#f1f5f9'>Team / SR</th>" +
+          "<th colspan='4' style='background:#ef4444;color:#fff;text-align:center'>Monthly</th>" +
+          "<th colspan='4' style='background:#22c55e;color:#fff;text-align:center'>DAILY</th>" +
+          "<th colspan='4' style='background:#9333ea;color:#fff;text-align:center'>MTD</th>" +
+          "<th colspan='4' style='background:#eab308;color:#0f172a;text-align:center'>DAILY Call</th>" +
+          "<th colspan='4' style='background:#64748b;color:#fff;text-align:center'>MTD Call</th>" +
+        "</tr>" +
+        "<tr>" +
+          "<th style='background:#fee2e2;color:#991b1b'>Target</th><th style='background:#fee2e2;color:#991b1b'>Actual</th><th style='background:#fee2e2;color:#991b1b'>Ach%</th><th style='background:#fee2e2;color:#991b1b'>Needed</th>" +
+          "<th style='background:#dcfce7;color:#166534'>Target</th><th style='background:#dcfce7;color:#166534'>Actual</th><th style='background:#dcfce7;color:#166534'>Ach%</th><th style='background:#dcfce7;color:#166534'>Needed</th>" +
+          "<th style='background:#f3e8ff;color:#6b21a8'>Target</th><th style='background:#f3e8ff;color:#6b21a8'>Actual</th><th style='background:#f3e8ff;color:#6b21a8'>Ach%</th><th style='background:#f3e8ff;color:#6b21a8'>Needed</th>" +
+          "<th style='background:#fef9c3;color:#854d0e'>CO</th><th style='background:#fef9c3;color:#854d0e'>VC</th><th style='background:#fef9c3;color:#854d0e'>EC</th><th style='background:#fef9c3;color:#854d0e'>Ach%</th>" +
+          "<th style='background:#f1f5f9'>CO</th><th style='background:#f1f5f9'>VC</th><th style='background:#f1f5f9'>EC</th><th style='background:#f1f5f9'>Ach%</th>" +
+        "</tr>" +
+      "</thead><tbody>" +
+        (rowsHtml || "<tr><td colspan='22' style='text-align:center'>Sales Team တွင် SR အရင်ထည့်ပါ</td></tr>") +
+        "<tr style='background:#e2e8f0;font-weight:bold'>" +
+          "<td colspan='2' style='text-align:center'>TOTAL</td>" +
+          "<td style='text-align:right'>" + totMTarget.toLocaleString() + "</td><td style='text-align:right'>" + totMAct.toLocaleString() + "</td><td style='text-align:center'>" + (totMTarget>0?Math.round((totMAct/totMTarget)*100):0) + "%</td><td style='text-align:right'>" + totMNeed.toLocaleString() + "</td>" +
+          "<td style='text-align:right'>" + totDTarget.toLocaleString() + "</td><td style='text-align:right'>" + totDAct.toLocaleString() + "</td><td style='text-align:center'>" + (totDTarget>0?Math.round((totDAct/totDTarget)*100):0) + "%</td><td style='text-align:right'>" + totDNeed.toLocaleString() + "</td>" +
+          "<td style='text-align:right'>" + totMtdTarget.toLocaleString() + "</td><td style='text-align:right'>" + totMtdAct.toLocaleString() + "</td><td style='text-align:center'>" + (totMtdTarget>0?Math.round((totMtdAct/totMtdTarget)*100):0) + "%</td><td style='text-align:right'>" + totMtdNeed.toLocaleString() + "</td>" +
+          "<td style='text-align:center'>" + totDCo + "</td><td style='text-align:center'>" + totDVc + "</td><td style='text-align:center'>" + totDEc + "</td><td style='text-align:center'>" + (totDCo>0?Math.round((totDEc/totDCo)*100):0) + "%</td>" +
+          "<td style='text-align:center'>" + totMtdCo + "</td><td style='text-align:center'>" + totMtdVc + "</td><td style='text-align:center'>" + totMtdEc + "</td><td style='text-align:center'>" + (totMtdCo>0?Math.round((totMtdEc/totMtdCo)*100):0) + "%</td>" +
+        "</tr>" +
+      "</tbody></table>";
+  };
+
+  if(typeof page !== "undefined" && page === "rep" && curRepKey === "s_summary_rp"){
+    window.drawRep(document.getElementById("main-area"));
+  }
+})();
 </script>
 </body>
 </html>
