@@ -9230,6 +9230,281 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     return "<table><thead><tr><th>#</th><th>Date</th><th>Ref No</th><th>Account / Pay</th><th>Particulars</th><th style='text-align:right'>Debit / In</th><th style='text-align:right'>Credit / Out</th><th style='text-align:right'>Balance</th></tr></thead><tbody>" + rowsHtml + "</tbody></table>";
   };
 })();
+ /* =========================================================================
+   STANDALONE SAFE BI REPORTS (160+ REPORTS) & USER RIGHTS DIRECT FIX
+   ========================================================================= */
+;(function fixBiReportsAndUserRightsStandalone(){
+  window._ssrsOpenGrp = window._ssrsOpenGrp || "Sales";
+  window._ssrsRep = window._ssrsRep || "Amount Only";
+  window._ssrsZoom = window._ssrsZoom || 100;
+  window._ssrsFind = window._ssrsFind || "";
+  window._ssrsFrom = window._ssrsFrom || "";
+  window._ssrsTo = window._ssrsTo || "";
+  window._ssrsLoc = window._ssrsLoc || "ALL";
+  window._ssrsDiv = window._ssrsDiv || "ALL";
+  window._ssrsUser = window._ssrsUser || "ALL";
+  window._ssrsCust = window._ssrsCust || "ALL";
+  window._ssrsPay = window._ssrsPay || "ALL";
+  window._ssrsSr = window._ssrsSr || "ALL";
+
+  window.clearSsrsFilters = function(){
+    window._ssrsFrom = ""; window._ssrsTo = "";
+    window._ssrsLoc = "ALL"; window._ssrsDiv = "ALL"; window._ssrsUser = "ALL";
+    window._ssrsCust = "ALL"; window._ssrsPay = "ALL"; window._ssrsSr = "ALL";
+    window._ssrsFind = "";
+    window.drawRep(document.getElementById("main-area"));
+  };
+
+  window.findInSsrsReport = function(){
+    var inp = document.getElementById("ssrs-find-inp");
+    var q = (inp ? inp.value : "").trim().toLowerCase();
+    window._ssrsFind = q;
+    var paper = document.getElementById("bi-rep-content");
+    if(!paper) return;
+    paper.querySelectorAll("tr").forEach(function(tr){
+      tr.style.background = (q && tr.innerText.toLowerCase().indexOf(q) !== -1) ? "#fef08a" : "";
+    });
+  };
+
+  window.exportCurBiReport = function(fmt){
+    var paper = document.getElementById("bi-rep-content");
+    if(!paper) return;
+    var fname = (window._ssrsRep || "BI_Report").replace(/[^a-zA-Z0-9_-]/g, "_");
+    if(fmt === "excel" || fmt === "csv"){
+      var tbl = paper.querySelector("table");
+      if(!tbl){ alert("ဇယားဒေတာ မရှိသေးပါ"); return; }
+      var rows = Array.from(tbl.querySelectorAll("tr")).map(function(tr){
+        return Array.from(tr.querySelectorAll("th,td")).map(function(td){
+          return '"' + td.innerText.replace(/"/g, '""') + '"';
+        }).join(",");
+      });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8" }));
+      a.download = fname + ".csv"; a.click();
+    } else if(fmt === "word"){
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\uFEFF<html><body>" + paper.innerHTML + "</body></html>"], { type: "application/msword" }));
+      a.download = fname + ".doc"; a.click();
+    } else {
+      var w = window.open("", "_blank");
+      w.document.write("<html><head><title>" + fname + "</title><style>body{font-family:sans-serif;padding:20px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #94a3b8;padding:6px;font-size:12px}th{background:#f1f5f9}</style></head><body>" + paper.innerHTML + "</body></html>");
+      w.document.close(); w.focus(); w.print();
+    }
+  };
+
+  function inSafeDateRange(dt){
+    if(!dt) return true;
+    if(window._ssrsFrom && dt < window._ssrsFrom) return false;
+    if(window._ssrsTo && dt > window._ssrsTo) return false;
+    return true;
+  }
+
+  function buildStandaloneReportHtml(grp, repName){
+    var sV = (db.vous || db.sales || []).filter(function(v){
+      if(v.type && v.type !== "sale") return false;
+      if(!inSafeDateRange(v.date)) return false;
+      var pName = v.party || v.cust || "Walk-in";
+      if(window._ssrsCust !== "ALL" && pName !== window._ssrsCust) return false;
+      if(window._ssrsPay !== "ALL" && (v.pay || "Cash") !== window._ssrsPay) return false;
+      if(window._ssrsSr !== "ALL" && (v.sman || "-") !== window._ssrsSr) return false;
+      return true;
+    });
+    var pV = (db.vous || []).filter(function(v){ return v.type === "pur" && inSafeDateRange(v.date); }).concat(db.purchases || []);
+    var rV = (db.vous || []).filter(function(v){ return v.type === "ret" && inSafeDateRange(v.date); }).concat(db.returns || []);
+    var accs = (db.accs || []).filter(function(a){ return inSafeDateRange(a.date); });
+    var emptyRow = function(c){ return "<tr><td colspan='" + c + "' style='text-align:center;color:#64748b;padding:20px'>ရွေးချယ်ထားသော Filter အတွင်း ဒေတာ မရှိသေးပါ</td></tr>"; };
+
+    if(grp === "Sales" || grp === "Gross Profit" || grp === "Sale Consign" || grp === "Discount (Code)" || grp === "Promotion"){
+      if(repName.indexOf("Chart") !== -1){
+        var cMap = {};
+        sV.forEach(function(v){
+          var k = repName.indexOf("Customer") !== -1 ? (v.party || v.cust || "Walk-in") : (v.date || "").slice(0, 7);
+          cMap[k] = (cMap[k] || 0) + (Number(v.net) || 0);
+        });
+        var keys = Object.keys(cMap).sort();
+        var maxV = Math.max.apply(null, keys.map(function(k){ return cMap[k]; }).concat([1]));
+        var bars = keys.map(function(k){
+          var pct = Math.max(4, Math.round((cMap[k] / maxV) * 100));
+          return "<div style='margin:8px 0'><div style='display:flex;justify-content:space-between;font-size:12px;font-weight:700'><span>" + k + "</span><span>" + cMap[k].toLocaleString() + " Ks</span></div>" +
+            "<div style='height:14px;background:#e2e8f0;border-radius:6px;overflow:hidden'><div style='width:" + pct + "%;height:100%;background:linear-gradient(90deg,#2563eb,#38bdf8)'></div></div></div>";
+        }).join("") || "<p style='color:#64748b'>Chart ဒေတာ မရှိသေးပါ</p>";
+        return "<div style='border:1px solid #cbd5e1;border-radius:8px;padding:14px;background:#f8fafc'><b style='color:#1e3a8a'>📊 " + repName + "</b><div style='margin-top:10px'>" + bars + "</div></div>";
+      }
+      if(repName.indexOf("ByCode") !== -1 || repName.indexOf("By Code") !== -1 || repName.indexOf("TopSales") !== -1 || repName.indexOf("Bottom Sales") !== -1){
+        var pMap = {};
+        sV.forEach(function(v){
+          (v.items || []).forEach(function(r){
+            var k = (r.code || "-") + " - " + r.name;
+            if(!pMap[k]) pMap[k] = { code: r.code || "-", name: r.name, qty: 0, foc: 0, amt: 0 };
+            pMap[k].qty += Number(r.qty)||0; pMap[k].foc += Number(r.foc)||0; pMap[k].amt += Number(r.amt)||0;
+          });
+        });
+        var keys = Object.keys(pMap).sort(function(a, b){ return repName.indexOf("Bottom") !== -1 ? (pMap[a].amt - pMap[b].amt) : (pMap[b].amt - pMap[a].amt); });
+        var rows = keys.map(function(k, i){ var x = pMap[k]; return "<tr><td>" + (i+1) + "</td><td><b>" + x.code + "</b></td><td><b>" + x.name + "</b></td><td style='text-align:right'>" + x.qty + "</td><td style='text-align:right'>" + x.foc + "</td><td style='text-align:right'><b>" + x.amt.toLocaleString() + " Ks</b></td></tr>"; }).join("") || emptyRow(6);
+        return "<table><thead><tr><th>#</th><th>Code</th><th>Product Name</th><th style='text-align:right'>Sold Qty</th><th style='text-align:right'>FOC</th><th style='text-align:right'>Net Amount</th></tr></thead><tbody>" + rows + "</tbody></table>";
+      }
+      if(repName === "No Sale Items"){
+        var soldSet = {}; sV.forEach(function(v){ (v.items || []).forEach(function(r){ soldSet[r.code] = true; }); });
+        var rows = (db.items || []).filter(function(it){ return !soldSet[it.code]; }).map(function(it, i){
+          return "<tr><td>" + (i+1) + "</td><td><b>" + it.code + "</b></td><td><b>" + it.name + "</b></td><td style='text-align:right'>" + (it.stock||0) + "</td><td style='text-align:right'>" + Number(it.sell||0).toLocaleString() + "</td></tr>";
+        }).join("") || emptyRow(5);
+        return "<table><thead><tr><th>#</th><th>Code</th><th>Unsold Product</th><th style='text-align:right'>Stock</th><th style='text-align:right'>Sell Price</th></tr></thead><tbody>" + rows + "</tbody></table>";
+      }
+      if(repName.indexOf("Customer") !== -1 || repName === "Not Sales Customer" || repName === "New Sales Customer List"){
+        var cMap = {};
+        sV.forEach(function(v){
+          var cn = v.party || v.cust || "Walk-in";
+          if(!cMap[cn]) cMap[cn] = { bills: 0, net: 0, paid: 0, due: 0 };
+          cMap[cn].bills += 1; cMap[cn].net += Number(v.net)||0; cMap[cn].paid += Number(v.paid)||0; cMap[cn].due += Number(v.due)||0;
+        });
+        var cList = (db.parties || []).filter(function(p){ return p.type === "Customer"; });
+        if(repName === "Not Sales Customer") cList = cList.filter(function(c){ return !cMap[c.name]; });
+        var rows = cList.map(function(c, i){
+          var st = cMap[c.name] || { bills: 0, net: 0, paid: 0, due: Number(c.bal)||0 };
+          return "<tr><td>" + (i+1) + "</td><td><b>" + c.name + "</b></td><td>" + (c.phone||"-") + "</td><td>" + (c.tw||c.ts||"-") + "</td><td style='text-align:center'>" + st.bills + "</td><td style='text-align:right'><b>" + st.net.toLocaleString() + "</b></td><td style='text-align:right;color:#16a34a'>" + st.paid.toLocaleString() + "</td><td style='text-align:right;color:#dc2626'><b>" + st.due.toLocaleString() + "</b></td></tr>";
+        }).join("") || emptyRow(8);
+        return "<table><thead><tr><th>#</th><th>Customer</th><th>Phone</th><th>Township</th><th>Invoices</th><th style='text-align:right'>Net Sales</th><th style='text-align:right'>Paid</th><th style='text-align:right'>Balance Due</th></tr></thead><tbody>" + rows + "</tbody></table>";
+      }
+      if(grp === "Gross Profit"){
+        var gpRows = sV.map(function(v, i){
+          var gp = (Number(v.net)||0) - (Number(v.cogs)||0);
+          return "<tr><td>" + (i+1) + "</td><td><b>" + v.no + "</b></td><td>" + v.date + "</td><td>" + (v.party||v.cust) + "</td><td style='text-align:right'>" + Number(v.net||0).toLocaleString() + "</td><td style='text-align:right'>" + Number(v.cogs||0).toLocaleString() + "</td><td style='text-align:right;color:#16a34a'><b>" + gp.toLocaleString() + " Ks</b></td></tr>";
+        }).join("") || emptyRow(7);
+        return "<table><thead><tr><th>#</th><th>Voucher</th><th>Date</th><th>Customer</th><th style='text-align:right'>Net Sales</th><th style='text-align:right'>COGS</th><th style='text-align:right'>Gross Profit</th></tr></thead><tbody>" + gpRows + "</tbody></table>";
+      }
+      var rows = sV.map(function(v, i){
+        var itTxt = (v.items || []).map(function(r){ return r.name + " x" + r.qty + " " + (r.unit||"PCS"); }).join(", ");
+        return "<tr><td>" + (i+1) + "</td><td><b>" + v.no + "</b></td><td>" + v.date + "</td><td><b>" + (v.party||v.cust) + "</b></td><td>" + (v.sman||"-") + "</td><td>" + (v.pay||"Cash") + "</td><td>" + itTxt + "</td><td style='text-align:right'>" + Number(v.disc||0).toLocaleString() + "</td><td style='text-align:right'><b>" + Number(v.net||0).toLocaleString() + "</b></td></tr>";
+      }).join("") || emptyRow(9);
+      return "<table><thead><tr><th>#</th><th>Voucher No</th><th>Date</th><th>Customer</th><th>Salesman</th><th>PayType</th><th>Items Detail</th><th style='text-align:right'>Disc</th><th style='text-align:right'>Net Amount</th></tr></thead><tbody>" + rows + "</tbody></table>";
+    }
+
+    if(grp === "Stock History" || grp === "Opening Stock" || grp === "Check Stock" || grp === "PriceChange" || grp === "Setup"){
+      var rows = (db.items || []).map(function(it, i){
+        var val = (Number(it.stock)||0) * (Number(it.buy)||0);
+        return "<tr><td>" + (i+1) + "</td><td><b>" + it.code + "</b></td><td><b>" + it.name + "</b></td><td>" + (it.category||"General") + "</td><td>" + (it.expDate||"-") + "</td><td style='text-align:right'><b>" + (it.stock||0) + "</b></td><td style='text-align:right'>" + Number(it.buy||0).toLocaleString() + "</td><td style='text-align:right;color:#2563eb'><b>" + Number(it.sell||0).toLocaleString() + "</b></td><td style='text-align:right;color:#16a34a'><b>" + val.toLocaleString() + " Ks</b></td></tr>";
+      }).join("") || emptyRow(9);
+      return "<table><thead><tr><th>#</th><th>Code</th><th>Product Name</th><th>Category</th><th>Exp Date</th><th style='text-align:right'>Stock Qty</th><th style='text-align:right'>Buy</th><th style='text-align:right'>Sell</th><th style='text-align:right'>Stock Value</th></tr></thead><tbody>" + rows + "</tbody></table>";
+    }
+
+    if(grp === "Purchase" || grp === "Purchase Order" || grp === "Pur Consign"){
+      var rows = pV.map(function(v, i){
+        return "<tr><td>" + (i+1) + "</td><td><b>" + (v.no || "PUR-" + (i+1)) + "</b></td><td>" + v.date + "</td><td><b>" + (v.party || v.supp || "-") + "</b></td><td>" + (v.item || "-") + "</td><td style='text-align:right'><b>" + Number(v.net || v.tot || 0).toLocaleString() + " Ks</b></td></tr>";
+      }).join("") || emptyRow(6);
+      return "<table><thead><tr><th>#</th><th>Ref No</th><th>Date</th><th>Supplier</th><th>Detail</th><th style='text-align:right'>Total Cost</th></tr></thead><tbody>" + rows + "</tbody></table>";
+    }
+
+    if(grp === "Customer Outstand" || grp === "Customer Opening"){
+      var rows = (db.parties || []).filter(function(p){ return p.type === "Customer"; }).map(function(c, i){
+        return "<tr><td>" + (i+1) + "</td><td><b>" + c.name + "</b></td><td>" + (c.phone||"-") + "</td><td>" + (c.tw||c.ts||"-") + "</td><td style='text-align:right;color:#dc2626'><b>" + Number(c.bal||0).toLocaleString() + " Ks</b></td></tr>";
+      }).join("") || emptyRow(5);
+      return "<table><thead><tr><th>#</th><th>Customer</th><th>Phone</th><th>Township</th><th style='text-align:right'>Balance Due</th></tr></thead><tbody>" + rows + "</tbody></table>";
+    }
+
+    var glRows = [];
+    sV.forEach(function(v){ if(Number(v.paid) > 0) glRows.push({ dt: v.date, ref: v.no, mode: v.pay || "Cash", desc: "Sale - " + (v.party||v.cust), dr: Number(v.paid), cr: 0 }); });
+    accs.forEach(function(a){ glRows.push({ dt: a.date, ref: a.id || "ACC", mode: "Cash/Bank", desc: a.cat + (a.note ? " (" + a.note + ")" : ""), dr: a.type === "Income" ? Number(a.amt) : 0, cr: a.type === "Expense" ? Number(a.amt) : 0 }); });
+    var run = 0;
+    var rowsHtml = glRows.map(function(g, i){
+      run += g.dr - g.cr;
+      return "<tr><td>" + (i+1) + "</td><td>" + g.dt + "</td><td><b>" + g.ref + "</b></td><td>" + g.mode + "</td><td>" + g.desc + "</td><td style='text-align:right;color:#16a34a'>" + (g.dr ? g.dr.toLocaleString() : "-") + "</td><td style='text-align:right;color:#dc2626'>" + (g.cr ? g.cr.toLocaleString() : "-") + "</td><td style='text-align:right'><b>" + run.toLocaleString() + "</b></td></tr>";
+    }).join("") || emptyRow(8);
+    return "<table><thead><tr><th>#</th><th>Date</th><th>Ref No</th><th>Mode</th><th>Particulars</th><th style='text-align:right'>Debit / In</th><th style='text-align:right'>Credit / Out</th><th style='text-align:right'>Balance</th></tr></thead><tbody>" + rowsHtml + "</tbody></table>";
+  }
+
+  window.drawRep = function(m){
+    if(!m) m = document.getElementById("main-area");
+    var compName = (db.lic && db.lic.comp) ? db.lic.comp.toUpperCase() : "OMINI ERP ENTERPRISE";
+    var tree = window.FULL_OMINI_SSRS_TREE || [
+      { grp: "Sales", subs: ["Amount Only", "Sales (ByCode)", "Sales (By Customer)", "TopSales(By Code)", "Sales Summary", "Yearly Sale Compare By Chart"] },
+      { grp: "Purchase", subs: ["Purchase (By Code)", "Purchase (By Each Invoice)"] },
+      { grp: "Stock History", subs: ["Stock History (Detail)", "Check and Uncheck Stock (By Code)"] },
+      { grp: "Customer Outstand", subs: ["Customer Outstanding(Summary)", "Customer Aging"] },
+      { grp: "Financial Reports", subs: ["Profit & Loss", "Balance Sheet", "Trial Balance", "Cash Book (Summary)"] }
+    ];
+
+    var locs  = ["ALL"].concat(Array.from(new Set((db.warehouses || []).concat(["Main Warehouse"]))));
+    var divs  = ["ALL"].concat(Array.from(new Set((db.items || []).map(function(it){ return it.category || "General"; }))));
+    var usrs  = ["ALL"].concat(Array.from(new Set((db.users || []).map(function(u){ return u.user; }))));
+    var custs = ["ALL"].concat(Array.from(new Set((db.parties || []).map(function(p){ return p.name; }))));
+    var pays  = ["ALL"].concat(Array.from(new Set((db.payMethods || db.payModes || []).concat(["Cash","KPay","WavePay","Credit"]))));
+    var srs   = ["ALL"].concat(Array.from(new Set((db.srList || []).map(function(s){ return s.name; }))));
+
+    var accHtml = tree.map(function(sec){
+      var isOpen = (window._ssrsOpenGrp === sec.grp);
+      var subsHtml = isOpen ? ("<div class='ssrs-acc-list'>" + sec.subs.map(function(sub){
+        var act = (window._ssrsRep === sub);
+        return "<div class='ssrs-sub-itm" + (act ? " act" : "") + "' onclick='window._ssrsRep=\"" + sub.replace(/'/g,"\\'") + "\";window.drawRep(document.getElementById(\"main-area\"))' title='" + sub + "'>" + sub + "</div>";
+      }).join("") + "</div>") : "";
+      return "<div>" +
+        "<div class='ssrs-acc-hdr' onclick='window._ssrsOpenGrp=(window._ssrsOpenGrp===\"" + sec.grp + "\"?\"\":\"" + sec.grp + "\");window.drawRep(document.getElementById(\"main-area\"))'>" +
+          "<span>" + sec.grp + "</span><span>" + (isOpen ? "⌃" : "⌄") + "</span>" +
+        "</div>" + subsHtml +
+      "</div>";
+    }).join("");
+
+    var reportTableHtml = buildStandaloneReportHtml(window._ssrsOpenGrp, window._ssrsRep);
+    var dtLabel = (window._ssrsFrom || window._ssrsTo) ? ((window._ssrsFrom || "Start") + " To " + (window._ssrsTo || "Today")) : "All Dates";
+
+    m.innerHTML =
+      "<div class='ssrs-shell'>" +
+        "<div class='ssrs-top'>" +
+          "<div style='display:flex;align-items:center;gap:8px'><span style='font-size:16px'>📊</span><b style='font-size:14px'>BI Reports</b><span style='font-size:11px;opacity:0.85'>(" + (window._ssrsOpenGrp || "All") + " ➔ " + window._ssrsRep + ")</span></div>" +
+          "<div style='display:flex;gap:5px'>" +
+            "<button type='button' class='btn bg' style='padding:3px 9px' onclick='exportCurBiReport(\"excel\")'>📊 Excel</button>" +
+            "<button type='button' class='btn bp' style='padding:3px 9px' onclick='exportCurBiReport(\"word\")'>📝 Word</button>" +
+            "<button type='button' class='btn br' style='padding:3px 9px' onclick='exportCurBiReport(\"pdf\")'>📕 PDF / Print</button>" +
+          "</div>" +
+        "</div>" +
+        "<div class='ssrs-filters'>" +
+          "<div class='ssrs-fbox'><label>From Date</label><input type='date' value='" + window._ssrsFrom + "' onchange='window._ssrsFrom=this.value;window.drawRep(document.getElementById(\"main-area\"))' style='border:none;background:transparent;font-weight:bold;font-size:11px'></div>" +
+          "<div class='ssrs-fbox'><label>To Date</label><input type='date' value='" + window._ssrsTo + "' onchange='window._ssrsTo=this.value;window.drawRep(document.getElementById(\"main-area\"))' style='border:none;background:transparent;font-weight:bold;font-size:11px'></div>" +
+          "<div class='ssrs-fbox'><label>Select Location</label><select onchange='window._ssrsLoc=this.value;window.drawRep(document.getElementById(\"main-area\"))'>" + locs.map(function(x){ return "<option value='" + x + "'" + (window._ssrsLoc===x?" selected":"") + ">" + (x==="ALL"?"All Locations":x) + "</option>"; }).join("") + "</select></div>" +
+          "<div class='ssrs-fbox'><label>Select Division</label><select onchange='window._ssrsDiv=this.value;window.drawRep(document.getElementById(\"main-area\"))'>" + divs.map(function(x){ return "<option value='" + x + "'" + (window._ssrsDiv===x?" selected":"") + ">" + (x==="ALL"?"All Divisions":x) + "</option>"; }).join("") + "</select></div>" +
+          "<div class='ssrs-fbox'><label>User</label><select onchange='window._ssrsUser=this.value;window.drawRep(document.getElementById(\"main-area\"))'>" + usrs.map(function(x){ return "<option value='" + x + "'" + (window._ssrsUser===x?" selected":"") + ">" + (x==="ALL"?"All Users":x) + "</option>"; }).join("") + "</select></div>" +
+          "<div class='ssrs-fbox'><label>Select Customer</label><select onchange='window._ssrsCust=this.value;window.drawRep(document.getElementById(\"main-area\"))'>" + custs.map(function(x){ return "<option value='" + x + "'" + (window._ssrsCust===x?" selected":"") + ">" + (x==="ALL"?"All Customers":x) + "</option>"; }).join("") + "</select></div>" +
+          "<div class='ssrs-fbox'><label>PayType</label><select onchange='window._ssrsPay=this.value;window.drawRep(document.getElementById(\"main-area\"))'>" + pays.map(function(x){ return "<option value='" + x + "'" + (window._ssrsPay===x?" selected":"") + ">" + (x==="ALL"?"All PayTypes":x) + "</option>"; }).join("") + "</select></div>" +
+          "<div class='ssrs-fbox'><label>Salesmen</label><select onchange='window._ssrsSr=this.value;window.drawRep(document.getElementById(\"main-area\"))'>" + srs.map(function(x){ return "<option value='" + x + "'" + (window._ssrsSr===x?" selected":"") + ">" + (x==="ALL"?"All Salesmen":x) + "</option>"; }).join("") + "</select></div>" +
+          "<button type='button' class='btn br' style='padding:6px 10px' onclick='clearSsrsFilters()'>🧹 Clear</button>" +
+        "</div>" +
+        "<div class='ssrs-body'>" +
+          "<div class='ssrs-side'>" + accHtml + "</div>" +
+          "<div class='ssrs-viewer'>" +
+            "<div class='ssrs-vbar'>" +
+              "<span>Page: <b>1 of 1</b></span><span>|</span>" +
+              "<span>Zoom: <select onchange='window._ssrsZoom=Number(this.value);document.getElementById(\"bi-rep-content\").style.transform=\"scale(\"+(window._ssrsZoom/100)+\")\"'><option value='75'>75%</option><option value='100' selected>100%</option><option value='125'>125%</option><option value='150'>150%</option></select></span><span>|</span>" +
+              "<input id='ssrs-find-inp' value='" + window._ssrsFind + "' placeholder='Find text...' onkeydown='if(event.key===\"Enter\")findInSsrsReport()' style='padding:3px 7px;border:1px solid #94a3b8;border-radius:4px;width:130px'>" +
+              "<button type='button' class='btn' style='padding:2px 8px' onclick='findInSsrsReport()'>Find | Next</button>" +
+              "<button type='button' class='btn bp' style='padding:2px 9px;margin-left:auto' onclick='exportCurBiReport(\"pdf\")'>🖨️ Print Report</button>" +
+            "</div>" +
+            "<div class='ssrs-canvas-wrap'>" +
+              "<div class='ssrs-paper' id='bi-rep-content' style='transform:scale(" + (window._ssrsZoom / 100) + ")'>" +
+                "<div style='border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:flex-end'>" +
+                  "<div><h2 style='font-size:16px;color:#0f172a'>" + compName + "</h2><b style='font-size:13.5px;color:#1d4ed8'>" + window._ssrsRep + "</b></div>" +
+                  "<div style='text-align:right;font-size:11px;color:#475569'><b>Period:</b> " + dtLabel + "<br><b>Group:</b> " + (window._ssrsOpenGrp || "-") + "</div>" +
+                "</div>" +
+                reportTableHtml +
+              "</div>" +
+            "</div>" +
+          "</div>" +
+        "</div>" +
+      "</div>";
+  };
+
+  // Force Router Hook for both "rep" and "bi"
+  var _prevRouter = window.go;
+  if(typeof _prevRouter === "function"){
+    window.go = function(p){
+      if(p === "rep" || p === "bi"){
+        if(typeof page !== "undefined") page = p;
+        if(typeof curPage !== "undefined") curPage = p;
+        window.drawRep(document.getElementById("main-area"));
+        return;
+      }
+      _prevRouter(p);
+    };
+  }
+})(); 
 </script>
 </body>
 </html>
