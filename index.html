@@ -8825,6 +8825,411 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
 
   if(page === "rep") drawRep(document.getElementById("main-area"));
 })();
+  /* =========================================================================
+   OMINI ERP COMPLETE USER RIGHTS (INLINE TABLE ADD USER) & 160+ BI REPORTS (1/2)
+   ========================================================================= */
+;(function installOminiUserRightAndBiTree_Part1(){
+  // 1. Upgrade User Rights: Add New User via Inline Table Grid (No browser prompt!)
+  window.addEnterpriseUserFromTable = function(){
+    var uidEl = document.getElementById("ur-new-id");
+    var nmEl  = document.getElementById("ur-new-name");
+    var pwEl  = document.getElementById("ur-new-pass");
+    var rlEl  = document.getElementById("ur-new-role");
+    var lcEl  = document.getElementById("ur-new-loc");
+    var uid = (uidEl ? uidEl.value : "").trim().toLowerCase();
+    var uname = (nmEl ? nmEl.value : "").trim();
+    var upw = (pwEl ? pwEl.value : "").trim() || "1234";
+    if(!uid || !uname){
+      alert("⚠️ UserShort (Login ID) နှင့် UserName ဖြည့်သွင်းပါ!");
+      return;
+    }
+    if((db.users || []).some(function(x){ return x.user.toLowerCase() === uid; })){
+      alert("⚠️ ဤ UserShort ID ရှိပြီးသား ဖြစ်နေပါသည်!");
+      return;
+    }
+    db.users.push({
+      user: uid, name: uname, pass: upw,
+      role: rlEl ? rlEl.value : "SR",
+      defLoc: lcEl ? lcEl.value : ((db.warehouses && db.warehouses[0]) || "Main Warehouse"),
+      defCust: "Walk-in", defPay: "Cash (ငွေသား)", dayAllow: 0,
+      priceLevel: "Retail", langPref: "MM", unitType: "CTN",
+      urFlags: { r_give_disc: true, ur_bc_scan: true, m_dash: true },
+      cashAccess: { Cash: { en: true, ib: false, def: true } },
+      branchAccess: { "main branch": { en: true, stk: true, ib: true, def: true } }
+    });
+    window._urSelUserIdx = db.users.length - 1;
+    save(false);
+    drawUsr(document.getElementById("main-area"));
+  };
+
+  var _origDrawUsr = window.drawUsr;
+  window.drawUsr = function(m){
+    _origDrawUsr(m);
+    var topBar = m.querySelector(".ur-topbar");
+    if(topBar && !document.getElementById("ur-inline-add-bar")){
+      var whOpts = (db.warehouses || ["Main Warehouse"]).map(function(w){
+        return "<option value='" + w + "'>" + w + "</option>";
+      }).join("");
+      var rlOpts = (db.roleLevels || ["Boss","Admin","Manager","SR"]).map(function(rl){
+        return "<option value='" + rl + "'" + (rl==="SR"?" selected":"") + ">" + rl + "</option>";
+      }).join("");
+
+      var addBox = document.createElement("div");
+      addBox.id = "ur-inline-add-bar";
+      addBox.style.cssText = "background:#e2e8f0;border-bottom:1.5px solid #64748b;padding:7px 12px;";
+      addBox.innerHTML =
+        "<table style='width:100%;border-collapse:collapse;background:#fff;border:1px solid #94a3b8;border-radius:6px;overflow:hidden'>" +
+          "<thead><tr style='background:#475569;color:#fff;font-size:11px'>" +
+            "<th style='padding:4px 8px;text-align:left'>➕ New UserShort (ID) *</th>" +
+            "<th style='padding:4px 8px;text-align:left'>Full UserName *</th>" +
+            "<th style='padding:4px 8px;text-align:left'>Password</th>" +
+            "<th style='padding:4px 8px;text-align:left'>UserRole</th>" +
+            "<th style='padding:4px 8px;text-align:left'>Default Location</th>" +
+            "<th style='padding:4px 8px;text-align:center'>Action</th>" +
+          "</tr></thead>" +
+          "<tbody><tr>" +
+            "<td style='padding:4px 6px'><input id='ur-new-id' placeholder='e.g. sale3' style='width:100%;padding:4px 7px;border:1px solid #94a3b8;border-radius:4px;font-weight:bold'></td>" +
+            "<td style='padding:4px 6px'><input id='ur-new-name' placeholder='e.g. Ma Su Su' style='width:100%;padding:4px 7px;border:1px solid #94a3b8;border-radius:4px;font-weight:bold'></td>" +
+            "<td style='padding:4px 6px'><input id='ur-new-pass' value='1234' style='width:100%;padding:4px 7px;border:1px solid #94a3b8;border-radius:4px;font-weight:bold'></td>" +
+            "<td style='padding:4px 6px'><select id='ur-new-role' style='width:100%;padding:4px 7px;border:1px solid #94a3b8;border-radius:4px;font-weight:bold'>" + rlOpts + "</select></td>" +
+            "<td style='padding:4px 6px'><select id='ur-new-loc' style='width:100%;padding:4px 7px;border:1px solid #94a3b8;border-radius:4px;font-weight:bold'>" + whOpts + "</select></td>" +
+            "<td style='padding:4px 6px;text-align:center'><button type='button' class='btn bg' style='padding:4px 12px' onclick='addEnterpriseUserFromTable()'>➕ Add User</button></td>" +
+          "</tr></tbody>" +
+        "</table>";
+      topBar.parentNode.insertBefore(addBox, topBar.nextSibling);
+
+      var plusBtn = topBar.querySelector("button[onclick*='addEnterpriseUser']");
+      if(plusBtn){
+        plusBtn.onclick = function(){
+          var inp = document.getElementById("ur-new-id");
+          if(inp){ inp.focus(); inp.scrollIntoView({ behavior: "smooth" }); }
+        };
+      }
+    }
+  };
+
+  // 2. Complete 32-Group / 160+ Sub-Reports Tree Matching ALL User Screenshots
+  window.FULL_OMINI_SSRS_TREE = [
+    { grp: "Sales", subs: [
+      "Amount Only", "Amount Only (With Customer)", "X Report", "Sales (ByCode)",
+      "Sales(By Detail)", "Sales (By Customer)", "Sale By FOC", "Sales(By Each Invoice)",
+      "TopSales(By Code)", "TopSales(By Category)", "TopSaleByCustomer(Summary)",
+      "By Sales Net", "Bottom Sales Report", "No Sale Items", "Salesmen With Amount Only",
+      "Sales Monthly(By Customer)", "Sales Summary", "Sales Monthly(With Location)",
+      "Not Sales Customer", "New Sales Customer List", "SaleCompareCustomer (By Chart)",
+      "Sales(By Raw Data)", "Yearly Sale Compare By Chart", "Sales by Code (Serial)",
+      "Sales(By Each Invoice)Serial", "Sale(By Job)", "Sale Log Report", "SalesSerialLog",
+      "Sales & Stock", "Sale Comparison Two Periods", "Sale By Cards(Amount Only)",
+      "Payment Transaction", "Sales History (By Customer with Inv)",
+      "Sales (By Customer With Price Level)", "Sale By Location",
+      "Cash Back Amount (By Code With Serial)", "Net Sales By Customer (Amount Only)",
+      "Container Balance By Customer", "Junction Redeem Points Detail"
+    ]},
+    { grp: "Sales Order", subs: [
+      "SaleOrd(By Code)", "Amount Only", "SaleOrd(By Detail)", "SaleOrd(By Customer)",
+      "SaleOrd(Arrived / Not Arrived Detail)", "SaleOrd(Arrived / Not Arrived Sum)",
+      "SaleOrd(By Each Invoice)", "Sale Order Log"
+    ]},
+    { grp: "Return In", subs: [
+      "Return In (By Code)", "Return In (By Detail)", "Return In (By Customer)", "Return In (By Each Invoice)", "Return In Log"
+    ]},
+    { grp: "Delivery", subs: [
+      "Delivery (By Detail)", "Delivery (By Customer)", "Delivery (By Each Invoice)", "Delivery Log"
+    ]},
+    { grp: "Sale Order Request", subs: [
+      "Sale Order Request (Detail)", "Sale Order Request (Summary)"
+    ]},
+    { grp: "Purchase", subs: [
+      "Purchase By Code(Exp Date)", "Purchase(By Exp_Date)", "PurchaseLog",
+      "Purchase Serial log", "Price History By Supplier", "Purchases (Monthly)",
+      "Container Balance By Supplier", "Purchase (By Code)", "Purchase (By Detail)", "Purchase (By Each Invoice)"
+    ]},
+    { grp: "Purchase Order", subs: [
+      "PurchaseOrd(By Code)", "PurchaseOrd(By Detail)", "PurchaseOrd(By Supplier)",
+      "PurchaseOrd(By Each Invoice)", "PurOrd(Arrived / Not Arrived Detail)",
+      "PurOrd(Arrived / Not Arrived Sum)", "Purchase Order Log"
+    ]},
+    { grp: "Return Out", subs: [
+      "Return Out (By Code)", "Return Out (By Detail)", "Return Out (By Supplier)", "Return Out Log"
+    ]},
+    { grp: "Stock History", subs: [
+      "Stock History (Detail)", "Stock History (Summary)", "Stock Movement (By Detail)", "Stock Movement (By Job)"
+    ]},
+    { grp: "Opening Stock", subs: [
+      "OpeningStock(By Code)", "OpeningStock(By Detail)", "OpeningStock(By Code)Serial",
+      "OpeningStock(By Each Invoice)", "OpeningStock (By Location)", "OpeningStock(By Exp_Date)",
+      "OpeningStock By Code(By Exp_Date)", "Opening Stock Log"
+    ]},
+    { grp: "Gross Profit", subs: [
+      "GrossProfit(Class/Category)", "Gross Profit With Customer", "Top Gross Profit", "Gross Profit By Invoice"
+    ]},
+    { grp: "Check Stock", subs: [
+      "Check and Uncheck Stock (By Code)", "Check Stock(By Each Invoice)"
+    ]},
+    { grp: "PriceChange", subs: [
+      "Price Change History Log", "Current Price List By Level"
+    ]},
+    { grp: "Discount (Code)", subs: [
+      "Discount Code(By Each Invoice)", "Discount Code Log"
+    ]},
+    { grp: "Promotion", subs: [
+      "Promotion By Each Date"
+    ]},
+    { grp: "Pur Consign", subs: [
+      "PConsign (Detail)", "PConsign (Summary)", "PConsign Payment", "PurConsign Log"
+    ]},
+    { grp: "Sale Consign", subs: [
+      "Amount Only", "SaleConsign (Detail)", "SaleConsignLog", "SaleConsign (Summary)"
+    ]},
+    { grp: "Supplier Outstand", subs: [
+      "Supplier Outstanding(Summary)", "Supplier Outstanding (Inc/Dec)", "Supplier Payment(By Cash)",
+      "Supplier Outstand Invoice", "SupplierOverDue(By Date)", "Supplier Statement",
+      "Supplier Aging", "Supplier Outstand Payment Log"
+    ]},
+    { grp: "Customer Outstand", subs: [
+      "Top Customer Outstanding", "Customer Statement Detail", "Customer Outstanding(Summary)",
+      "Customer Outstanding (Inc/Dec) W", "Customer Outstanding (Inc/Dec)",
+      "Customer Payment(By Cash)", "Credit Limit and Balance By Customer",
+      "Customer Payment (Due Over/Under)", "Customer OverDue", "Customer Statement",
+      "Customer Aging", "Customer Outstand Invoice", "Customer Outstanding Information",
+      "Customer Outstanding By Monthly", "Customer Outstand Payment Log",
+      "Monthly OverDue By Each Invoice", "Monthly OverDue By Customer",
+      "Customer Outstanding Payment (By Date)"
+    ]},
+    { grp: "Customer Opening", subs: [
+      "CustomerOpening(By Date)", "Customer Opening Log"
+    ]},
+    { grp: "Supplier Opening", subs: [
+      "Supplier Opening(By Date)", "Supplier Opening Log"
+    ]},
+    { grp: "Cash Book", subs: [
+      "Cash Book (Summary)", "Cash Book (Detail)", "Cash Book(By Each Invoice)",
+      "Cash Book(With Job)", "Cash Book Log"
+    ]},
+    { grp: "Journal", subs: [
+      "JOURNAL(By Each Invoice)", "Journal(With Job)", "Journal Log"
+    ]},
+    { grp: "Account Opening", subs: [
+      "Account Opening Balance", "Account Opening Log"
+    ]},
+    { grp: "Bank", subs: [
+      "Bank (Summary)", "BANK (Detail)", "BANK (With Job)", "Bank Log"
+    ]},
+    { grp: "Cash Detail", subs: [
+      "Cash In/Out (Detail)", "Cash In/Out(Summary)"
+    ]},
+    { grp: "Bank Detail", subs: [
+      "Bank In/Out (Detail)", "Bank In/Out(Summary)"
+    ]},
+    { grp: "General Ledger", subs: [
+      "General Ledger Detail (Account)", "General Ledger Summary (Account)", "Cash and Bank In/Out (Account Summary)"
+    ]},
+    { grp: "Assets Acquisition", subs: [
+      "Asset Depreciation (Monthly)", "Fixed Asset Acquisition (By Each Inv)"
+    ]},
+    { grp: "Assets Depreciation", subs: [
+      "Depreciation Detail( By Monthly)"
+    ]},
+    { grp: "Point", subs: [
+      "Customer Point History report"
+    ]},
+    { grp: "FoodCourt Card", subs: [
+      "Card Balance", "Canteen Sale", "Card Transaction"
+    ]},
+    { grp: "Income/Expenses", subs: [
+      "Top Expense", "Expenses (Detail)", "Expenses (Summary)", "Expense Monthly",
+      "Expense (By Chart)", "ExpenseCompare(By Chart)", "Expense Monthly (By Chart)",
+      "Incomes (Detail)", "Incomes (Summary)", "Incomes Monthly", "Income (By Chart)",
+      "IncomeCompare(By Chart)", "Income Monthly (By Chart)", "Incomes / Expenses",
+      "IncomeExpense By Branch", "IncomeExpenseBranch(Detail)",
+      "Incomes & Expenses ( By Budget)", "Incomes & Expenses By Budget (Quarterly)",
+      "Income/Expense Compare (By Chart)"
+    ]},
+    { grp: "Financial Reports", subs: [
+      "Profit & Loss", "Profit & Loss (Compare)", "Profit & Loss (With Last Price)",
+      "Profit & Loss Monthly", "Profit & Loss By Branch", "Profit & Loss By Budget (Quarterly)",
+      "Profit & Loss ( By Budget)", "Profit & Loss Monthly By Chart",
+      "Profit & Loss Yearly Chart", "Profit & Loss Yearly By Bar Chart",
+      "Balance Sheet", "Balance Sheet (Compare)", "Balance Sheet By Branch",
+      "Trial Balance", "Cash Flow Statement", "Exchange Gain/Loss History Detail"
+    ]},
+    { grp: "Payslip Calculate", subs: [
+      "Payroll Summary (With Account)", "Payroll Details (With Account)",
+      "Payroll by Department (With Salesmen)", "PaySlip By Salesmen", "Payroll By Salesmen",
+      "Payroll by Department (With Employee)", "PaySlip By Employee",
+      "Salary Envelope", "Pay Sign Sheet", "Payroll By Employee"
+    ]},
+    { grp: "Employee Opening", subs: [
+      "Employee Opening(By Date)"
+    ]},
+    { grp: "Staff Outstand", subs: [
+      "Staff Outstanding Detail", "Staff Outstanding Summary"
+    ]},
+    { grp: "Attendance", subs: [
+      "Attendance Compare By Daily", "Attendance by Date", "Daily Attendance (By Department)",
+      "Attendance In/Out Log", "Attendance Summary By Employee",
+      "Daily Attendance Summary By Branch", "Attendance Report By Weekly",
+      "Attendance Report By Employee", "Present/Absent", "Late Listing",
+      "Late Summary By Employee", "Top Late Summary By Employee"
+    ]},
+    { grp: "Leave", subs: [
+      "Leave Detail", "Leave Summary", "Leave Balance"
+    ]},
+    { grp: "Overtime", subs: [
+      "Overtime Detail", "Overtime Summary"
+    ]},
+    { grp: "Service Receive", subs: [
+      "Service Receive(With Due Date)", "Service Receive log",
+      "Daily Service Cash Receive", "Service Stock Receive & Issue List",
+      "Unmanage Service Stock"
+    ]},
+    { grp: "Cash Receive", subs: [
+      "Cash Receive Log"
+    ]},
+    { grp: "Setup", subs: [
+      "HolidayList", "EmployeeList", "StockList", "New Stock Lists", "CustomerList",
+      "MemberList", "SupplierList", "LocationList", "TownshipList", "SalesmenList",
+      "PriceList", "AccountList", "User Log In/Out Detail", "Exgrate History"
+    ]}
+  ];
+})();
+/* =========================================================================
+   OMINI ERP COMPLETE 160+ BI REPORTS ENGINE (PART 2-A: DATA ENGINE)
+   ========================================================================= */
+;(function installOminiBiReportEngine_Part2A(){
+  window._ssrsOpenGrp = "Sales";
+  window._ssrsRep = "Amount Only";
+
+  function renderMiniChartHtml(title, pairs){
+    var maxV = Math.max.apply(null, pairs.map(function(p){ return p[1]; }).concat([1]));
+    var bars = pairs.map(function(p){
+      var pct = Math.max(4, Math.round((p[1] / maxV) * 100));
+      return "<div style='margin:7px 0'><div style='display:flex;justify-content:space-between;font-size:11.5px;font-weight:700'><span>" + p[0] + "</span><span>" + Number(p[1]).toLocaleString() + " Ks</span></div>" +
+        "<div style='height:12px;background:#e2e8f0;border-radius:6px;overflow:hidden'><div style='width:" + pct + "%;height:100%;background:linear-gradient(90deg,#2563eb,#38bdf8)'></div></div></div>";
+    }).join("") || "<p style='color:#64748b'>Chart ဒေတာ မရှိသေးပါ</p>";
+    return "<div style='border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin-bottom:12px;background:#f8fafc'><b style='color:#1e3a8a'>" + title + "</b><div style='margin-top:8px'>" + bars + "</div></div>";
+  }
+
+  window.buildFullOminiReportHtml = function(grp, repName){
+    var sV = (db.vous || []).filter(function(v){
+      if(v.type !== "sale") return false;
+      if(!inSmartRange("rep", v.date)) return false;
+      if(repCustFilter !== "ALL" && v.party !== repCustFilter) return false;
+      if(repPayFilter !== "ALL" && v.pay !== repPayFilter) return false;
+      if(repSrFilter !== "ALL" && v.sman !== repSrFilter) return false;
+      return true;
+    });
+    var pV = (db.vous || []).filter(function(v){ return v.type === "pur" && inSmartRange("rep", v.date); });
+    var rV = (db.vous || []).filter(function(v){ return v.type === "ret" && inSmartRange("rep", v.date); });
+    var ordV = (db.preOrders || []).filter(function(o){ return inSmartRange("rep", o.date); });
+    var accs = (db.accs || []).filter(function(a){ return inSmartRange("rep", a.date); });
+    var emptyRow = function(cols){ return "<tr><td colspan='" + cols + "' style='text-align:center;color:#64748b;padding:18px'>ရွေးချယ်ထားသော Filter အတွင်း ဒေတာ မရှိသေးပါ</td></tr>"; };
+
+    if(grp === "Sales" || grp === "Gross Profit" || grp === "Sale Consign" || grp === "Discount (Code)" || grp === "Promotion"){
+      if(repName.indexOf("Chart") !== -1){
+        var cMap = {};
+        sV.forEach(function(v){
+          var key = repName.indexOf("Customer") !== -1 ? v.party : v.date.slice(0, 7);
+          cMap[key] = (cMap[key] || 0) + (Number(v.net) || 0);
+        });
+        return renderMiniChartHtml("📊 " + repName, Object.keys(cMap).sort().map(function(k){ return [k, cMap[k]]; }));
+      }
+      if(repName.indexOf("ByCode") !== -1 || repName.indexOf("By Code") !== -1 || repName.indexOf("TopSales") !== -1 || repName.indexOf("Bottom Sales") !== -1){
+        var pMap = {};
+        sV.forEach(function(v){
+          (v.items || []).forEach(function(r){
+            var k = r.code + " - " + r.name;
+            if(!pMap[k]) pMap[k] = { code: r.code, name: r.name, qty: 0, foc: 0, amt: 0 };
+            pMap[k].qty += Number(r.qty)||0; pMap[k].foc += Number(r.foc)||0; pMap[k].amt += Number(r.amt)||0;
+          });
+        });
+        var keys = Object.keys(pMap).sort(function(a, b){ return repName.indexOf("Bottom") !== -1 ? (pMap[a].amt - pMap[b].amt) : (pMap[b].amt - pMap[a].amt); });
+        var rows = keys.map(function(k, i){ var x = pMap[k]; return "<tr><td>" + (i+1) + "</td><td><b>" + x.code + "</b></td><td><b>" + x.name + "</b></td><td style='text-align:right'>" + x.qty + "</td><td style='text-align:right'>" + x.foc + "</td><td style='text-align:right'><b>" + x.amt.toLocaleString() + " Ks</b></td></tr>"; }).join("") || emptyRow(6);
+        return "<table><thead><tr><th>#</th><th>Code</th><th>Product Name</th><th style='text-align:right'>Sold Qty</th><th style='text-align:right'>FOC</th><th style='text-align:right'>Net Amount</th></tr></thead><tbody>" + rows + "</tbody></table>";
+      }
+      if(repName === "No Sale Items"){
+        var soldSet = {}; sV.forEach(function(v){ (v.items || []).forEach(function(r){ soldSet[r.code] = true; }); });
+        var rows = (db.items || []).filter(function(it){ return !soldSet[it.code]; }).map(function(it, i){
+          return "<tr><td>" + (i+1) + "</td><td><b>" + it.code + "</b></td><td><b>" + it.name + "</b></td><td style='text-align:right'>" + (it.stock||0) + "</td><td style='text-align:right'>" + Number(it.sell||0).toLocaleString() + "</td></tr>";
+        }).join("") || emptyRow(5);
+        return "<table><thead><tr><th>#</th><th>Code</th><th>Unsold Product</th><th style='text-align:right'>Current Stock</th><th style='text-align:right'>Sell Price</th></tr></thead><tbody>" + rows + "</tbody></table>";
+      }
+      if(repName.indexOf("Customer") !== -1 || repName === "Not Sales Customer" || repName === "New Sales Customer List"){
+        var cMap = {};
+        sV.forEach(function(v){
+          if(!cMap[v.party]) cMap[v.party] = { bills: 0, net: 0, paid: 0, due: 0 };
+          cMap[v.party].bills += 1; cMap[v.party].net += Number(v.net)||0; cMap[v.party].paid += Number(v.paid)||0; cMap[v.party].due += Number(v.due)||0;
+        });
+        var cList = (db.parties || []).filter(function(p){ return p.type === "Customer"; });
+        if(repName === "Not Sales Customer") cList = cList.filter(function(c){ return !cMap[c.name]; });
+        var rows = cList.map(function(c, i){
+          var st = cMap[c.name] || { bills: 0, net: 0, paid: 0, due: Number(c.bal)||0 };
+          return "<tr><td>" + (i+1) + "</td><td><b>" + c.name + "</b></td><td>" + (c.phone||"-") + "</td><td>" + (c.tw||"-") + "</td><td style='text-align:center'>" + st.bills + "</td><td style='text-align:right'><b>" + st.net.toLocaleString() + "</b></td><td style='text-align:right;color:#16a34a'>" + st.paid.toLocaleString() + "</td><td style='text-align:right;color:#dc2626'><b>" + st.due.toLocaleString() + "</b></td></tr>";
+        }).join("") || emptyRow(8);
+        return "<table><thead><tr><th>#</th><th>Customer</th><th>Phone</th><th>Township</th><th>Invoices</th><th style='text-align:right'>Net Sales</th><th style='text-align:right'>Paid</th><th style='text-align:right'>Balance Due</th></tr></thead><tbody>" + rows + "</tbody></table>";
+      }
+      if(grp === "Gross Profit"){
+        var gpRows = sV.map(function(v, i){
+          var gp = (Number(v.net)||0) - (Number(v.cogs)||0);
+          return "<tr><td>" + (i+1) + "</td><td><b>" + v.no + "</b></td><td>" + v.date + "</td><td>" + v.party + "</td><td style='text-align:right'>" + Number(v.net||0).toLocaleString() + "</td><td style='text-align:right'>" + Number(v.cogs||0).toLocaleString() + "</td><td style='text-align:right;color:#16a34a'><b>" + gp.toLocaleString() + " Ks</b></td></tr>";
+        }).join("") || emptyRow(7);
+        return "<table><thead><tr><th>#</th><th>Voucher</th><th>Date</th><th>Customer</th><th style='text-align:right'>Net Sales</th><th style='text-align:right'>COGS</th><th style='text-align:right'>Gross Profit</th></tr></thead><tbody>" + gpRows + "</tbody></table>";
+      }
+      var rows = sV.map(function(v, i){
+        var itTxt = (v.items || []).map(function(r){ return r.name + " x" + r.qty + " " + r.unit; }).join(", ");
+        return "<tr><td>" + (i+1) + "</td><td><b>" + v.no + "</b></td><td>" + v.date + "</td><td><b>" + v.party + "</b></td><td>" + (v.sman||"-") + "</td><td>" + v.pay + "</td><td>" + itTxt + "</td><td style='text-align:right'>" + Number(v.disc||0).toLocaleString() + "</td><td style='text-align:right'><b>" + Number(v.net||0).toLocaleString() + "</b></td></tr>";
+      }).join("") || emptyRow(9);
+      return "<table><thead><tr><th>#</th><th>Voucher No</th><th>Date</th><th>Customer</th><th>Salesman</th><th>PayType</th><th>Items Detail</th><th style='text-align:right'>Disc</th><th style='text-align:right'>Net Amount</th></tr></thead><tbody>" + rows + "</tbody></table>";
+    }
+
+    if(grp === "Sales Order" || grp === "Sale Order Request"){
+      var rows = ordV.map(function(o, i){ return "<tr><td>" + (i+1) + "</td><td><b>" + o.no + "</b></td><td>" + o.date + "</td><td><b>" + o.party + "</b></td><td>" + (o.sman||"-") + "</td><td><b>" + o.status + "</b></td><td style='text-align:right'><b>" + Number(o.net||0).toLocaleString() + " Ks</b></td></tr>"; }).join("") || emptyRow(7);
+      return "<table><thead><tr><th>#</th><th>Order No</th><th>Date</th><th>Customer</th><th>Salesman</th><th>Status</th><th style='text-align:right'>Order Amount</th></tr></thead><tbody>" + rows + "</tbody></table>";
+    }
+    if(grp === "Purchase" || grp === "Purchase Order" || grp === "Pur Consign"){
+      var rows = pV.map(function(v, i){
+        var itTxt = (v.items || []).map(function(r){ return r.name + " x" + r.qty + " " + r.unit; }).join(", ");
+        return "<tr><td>" + (i+1) + "</td><td><b>" + v.no + "</b></td><td>" + v.date + "</td><td><b>" + v.party + "</b></td><td>" + v.pay + "</td><td>" + itTxt + "</td><td style='text-align:right'><b>" + Number(v.net||0).toLocaleString() + " Ks</b></td></tr>";
+      }).join("") || emptyRow(7);
+      return "<table><thead><tr><th>#</th><th>Pur Voucher</th><th>Date</th><th>Supplier</th><th>PayType</th><th>Items</th><th style='text-align:right'>Total Cost</th></tr></thead><tbody>" + rows + "</tbody></table>";
+    }
+    if(grp === "Return In" || grp === "Return Out"){
+      var rows = rV.map(function(v, i){ return "<tr><td>" + (i+1) + "</td><td><b>" + v.no + "</b></td><td>" + v.date + "</td><td><b>" + v.party + "</b></td><td style='text-align:right'><b>" + Number(v.net||0).toLocaleString() + " Ks</b></td></tr>"; }).join("") || emptyRow(5);
+      return "<table><thead><tr><th>#</th><th>Return No</th><th>Date</th><th>Party</th><th style='text-align:right'>Return Amount</th></tr></thead><tbody>" + rows + "</tbody></table>";
+    }
+    if(grp === "Stock History" || grp === "Opening Stock" || grp === "Check Stock" || grp === "PriceChange" || grp === "Setup"){
+      var rows = (db.items || []).map(function(it, i){
+        var uStr = Object.keys(it.units || { PCS:{mult:1} }).map(function(u){ return getQtyInUnit(it, u) + " " + u; }).join(" | ");
+        return "<tr><td>" + (i+1) + "</td><td><b>" + it.code + "</b></td><td><b>" + it.name + "</b></td><td>" + (it.category||"General") + "</td><td>" + (it.expDate||"-") + "</td><td>" + uStr + "</td><td style='text-align:right'><b>" + (it.stock||0) + "</b></td><td style='text-align:right'>" + Number(it.buy||0).toLocaleString() + "</td><td style='text-align:right;color:#2563eb'><b>" + Number(it.sell||0).toLocaleString() + "</b></td><td style='text-align:right;color:#16a34a'><b>" + getItemTotalValue(it).toLocaleString() + "</b></td></tr>";
+      }).join("") || emptyRow(10);
+      return "<table><thead><tr><th>#</th><th>Code</th><th>Product Name</th><th>Category</th><th>Exp Date</th><th>Unit Breakdown</th><th style='text-align:right'>Base Qty</th><th style='text-align:right'>Buy</th><th style='text-align:right'>Sell</th><th style='text-align:right'>Valuation</th></tr></thead><tbody>" + rows + "</tbody></table>";
+    }
+    if(grp === "Customer Outstand" || grp === "Customer Opening"){
+      var rows = (db.parties || []).filter(function(p){ return p.type === "Customer"; }).map(function(c, i){
+        return "<tr><td>" + (i+1) + "</td><td><b>" + c.name + "</b></td><td>" + (c.phone||"-") + "</td><td>" + (c.tw||"-") + "</td><td>" + (c.dueDate||"-") + "</td><td style='text-align:right;color:#dc2626'><b>" + Number(c.bal||0).toLocaleString() + " Ks</b></td></tr>";
+      }).join("") || emptyRow(6);
+      return "<table><thead><tr><th>#</th><th>Customer</th><th>Phone</th><th>Township</th><th>Due Date</th><th style='text-align:right'>Balance Due</th></tr></thead><tbody>" + rows + "</tbody></table>";
+    }
+    if(grp === "Supplier Outstand" || grp === "Supplier Opening"){
+      var rows = (db.parties || []).filter(function(p){ return p.type === "Supplier"; }).map(function(s, i){
+        return "<tr><td>" + (i+1) + "</td><td><b>" + s.name + "</b></td><td>" + (s.phone||"-") + "</td><td>" + (s.tw||"-") + "</td><td style='text-align:right;color:#dc2626'><b>" + Number(s.bal||0).toLocaleString() + " Ks</b></td></tr>";
+      }).join("") || emptyRow(5);
+      return "<table><thead><tr><th>#</th><th>Supplier</th><th>Phone</th><th>Township</th><th style='text-align:right'>Balance Payable</th></tr></thead><tbody>" + rows + "</tbody></table>";
+    }
+
+    var glRows = [];
+    sV.forEach(function(v){ if(v.paid > 0) glRows.push({ dt: v.date, ref: v.no, mode: v.pay, desc: "Sale - " + v.party, dr: v.paid, cr: 0 }); });
+    pV.forEach(function(v){ if(v.paid > 0) glRows.push({ dt: v.date, ref: v.no, mode: v.pay, desc: "Purchase - " + v.party, dr: 0, cr: v.paid }); });
+    accs.forEach(function(a){ glRows.push({ dt: a.date, ref: a.id, mode: "Cash/Bank", desc: a.cat + (a.note ? " (" + a.note + ")" : ""), dr: a.type === "Income" ? a.amt : 0, cr: a.type === "Expense" ? a.amt : 0 }); });
+    glRows.sort(function(a, b){ return a.dt.localeCompare(b.dt); });
+    var run = 0;
+    var rowsHtml = glRows.map(function(g, i){
+      run += (Number(g.dr)||0) - (Number(g.cr)||0);
+      return "<tr><td>" + (i+1) + "</td><td>" + g.dt + "</td><td><b>" + g.ref + "</b></td><td>" + g.mode + "</td><td>" + g.desc + "</td><td style='text-align:right;color:#16a34a'>" + (g.dr ? Number(g.dr).toLocaleString() : "-") + "</td><td style='text-align:right;color:#dc2626'>" + (g.cr ? Number(g.cr).toLocaleString() : "-") + "</td><td style='text-align:right'><b>" + run.toLocaleString() + "</b></td></tr>";
+    }).join("") || emptyRow(8);
+    return "<table><thead><tr><th>#</th><th>Date</th><th>Ref No</th><th>Account / Pay</th><th>Particulars</th><th style='text-align:right'>Debit / In</th><th style='text-align:right'>Credit / Out</th><th style='text-align:right'>Balance</th></tr></thead><tbody>" + rowsHtml + "</tbody></table>";
+  };
+})();
 </script>
 </body>
 </html>
