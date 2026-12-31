@@ -8304,6 +8304,426 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     }
   };
 })();
+  /* =========================================================================
+   OMINI ERP V.150.0 — FINAL COMMERCIAL UPGRADE PATCH
+   1. Reports Sidebar Scroll Lock + Instant Search Box
+   2. Sales Summary, Sales By Team (Chart+Table), Sales By SR, SR-Wise Raw
+   3. Galaxy Enterprise UI Header/Profile for User Rights (Keeps Original Perms)
+   4. One-Click Demo Data Loader in Setup (For Sales Presentations)
+   ========================================================================= */
+;(function applyOminiCommercialFinalV150(){
+  // -------------------------------------------------------------------------
+  // 1. GALAXY ENTERPRISE UI STYLING FOR USER RIGHTS & REPORTS SEARCH
+  // -------------------------------------------------------------------------
+  var st = document.createElement("style");
+  st.id = "v150-galaxy-css";
+  st.innerHTML = `
+    .gx-shell { background:#cbd5e1; border:1.5px solid #475569; border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+    .gx-top { background:linear-gradient(90deg,#1e293b,#334155); color:#fff; padding:8px 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+    .gx-cir { width:30px; height:30px; border-radius:50%; border:1.5px solid #94a3b8; background:#475569; color:#fff; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; transition:.15s; }
+    .gx-cir:hover { background:#2563eb; border-color:#fff; transform:scale(1.08); }
+    .gx-body { display:grid; grid-template-columns:215px 1fr; background:#d8e0e8; }
+    .gx-users { background:#526377; color:#fff; border-right:1.5px solid #475569; display:flex; flex-direction:column; max-height:420px; overflow-y:auto; }
+    .gx-uhdr { background:#3f4e60; padding:8px 12px; font-weight:800; font-size:12px; border-bottom:1px solid #64748b; }
+    .gx-uitm { padding:9px 12px; border-bottom:1px solid rgba(255,255,255,0.12); cursor:pointer; display:flex; justify-content:space-between; align-items:center; font-weight:700; }
+    .gx-uitm:hover, .gx-uitm.act { background:#2563eb; color:#fde047; }
+    .gx-prof { padding:12px 14px; display:grid; grid-template-columns:105px 1fr 1fr; gap:10px 14px; align-items:center; background:#cfd8e3; border-bottom:1.5px solid #94a3b8; }
+    .gx-av { width:98px; height:96px; background:#f8fafc; border:1.5px solid #94a3b8; border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#334155; }
+    .gx-fld { display:grid; grid-template-columns:95px 1fr; gap:6px 8px; align-items:center; }
+    .gx-fld label { font-weight:700; color:#334155; font-size:11.5px; }
+    .gx-fld input, .gx-fld select { padding:5px 8px; border:1px solid #94a3b8; border-radius:5px; background:#fff; font-weight:700; color:#0f172a; width:100%; }
+    .gx-perm-wrap { padding:12px; background:#f1f5f9; }
+    @media(max-width:900px){ .gx-body{grid-template-columns:1fr;} .gx-prof{grid-template-columns:1fr;} }
+  `;
+  document.head.appendChild(st);
+
+  // -------------------------------------------------------------------------
+  // 2. GALAXY UI FOR USER RIGHTS (KEEPING ORIGINAL PERMISSION MATRIX INTACT)
+  // -------------------------------------------------------------------------
+  window._gxSelUserIdx = 0;
+
+  window.gxSelectUser = function(idx){
+    window._gxSelUserIdx = idx;
+    var u = db.users[idx];
+    if(u && db.roleLevels && db.roleLevels.indexOf(u.role) !== -1){
+      selPermRole = u.role;
+    }
+    window.drawUsr(document.getElementById("main-area"));
+  };
+
+  window.gxSaveCurrentUser = function(){
+    var idx = window._gxSelUserIdx || 0;
+    var u = db.users[idx];
+    if(!u) return;
+    var uid = (document.getElementById("gx-uid").value || "").trim().toLowerCase();
+    var unm = (document.getElementById("gx-unm").value || "").trim() || uid.toUpperCase();
+    var upw = (document.getElementById("gx-upw").value || "").trim();
+    var url = document.getElementById("gx-url").value;
+    if(!uid || !upw){ alert("⚠ UserShort (ID) နှင့် Password ဖြည့်သွင်းပါ!"); return; }
+    if(u.user === "boss"){ uid = "boss"; url = "Boss"; }
+    db.users[idx] = Object.assign({}, u, { user: uid, name: unm, pass: upw, role: url });
+    selPermRole = url;
+    save(false);
+    window.drawUsr(document.getElementById("main-area"));
+  };
+
+  window.gxAddNewUser = function(){
+    var uid = (document.getElementById("gx-add-id").value || "").trim().toLowerCase();
+    var unm = (document.getElementById("gx-add-nm").value || "").trim() || uid.toUpperCase();
+    var upw = (document.getElementById("gx-add-pw").value || "").trim() || "1234";
+    var url = document.getElementById("gx-add-rl").value || "SR";
+    if(!uid){ alert("⚠ New UserShort (ID) ရိုက်ထည့်ပါ!"); return; }
+    if((db.users || []).some(function(x){ return x.user.toLowerCase() === uid; })){
+      alert("⚠ ဤ User ID [" + uid + "] ရှိပြီးသား ဖြစ်နေပါသည်!"); return;
+    }
+    db.deleted = (db.deleted || []).filter(function(d){ return String(d).toLowerCase() !== uid; });
+    db.users.push({ user: uid, name: unm, pass: upw, role: url });
+    window._gxSelUserIdx = db.users.length - 1;
+    selPermRole = url;
+    save(false);
+    window.drawUsr(document.getElementById("main-area"));
+  };
+
+  window.gxDeleteSelectedUser = function(){
+    var idx = window._gxSelUserIdx || 0;
+    var u = db.users[idx];
+    if(!u || u.user === "boss"){ alert("⚠️ Boss အကောင့်ကို ဖျက်၍ မရပါ!"); return; }
+    if(!confirm("User [" + u.user + "] ကို ဖျက်မည်မှာ သေချာပါသလား?")) return;
+    trackDel(u.user);
+    db.users.splice(idx, 1);
+    window._gxSelUserIdx = 0;
+    save(false);
+    window.drawUsr(document.getElementById("main-area"));
+  };
+
+  window.drawUsr = function(m){
+    if(!usrUnlocked){
+      document.getElementById("usr-lock-mod").classList.remove("hidden");
+      m.innerHTML = "<div class='h1'><span>🔐 " + L("usr") + " (Locked)</span><button type='button' class='btn bp' onclick='document.getElementById(\"usr-lock-mod\").classList.remove(\"hidden\")'>🔓 Enter Password</button></div>";
+      return;
+    }
+    if(!db.users || !db.users.length) return;
+    if(window._gxSelUserIdx >= db.users.length) window._gxSelUserIdx = 0;
+    var curU = db.users[window._gxSelUserIdx];
+    if(db.roleLevels.indexOf(selPermRole) === -1) selPermRole = curU.role || db.roleLevels[0] || "Boss";
+
+    var roleOptsAll = db.roleLevels.map(function(r){ return "<option value='"+r+"'>"+r+"</option>"; }).join("");
+    var curUserRoleOpts = db.roleLevels.map(function(r){ return "<option value='"+r+"' "+(r===curU.role?"selected":"")+">"+r+"</option>"; }).join("");
+    var permRoleOpts = db.roleLevels.map(function(r){ return "<option value='"+r+"' "+(r===selPermRole?"selected":"")+">"+r+"</option>"; }).join("");
+    var curP = db.perms[selPermRole] || {};
+
+    var usersSidebarHtml = db.users.map(function(u, idx){
+      var act = (idx === window._gxSelUserIdx);
+      return "<div class='gx-uitm" + (act ? " act" : "") + "' onclick='gxSelectUser(" + idx + ")'>" +
+        "<span>👤 " + (u.name || u.user) + "</span>" +
+        "<span class='badge' style='font-size:9.5px'>" + u.role + "</span>" +
+      "</div>";
+    }).join("");
+
+    // Exact Original Permission Cards & Functions
+    var permCardsHtml = PERM_DEFS.map(function(g){
+      var grpTitle = g.grp[lang] || g.grp.en;
+      var itemsHtml = g.items.map(function(it){
+        var lbl = it[lang] || it.en, chk = curP[it.k] ? " checked" : "";
+        return "<div class='perm-item'><span>"+lbl+"</span><input type='checkbox' class='perm-chk' data-k='"+it.k+"'"+chk+" style='width:17px;height:17px;cursor:pointer;accent-color:#2563eb'></div>";
+      }).join("");
+      return "<div class='perm-card'><b style='color:#1e3a8a'>"+grpTitle+"</b><div style='margin-top:6px'>"+itemsHtml+"</div></div>";
+    }).join("");
+
+    m.innerHTML =
+      "<div class='gx-shell'>" +
+        "<div class='gx-top'>" +
+          "<div style='display:flex;align-items:center;gap:10px'><b style='font-size:14.5px'>🔐 User Right (Galaxy Enterprise UI)</b></div>" +
+          "<div style='display:flex;align-items:center;gap:7px;flex-wrap:wrap'>" +
+            "<button type='button' class='gx-cir' title='Focus Add New User' onclick='document.getElementById(\"gx-add-id\").focus()'>＋</button>" +
+            "<button type='button' class='gx-cir' title='Save Selected User Profile' onclick='gxSaveCurrentUser()'>💾</button>" +
+            "<button type='button' class='gx-cir' title='Delete Selected User' onclick='gxDeleteSelectedUser()'>🗑️</button>" +
+            "<button type='button' class='btn bo' style='padding:4px 9px' onclick='var np=prompt(\"User Rights Admin Password အသစ်ရိုက်ထည့်ပါ:\",db.usrAdminPw);if(np){db.usrAdminPw=np.trim();save(false);alert(\"✅ Password ပြောင်းပြီးပါပြီ!\")}'>🔑 Change Lock PW</button>" +
+            "<button type='button' class='btn br' style='padding:4px 9px' onclick='usrUnlocked=false;go(\"dash\")'>🔒 Lock &amp; Exit</button>" +
+          "</div>" +
+        "</div>" +
+        "<div style='background:#e2e8f0;padding:6px 12px;border-bottom:1px solid #94a3b8;display:flex;gap:6px;flex-wrap:wrap;align-items:center'>" +
+          "<b style='color:#1e3a8a;font-size:11px'>➕ Quick Add User:</b>" +
+          "<input id='gx-add-id' placeholder='UserShort (e.g. sr2)' style='padding:4px 7px;border:1px solid #94a3b8;border-radius:5px;width:130px'>" +
+          "<input id='gx-add-nm' placeholder='Full Staff Name' style='padding:4px 7px;border:1px solid #94a3b8;border-radius:5px;width:150px'>" +
+          "<input id='gx-add-pw' value='1234' placeholder='Password' style='padding:4px 7px;border:1px solid #94a3b8;border-radius:5px;width:95px'>" +
+          "<select id='gx-add-rl' style='padding:4px 7px;border:1px solid #94a3b8;border-radius:5px;font-weight:bold'>" + roleOptsAll + "</select>" +
+          "<button type='button' class='btn bg' style='padding:4px 10px' onclick='gxAddNewUser()'>+ Add Staff</button>" +
+        "</div>" +
+        "<div class='gx-body'>" +
+          "<div class='gx-users'><div class='gx-uhdr'>👤 Users (" + db.users.length + ")</div>" + usersSidebarHtml + "</div>" +
+          "<div>" +
+            "<div class='gx-prof'>" +
+              "<div class='gx-av'><div style='font-size:38px'>👤</div><span style='font-size:10px;font-weight:800;color:#1d4ed8'>" + curU.role.toUpperCase() + "</span></div>" +
+              "<div class='gx-fld'>" +
+                "<label>UserName</label><input id='gx-unm' value='" + (curU.name||"").replace(/'/g,"&#39;") + "'>" +
+                "<label>UserShort</label><input id='gx-uid' value='" + curU.user + "' " + (curU.user==="boss"?"readonly":"") + ">" +
+              "</div>" +
+              "<div class='gx-fld'>" +
+                "<label>Password</label><input id='gx-upw' value='" + curU.pass + "'>" +
+                "<label>Role Level</label><select id='gx-url'>" + curUserRoleOpts + "</select>" +
+              "</div>" +
+            "</div>" +
+            "<div class='gx-perm-wrap'>" +
+              "<div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-bottom:8px;border-bottom:1px solid #cbd5e1'>" +
+                "<div style='display:flex;align-items:center;gap:6px'><b>🛡️ Role Level ရွေးချယ်ရန်:</b>" +
+                  "<select onchange='selPermRole=this.value;go(\"usr\")' style='padding:5px 9px;border:1.5px solid #2563eb;border-radius:6px;font-weight:bold;color:#1e3a8a'>" + permRoleOpts + "</select>" +
+                  "<button type='button' class='dyn-btn db-add' onclick='addRoleLevel()'>+</button>" +
+                  "<button type='button' class='dyn-btn db-ed' onclick='editRoleLevel()'>✏️</button>" +
+                  "<button type='button' class='dyn-btn db-del' onclick='delRoleLevel()'>🗑️</button>" +
+                "</div>" +
+                "<div style='display:flex;gap:5px'>" +
+                  "<button type='button' class='btn' onclick='setAllRolePerms(true)'>☑ Select All</button>" +
+                  "<button type='button' class='btn' onclick='setAllRolePerms(false)'>☐ Clear All</button>" +
+                  "<button type='button' class='btn bg' onclick='saveRolePermissions()'>💾 Save Permissions</button>" +
+                "</div>" +
+              "</div>" +
+              "<div class='perm-grid'>" + permCardsHtml + "</div>" +
+            "</div>" +
+          "</div>" +
+        "</div>" +
+      "</div>";
+  };
+
+  // -------------------------------------------------------------------------
+  // 3. REPORTS: PRESERVE SIDEBAR SCROLL + SEARCH + SALES SUMMARY / TEAM / SR
+  // -------------------------------------------------------------------------
+  window._repSideScrollTop = 0;
+  window._repSearchTxt = "";
+
+  window.pickBiReportKeepScroll = function(key){
+    var side = document.querySelector(".bi-side");
+    if(side) window._repSideScrollTop = side.scrollTop;
+    curRepKey = key;
+    window.drawRep(document.getElementById("main-area"));
+  };
+
+  window.filterBiReportSidebar = function(q){
+    window._repSearchTxt = (q || "").trim().toLowerCase();
+    document.querySelectorAll(".bi-side .bitm").forEach(function(el){
+      var match = !window._repSearchTxt || el.innerText.toLowerCase().indexOf(window._repSearchTxt) !== -1;
+      el.style.display = match ? "block" : "none";
+    });
+  };
+
+  var _origDrawRep = window.drawRep;
+  window.drawRep = function(m){
+    var oldSide = m.querySelector(".bi-side");
+    if(oldSide) window._repSideScrollTop = oldSide.scrollTop;
+
+    _origDrawRep(m);
+
+    // 1. Inject Search Box + 4 New Sales Reports (Summary, By Team, By SR, SR-Wise Raw)
+    var side = m.querySelector(".bi-side");
+    if(side){
+      var searchWrap = document.createElement("div");
+      searchWrap.style.cssText = "padding:6px;background:#0f172a;position:sticky;top:0;z-index:5;border-bottom:1px solid #334155;";
+      searchWrap.innerHTML = "<input id='bi-side-search' value='" + (window._repSearchTxt||"").replace(/'/g,"&#39;") + "' placeholder='🔍 Search Report...' oninput='filterBiReportSidebar(this.value)' style='width:100%;padding:5px 8px;border-radius:6px;border:1px solid #38bdf8;background:#1e293b;color:#fff;font-size:11px;'>";
+      side.insertBefore(searchWrap, side.firstChild);
+
+      var newItems = [
+        { k: "s_summary_rp", t: "12B. Sales Summary Report" },
+        { k: "s_by_team",    t: "12C. Sales By Team (Chart & Table)" },
+        { k: "s_by_sr_sum",  t: "12D. Sales By Salesman (SR)" },
+        { k: "s_sr_raw",     t: "16B. SR-Wise Sales Raw Data" }
+      ];
+      var grp3 = Array.from(side.querySelectorAll(".bi-grp")).find(function(g){ return g.innerText.indexOf("SALES") !== -1; });
+      newItems.forEach(function(ni){
+        var div = document.createElement("div");
+        div.className = "bitm" + (curRepKey === ni.k ? " act" : "");
+        div.innerText = ni.t;
+        div.onclick = function(){ pickBiReportKeepScroll(ni.k); };
+        if(grp3 && grp3.nextSibling) side.insertBefore(div, grp3.nextSibling);
+        else side.appendChild(div);
+      });
+
+      // Rewrite all bitm clicks to preserve scrollTop!
+      side.querySelectorAll(".bitm").forEach(function(el){
+        var oc = el.getAttribute("onclick");
+        if(oc && oc.indexOf("curRepKey=") !== -1){
+          var match = oc.match(/curRepKey="([^"]+)"/);
+          if(match && match[1]){
+            el.removeAttribute("onclick");
+            el.onclick = function(){ pickBiReportKeepScroll(match[1]); };
+          }
+        }
+      });
+
+      if(window._repSearchTxt) filterBiReportSidebar(window._repSearchTxt);
+      side.scrollTop = window._repSideScrollTop || 0;
+    }
+
+    // 2. Render Content for the 4 New Sales Reports
+    var contentBox = document.getElementById("bi-rep-content");
+    if(!contentBox) return;
+
+    var compName = (db.lic && db.lic.comp) ? db.lic.comp.toUpperCase() : "OMINI ENTERPRISE";
+    var rInfo = getSmartRange("rep");
+    var periodLbl = rInfo.mode === "all" ? "All Periods" : (fmtDdMmmYy(rInfo.from) + " To " + fmtDdMmmYy(rInfo.to));
+    var sVous = (db.vous || []).filter(function(v){
+      if(v.type !== "sale") return false;
+      if(!inSmartRange("rep", v.date)) return false;
+      if(repSrFilter !== "ALL" && v.sman !== repSrFilter) return false;
+      if(repCustFilter !== "ALL" && v.party !== repCustFilter) return false;
+      if(repPayFilter !== "ALL" && v.pay !== repPayFilter) return false;
+      return true;
+    });
+
+    if(curRepKey === "s_summary_rp"){
+      var totSub = sVous.reduce(function(s,v){ return s+(Number(v.sub)||0); },0);
+      var totDisc = sVous.reduce(function(s,v){ return s+(Number(v.disc)||0); },0);
+      var totNet = sVous.reduce(function(s,v){ return s+(Number(v.net)||0); },0);
+      var totPaid = sVous.reduce(function(s,v){ return s+(Number(v.paid)||0); },0);
+      var totDue = sVous.reduce(function(s,v){ return s+(Number(v.due)||0); },0);
+      var totCogs = sVous.reduce(function(s,v){ return s+(Number(v.cogs)||0); },0);
+      var totGp = totNet - totCogs;
+
+      var dayMap = {};
+      sVous.forEach(function(v){
+        if(!dayMap[v.date]) dayMap[v.date] = { cnt:0, sub:0, disc:0, net:0, paid:0, due:0 };
+        dayMap[v.date].cnt += 1;
+        dayMap[v.date].sub += Number(v.sub)||0;
+        dayMap[v.date].disc += Number(v.disc)||0;
+        dayMap[v.date].net += Number(v.net)||0;
+        dayMap[v.date].paid += Number(v.paid)||0;
+        dayMap[v.date].due += Number(v.due)||0;
+      });
+      var dRows = Object.keys(dayMap).sort().map(function(dt){
+        var d = dayMap[dt];
+        return "<tr><td><b>"+dt+"</b></td><td style='text-align:center'>"+d.cnt+"</td><td style='text-align:right'>"+d.sub.toLocaleString()+"</td><td style='text-align:right'>"+d.disc.toLocaleString()+"</td><td style='text-align:right;color:#16a34a'><b>"+d.net.toLocaleString()+"</b></td><td style='text-align:right'>"+d.paid.toLocaleString()+"</td><td style='text-align:right;color:#dc2626'>"+d.due.toLocaleString()+"</td></tr>";
+      }).join("") || "<tr><td colspan='7' style='text-align:center'>No Sales Data</td></tr>";
+
+      contentBox.innerHTML =
+        "<h3>" + compName + " — SALES SUMMARY REPORT</h3>" +
+        "<div style='color:#64748b;margin-bottom:10px'>Period: <b>" + periodLbl + "</b> | Total Invoices: <b>" + sVous.length + "</b></div>" +
+        "<div style='display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px'>" +
+          "<div class='dcard' style='padding:8px'><div>Total Net Sales</div><h2 style='color:#2563eb;font-size:15px'>" + totNet.toLocaleString() + " Ks</h2></div>" +
+          "<div class='dcard' style='border-left-color:#10b981;padding:8px'><div>Cash Collected</div><h2 style='color:#10b981;font-size:15px'>" + totPaid.toLocaleString() + " Ks</h2></div>" +
+          "<div class='dcard' style='border-left-color:#ef4444;padding:8px'><div>Credit Due</div><h2 style='color:#ef4444;font-size:15px'>" + totDue.toLocaleString() + " Ks</h2></div>" +
+          "<div class='dcard' style='border-left-color:#f59e0b;padding:8px'><div>Gross Profit</div><h2 style='color:#d97706;font-size:15px'>" + (hasPerm("r_view_profit") ? totGp.toLocaleString() + " Ks" : "🔒") + "</h2></div>" +
+        "</div>" +
+        "<table><thead><tr><th>Date</th><th style='text-align:center'>Invoices</th><th style='text-align:right'>Sub Total</th><th style='text-align:right'>Discount</th><th style='text-align:right'>Net Sales</th><th style='text-align:right'>Paid</th><th style='text-align:right'>Credit Due</th></tr></thead><tbody>" + dRows +
+        "<tr style='background:#f1f5f9;font-weight:bold'><td>TOTAL</td><td style='text-align:center'>"+sVous.length+"</td><td style='text-align:right'>"+totSub.toLocaleString()+"</td><td style='text-align:right'>"+totDisc.toLocaleString()+"</td><td style='text-align:right;color:#16a34a'>"+totNet.toLocaleString()+" Ks</td><td style='text-align:right'>"+totPaid.toLocaleString()+"</td><td style='text-align:right;color:#dc2626'>"+totDue.toLocaleString()+"</td></tr></tbody></table>";
+    }
+    else if(curRepKey === "s_by_team"){
+      var tmMap = {};
+      sVous.forEach(function(v){
+        var srObj = (db.srList||[]).find(function(s){ return s.name === v.sman; });
+        var tm = srObj ? srObj.team : (v.sman || "Direct");
+        if(!tmMap[tm]) tmMap[tm] = { bills:0, qty:0, net:0, paid:0, due:0 };
+        tmMap[tm].bills += 1;
+        tmMap[tm].net += Number(v.net)||0;
+        tmMap[tm].paid += Number(v.paid)||0;
+        tmMap[tm].due += Number(v.due)||0;
+        (v.items||[]).forEach(function(r){ tmMap[tm].qty += Number(r.qty)||0; });
+      });
+      var tKeys = Object.keys(tmMap).sort(function(a,b){ return tmMap[b].net - tmMap[a].net; });
+      var maxV = Math.max.apply(null, tKeys.map(function(k){ return tmMap[k].net; }).concat([1]));
+      var chartHtml = tKeys.map(function(k){
+        var pct = Math.max(5, Math.round((tmMap[k].net / maxV) * 100));
+        return "<div class='bar-row'><div class='bar-lbl'><b>"+k+"</b></div><div class='bar-track'><div class='bar-fill' style='width:"+pct+"%;background:linear-gradient(90deg,#2563eb,#10b981)'></div></div><div class='bar-val'>"+tmMap[k].net.toLocaleString()+" Ks</div></div>";
+      }).join("");
+      var tRows = tKeys.map(function(k, i){
+        var t = tmMap[k];
+        return "<tr><td>"+(i+1)+"</td><td><b>"+k+"</b></td><td style='text-align:center'>"+t.bills+"</td><td style='text-align:right'>"+t.qty+"</td><td style='text-align:right;color:#16a34a'><b>"+t.net.toLocaleString()+" Ks</b></td><td style='text-align:right'>"+t.paid.toLocaleString()+"</td><td style='text-align:right;color:#dc2626'>"+t.due.toLocaleString()+"</td></tr>";
+      }).join("") || "<tr><td colspan='7' style='text-align:center'>No Team Sales Data</td></tr>";
+
+      contentBox.innerHTML =
+        "<h3>" + compName + " — SALES BY TEAM REPORT</h3>" +
+        "<div style='color:#64748b;margin-bottom:10px'>Period: <b>" + periodLbl + "</b></div>" +
+        (tKeys.length ? "<div class='cbox' style='margin-bottom:12px'><b>📊 Team Sales Comparison Chart</b>" + chartHtml + "</div>" : "") +
+        "<table><thead><tr><th>#</th><th>Team Name</th><th style='text-align:center'>Invoices</th><th style='text-align:right'>Total Qty</th><th style='text-align:right'>Net Sales</th><th style='text-align:right'>Paid</th><th style='text-align:right'>Due</th></tr></thead><tbody>" + tRows + "</tbody></table>";
+    }
+    else if(curRepKey === "s_by_sr_sum"){
+      var srMap = {};
+      sVous.forEach(function(v){
+        var sr = v.sman || "Direct";
+        var srObj = (db.srList||[]).find(function(s){ return s.name === sr; });
+        var tm = srObj ? srObj.team : "-";
+        if(!srMap[sr]) srMap[sr] = { team:tm, bills:0, qty:0, net:0, paid:0, due:0 };
+        srMap[sr].bills += 1;
+        srMap[sr].net += Number(v.net)||0;
+        srMap[sr].paid += Number(v.paid)||0;
+        srMap[sr].due += Number(v.due)||0;
+        (v.items||[]).forEach(function(r){ srMap[sr].qty += Number(r.qty)||0; });
+      });
+      var sKeys = Object.keys(srMap).sort(function(a,b){ return srMap[b].net - srMap[a].net; });
+      var sRows = sKeys.map(function(k, i){
+        var s = srMap[k];
+        return "<tr><td>"+(i+1)+"</td><td><span class='badge'>"+s.team+"</span></td><td><b>"+k+"</b></td><td style='text-align:center'>"+s.bills+"</td><td style='text-align:right'>"+s.qty+"</td><td style='text-align:right;color:#16a34a'><b>"+s.net.toLocaleString()+" Ks</b></td><td style='text-align:right'>"+s.paid.toLocaleString()+"</td><td style='text-align:right;color:#dc2626'>"+s.due.toLocaleString()+"</td></tr>";
+      }).join("") || "<tr><td colspan='8' style='text-align:center'>No Salesman Data</td></tr>";
+
+      contentBox.innerHTML =
+        "<h3>" + compName + " — SALES BY SALESMAN (SR) SUMMARY</h3>" +
+        "<div style='color:#64748b;margin-bottom:10px'>Period: <b>" + periodLbl + "</b></div>" +
+        "<table><thead><tr><th>#</th><th>Team</th><th>Salesman (SR)</th><th style='text-align:center'>Invoices</th><th style='text-align:right'>Sold Qty</th><th style='text-align:right'>Net Sales</th><th style='text-align:right'>Collected</th><th style='text-align:right'>Credit Due</th></tr></thead><tbody>" + sRows + "</tbody></table>";
+    }
+    else if(curRepKey === "s_sr_raw"){
+      var rawRows = [];
+      sVous.sort(function(a,b){ return (a.sman||"").localeCompare(b.sman||"") || a.date.localeCompare(b.date); }).forEach(function(v){
+        var srObj = (db.srList||[]).find(function(s){ return s.name === v.sman; });
+        var tm = srObj ? srObj.team : "-";
+        (v.items||[]).forEach(function(r){
+          rawRows.push("<tr><td><span class='badge'>"+tm+"</span></td><td><b>"+(v.sman||"-")+"</b></td><td>"+v.date+"</td><td><b>"+v.no+"</b></td><td>"+v.party+"</td><td>"+v.pay+"</td><td><b>"+r.code+"</b></td><td>"+r.name+"</td><td style='text-align:right'><b>"+r.qty+(r.focQty>0?"+"+r.focQty+"FOC":"")+"</b></td><td>"+r.unit+"</td><td style='text-align:right'>"+Number(r.price).toLocaleString()+"</td><td style='text-align:right;color:#16a34a'><b>"+Number(r.amt).toLocaleString()+"</b></td></tr>");
+        });
+      });
+      contentBox.innerHTML =
+        "<h3>" + compName + " — SR-WISE SALES RAW DATA (အရောင်းဝန်ထမ်းအလိုက် အသေးစိတ်)</h3>" +
+        "<div style='color:#64748b;margin-bottom:10px'>Period: <b>" + periodLbl + "</b> | Filter Salesman from Top Dropdown</div>" +
+        "<table><thead><tr><th>Team</th><th>Salesman (SR)</th><th>Date</th><th>Invoice</th><th>Customer</th><th>PayType</th><th>Code</th><th>Product</th><th style='text-align:right'>Qty</th><th>Unit</th><th style='text-align:right'>Price</th><th style='text-align:right'>Amount</th></tr></thead><tbody>" +
+        (rawRows.join("") || "<tr><td colspan='12' style='text-align:center'>No SR Raw Data</td></tr>") + "</tbody></table>";
+    }
+  };
+
+  // -------------------------------------------------------------------------
+  // 4. ONE-CLICK DEMO DATA LOADER IN SETUP (FOR COMMERCIAL PRESENTATIONS)
+  // -------------------------------------------------------------------------
+  window.loadOminiCommercialDemo = function(){
+    if(!confirm("📦 စမ်းသပ်ပြသရန် Sample Demo Data (ကုန်ပစ္စည်း ၅ မျိုး၊ ဖောက်သည် ၃ ဦး၊ အရောင်းဘောင်ချာ ၃ စောင်) ထည့်သွင်းမည်လား?")) return;
+    var today = new Date().toISOString().split("T")[0];
+    if(!db.items.length){
+      db.items = [
+        { code:"P001", name:"Super Coffee 3in1 (ထုပ်ကြီး)", category:"Beverage", stock:120, buy:4500, sell:5200, units:{ CTN:{mult:12,buy:54000,sell:62400}, PKT:{mult:1,buy:4500,sell:5200} }, batches:[{qty:120,cost:4500,exp:"2027-06-30",date:today}] },
+        { code:"P002", name:"Premier Milk Powder 400g", category:"Dairy", stock:60, buy:8200, sell:9500, units:{ CTN:{mult:12,buy:98400,sell:114000}, PCS:{mult:1,buy:8200,sell:9500} }, batches:[{qty:60,cost:8200,exp:"2027-09-15",date:today}] },
+        { code:"P003", name:"Shwe Bo Pawsan Rice (24 Pyi)", category:"Food", stock:45, buy:92000, sell:102000, units:{ BAG:{mult:1,buy:92000,sell:102000} }, batches:[{qty:45,cost:92000,exp:"-",date:today}] }
+      ];
+    }
+    if(!db.parties.length){
+      db.parties = [
+        { id:"C1", type:"Customer", regDate:today, name:"ဒေါ်ခင်မာကြည် စတိုး", outletType:"Wholesale (လက်ကားဒိုင်)", route:"R1 (မြို့တွင်း)", tw:"Magway", phone:"09-401234567", addr:"ဗိုလ်ချုပ်လမ်း", bal:124800, dueDate:today },
+        { id:"C2", type:"Customer", regDate:today, name:"မြို့မ မီနီမတ်", outletType:"Mini Mart / Store", route:"R1 (မြို့တွင်း)", tw:"Magway", phone:"09-798765432", addr:"အမှတ်(၂)ရပ်ကွက်", bal:0 }
+      ];
+    }
+    if(!db.vous.length){
+      db.vous = [
+        { id:"V1", no:"INV-00001", type:"sale", date:today, dueDate:today, party:"ဒေါ်ခင်မာကြည် စတိုး", sman:"SR-1 (Aung)", pay:"Credit (အကြွေး)", items:[{code:"P001",name:"Super Coffee 3in1 (ထုပ်ကြီး)",unit:"CTN",qty:2,focQty:0,baseQty:24,price:62400,amt:124800}], sub:124800, disc:0, net:124800, paid:0, due:124800, cogs:108000 },
+        { id:"V2", no:"INV-00002", type:"sale", date:today, party:"မြို့မ မီနီမတ်", sman:"SR-1 (Aung)", pay:"Cash (ငွေသား)", items:[{code:"P002",name:"Premier Milk Powder 400g",unit:"PCS",qty:10,focQty:0,baseQty:10,price:9500,amt:95000}], sub:95000, disc:0, net:95000, paid:95000, due:0, cogs:82000 }
+      ];
+    }
+    save(false);
+    alert("✅ Sample Demo Data ထည့်သွင်းပြီးပါပြီ!");
+    go("dash");
+  };
+
+  var _origDrawSet = window.drawSet;
+  window.drawSet = function(m){
+    _origDrawSet(m);
+    var resetRow = Array.from(m.querySelectorAll("div")).find(function(d){ return d.innerText && d.innerText.indexOf("Active License Key") !== -1; });
+    if(resetRow && !document.getElementById("btn-v150-demo")){
+      var demoBtn = document.createElement("button");
+      demoBtn.type = "button";
+      demoBtn.id = "btn-v150-demo";
+      demoBtn.className = "btn bg";
+      demoBtn.innerText = "📦 Load Sample Demo Data";
+      demoBtn.onclick = window.loadOminiCommercialDemo;
+      resetRow.appendChild(demoBtn);
+    }
+  };
+
+  if(typeof page !== "undefined" && (page === "usr" || page === "rep" || page === "set")){
+    go(page);
+  }
+})();
 </script>
 </body>
 </html>
