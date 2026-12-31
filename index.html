@@ -8304,6 +8304,527 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     }
   };
 })();
+  /* =========================================================================
+   OMINI ERP ENTERPRISE USER RIGHTS (EXACT SCREENSHOT 164-168 FULL REPLICA)
+   ========================================================================= */
+(function installEnterpriseUserRightsFull(){
+  var st = document.createElement("style");
+  st.innerHTML = `
+    .ur-shell { display:flex; flex-direction:column; background:#cbd5e1; border-radius:10px; overflow:hidden; border:1.5px solid #475569; min-height:80vh; }
+    .ur-topbar { background:#334155; color:#fff; padding:7px 14px; display:flex; justify-content:space-between; align-items:center; }
+    .ur-toolbtn { width:30px; height:30px; border-radius:50%; border:1.5px solid #94a3b8; background:#475569; color:#fff; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; transition:.15s; }
+    .ur-toolbtn:hover { background:#2563eb; border-color:#fff; transform:scale(1.08); }
+    .ur-body { display:grid; grid-template-columns:145px 180px 1fr; flex:1; min-height:0; }
+    .ur-col-roles { background:#3f4c5e; color:#e2e8f0; border-right:1px solid #64748b; display:flex; flex-direction:column; }
+    .ur-role-tab { padding:11px 12px; border-bottom:1px solid #526075; cursor:pointer; font-weight:700; display:flex; align-items:center; gap:7px; font-size:12px; }
+    .ur-role-tab.act { background:#4b6584; color:#fff; border-left:4px solid #38bdf8; }
+    .ur-col-users { background:#8fa3b8; border-right:1px solid #64748b; display:flex; flex-direction:column; overflow-y:auto; }
+    .ur-usr-hdr { background:#64748b; color:#fff; padding:9px 10px; font-weight:800; display:flex; align-items:center; gap:6px; font-size:12px; }
+    .ur-usr-item { padding:10px 12px; border-bottom:1px solid #7c90a6; cursor:pointer; color:#fff; font-weight:700; display:flex; align-items:center; gap:7px; }
+    .ur-usr-item:hover, .ur-usr-item.act { background:#475569; color:#fde047; }
+    .ur-main { background:#d8e0e8; padding:10px 12px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; }
+    .ur-prof-box { background:#cfd8e3; border:1px solid #94a3b8; border-radius:6px; padding:10px 14px; display:grid; grid-template-columns:120px 1fr 1fr; gap:12px; align-items:center; }
+    .ur-avatar-card { width:110px; height:102px; background:#e2e8f0; border:1.5px solid #94a3b8; border-radius:6px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#475569; }
+    .ur-pgrid { display:grid; grid-template-columns:118px 1fr; gap:5px 8px; align-items:center; }
+    .ur-pgrid label { color:#334155; font-weight:700; font-size:11.5px; }
+    .ur-pgrid input, .ur-pgrid select { padding:4px 7px; border:1px solid #94a3b8; border-radius:4px; background:#fff; font-weight:700; color:#0f172a; width:100%; }
+    .ur-sec-bar { background:#7c8b99; color:#fff; padding:5px 10px; font-weight:800; border-radius:4px; display:flex; align-items:center; gap:6px; font-size:11.5px; }
+    .ur-sw-grid { display:grid; grid-template-columns:repeat(5, 1fr); gap:8px 12px; background:#e2e8f0; padding:10px; border:1px solid #94a3b8; border-radius:5px; }
+    .ur-sw-item { display:flex; flex-direction:column; gap:3px; }
+    .ur-sw-lbl { font-size:11px; font-weight:700; color:#1e293b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .ur-toggle { display:inline-flex; align-items:center; gap:6px; cursor:pointer; user-select:none; }
+    .ur-pill { width:34px; height:16px; border-radius:99px; background:#cbd5e1; border:1.5px solid #64748b; position:relative; transition:0.18s; flex-shrink:0; }
+    .ur-pill::after { content:""; position:absolute; top:1px; left:1px; width:11px; height:11px; border-radius:50%; background:#475569; transition:0.18s; }
+    .ur-pill.on { background:#334155; border-color:#0f172a; }
+    .ur-pill.on::after { left:19px; background:#38bdf8; }
+    .ur-sub-tables { display:grid; grid-template-columns:1.3fr 1fr; gap:10px; }
+    .ur-tbl-card { background:#fff; border:1px solid #94a3b8; border-radius:5px; overflow:hidden; }
+    .ur-tbl-card th { background:#f1f5f9; font-size:11px; padding:5px 7px; text-align:center; border-bottom:1px solid #94a3b8; }
+    .ur-tbl-card td { font-size:11px; padding:4px 7px; border-bottom:1px solid #e2e8f0; }
+    @media(max-width:1050px){ .ur-body{grid-template-columns:1fr;} .ur-sw-grid{grid-template-columns:repeat(2,1fr);} .ur-prof-box{grid-template-columns:1fr;} .ur-sub-tables{grid-template-columns:1fr;} }
+  `;
+  document.head.appendChild(st);
+
+  window._urSelUserIdx = 0;
+  window._urNavTab = "Users";
+  window._urShowInactive = false;
+
+  var UR_GENERAL_SWITCHES = [
+    ["Date Change","ur_dt_chg"],["Change SalePrice","r_edit_price"],["Hide SalePrice","ur_hide_sp"],["Change PurPrice","ur_pur_prc"],["Hide PurPrice","ur_hide_pp"],
+    ["Hide PurCostPrice","ur_hide_cost"],["Allow Location Select","ur_loc_sel"],["Allow Customer Select","ur_cust_sel"],["Allow Customer Create","m_cust"],["Allow Supplier Create","m_supp"],
+    ["Allow UseBarcode Scan","ur_bc_scan"],["Allow Discount","r_give_disc"],["Allow DeleteEnq","ur_del_enq"],["InActive","ur_inactive"],["Allow Over Credit Limit","r_credit_sale"],
+    ["Allow Tax","ur_tax"],["Use List View","ur_list_view"],["Use Customer Display","ur_cust_disp"],["Hide Sale Summary","ur_hide_ssum"],["Allow PriceLevel Change","ur_plvl_chg"],
+    ["Tablet User","ur_tab_usr"],["Deleted Vou Recover","ur_del_rec"],["Allow Create Code","m_prc"],["Allow Delete Code","r_del_master"],["Allow ExgRate Change","ur_exg_chg"],
+    ["Canteen User","ur_canteen"],["Allow Salesmen Payslip","m_payr"],["Allow Salesmen Payroll","m_payr"],["Allow Second Display","ur_sec_disp"],["Hide Sale Enq","ur_hide_senq"],
+    ["Hide Member ID","ur_hide_mid"],["Hide Mail Password","ur_hide_mpw"],["Allow System Setting","m_set"],["Allow Pre-entry in Sales","m_ord"],["Allow Pre-entry in J/N","m_acc"],
+    ["Allow Special Price","ur_spec_pr"],["Use MMK Only","ur_mmk_only"],["Allow PurOrd Approve","ur_po_app"],["Allow Transfer Req Approve","ur_tr_app"],["Allow Approve in Adjustment","m_adj"],
+    ["Not Allow Sale By StockBal","ur_no_zero"],["Check Stock Bal By User","ur_chk_stk"],["Allow Overdue Invoice In Sale","ur_ovd_sale"],["Allow Dashboard","m_dash"],["Allow Junction Points Setting","m_rte"]
+  ];
+
+  var UR_VOUCHER_SWITCHES = [
+    ["Confirm and Print Voucher (F5)","ur_v_f5"],
+    ["Print and Confirm Voucher (F4)","ur_v_f4"],
+    ["Print and Confirm Voucher (P)","ur_v_p"],
+    ["Print and Confirm Voucher","ur_v_std"]
+  ];
+
+  var UR_DOC_PERMS = [
+    "SaleVoucher","SaleInvoice","SaleInvoice(A5)","SaleVoucherOutstand",
+    "Sale Order","Return In","Delivery","Transfer","Pur Consign","Sale Consign"
+  ];
+
+  var UR_CASH_BOOKS = ["Cash","Kpay","KBZ Banking","CB Banking","AYA Banking","Owner Cash"];
+
+  window.toggleUrUserFlag = function(uIdx, flagKey){
+    var u = db.users[uIdx]; if(!u) return;
+    if(!u.urFlags) u.urFlags = {};
+    u.urFlags[flagKey] = !u.urFlags[flagKey];
+    if(flagKey === "ur_inactive") u.inactive = !!u.urFlags[flagKey];
+    save(true);
+    drawUsr(document.getElementById("main-area"));
+  };
+
+  window.addEnterpriseUser = function(){
+    var uid = prompt("New User Short / Login ID (ဥပမာ- sale3, cashier2):");
+    if(!uid || !uid.trim()) return;
+    uid = uid.trim().toLowerCase();
+    var uname = prompt("Full User Name (အမည်အပြည့်အစုံ):", uid.toUpperCase()) || uid.toUpperCase();
+    var upw = prompt("Password:", "1234") || "1234";
+    db.users.push({
+      user: uid, name: uname, pass: upw, role: "SR",
+      defLoc: (db.warehouses && db.warehouses[0]) || "Main Warehouse",
+      defCust: "Walk-in", defPay: "Cash (ငွေသား)", dayAllow: 0,
+      priceLevel: "Retail", langPref: "MM", unitType: "CTN",
+      urFlags: { r_give_disc: true, ur_bc_scan: true, m_dash: true },
+      cashAccess: { Cash: { en: true, ib: false, def: true } },
+      branchAccess: { "main branch": { en: true, stk: true, ib: true, def: true } }
+    });
+    window._urSelUserIdx = db.users.length - 1;
+    save(false);
+    drawUsr(document.getElementById("main-area"));
+  };
+
+  window.deleteEnterpriseUser = function(){
+    var u = db.users[window._urSelUserIdx];
+    if(!u || u.user === "boss"){ alert("⚠️ Boss အကောင့်ကို ဖျက်၍ မရပါ!"); return; }
+    if(!confirm("User [" + u.name + "] ကို ဖျက်ပစ်မှာ သေချာပါသလား?")) return;
+    trackDel(u.user);
+    db.users.splice(window._urSelUserIdx, 1);
+    window._urSelUserIdx = 0;
+    save(false);
+    drawUsr(document.getElementById("main-area"));
+  };
+
+  window.drawUsr = function(m){
+    if(!usrUnlocked){
+      document.getElementById("usr-lock-mod").classList.remove("hidden");
+      m.innerHTML = "<div class='h1'><span>🔐 User Rights (Locked)</span><button type='button' class='btn bp' onclick='document.getElementById(\"usr-lock-mod\").classList.remove(\"hidden\")'>🔓 Unlock User Rights</button></div>";
+      return;
+    }
+    if(!db.users || !db.users.length) return;
+    if(window._urSelUserIdx >= db.users.length) window._urSelUserIdx = 0;
+    var u = db.users[window._urSelUserIdx];
+    if(!u.urFlags) u.urFlags = Object.assign({}, db.perms[u.role] || {});
+    if(!u.cashAccess) u.cashAccess = { Cash: { en: true, ib: false, def: true } };
+    if(!u.branchAccess) u.branchAccess = { "main branch": { en: true, stk: true, ib: true, def: true } };
+
+    var navTabs = [
+      { id: "Users", icon: "👤", lbl: "Users" },
+      { id: "Setup", icon: "🗂️", lbl: "Setup" },
+      { id: "Entry", icon: "📝", lbl: "Entry" },
+      { id: "Report", icon: "📊", lbl: "Report" },
+      { id: "Setting", icon: "⚙️", lbl: "Setting" }
+    ];
+
+    var roleTabsHtml = navTabs.map(function(t){
+      return "<div class='ur-role-tab" + (window._urNavTab === t.id ? " act" : "") + "' onclick='window._urNavTab=\"" + t.id + "\";drawUsr(document.getElementById(\"main-area\"))'><span>" + t.icon + "</span><span>" + t.lbl + "</span></div>";
+    }).join("");
+
+    var usersListHtml = db.users.map(function(usr, idx){
+      if(!window._urShowInactive && usr.inactive) return "";
+      var act = (idx === window._urSelUserIdx);
+      return "<div class='ur-usr-item" + (act ? " act" : "") + "' onclick='window._urSelUserIdx=" + idx + ";drawUsr(document.getElementById(\"main-area\"))'><span>👤</span><span>" + (usr.name || usr.user) + "</span></div>";
+    }).join("");
+
+    var whOpts = (db.warehouses || ["Main Warehouse"]).map(function(w){
+      return "<option value='" + w + "'" + ((u.defLoc || "") === w ? " selected" : "") + ">" + w + "</option>";
+    }).join("");
+    var custOpts = ["Walk-in"].concat((db.parties || []).filter(function(p){ return p.type === "Customer"; }).map(function(c){ return c.name; })).map(function(cn){
+      return "<option value='" + cn + "'" + ((u.defCust || "Walk-in") === cn ? " selected" : "") + ">" + cn + "</option>";
+    }).join("");
+    var payOpts = (db.payMethods || ["Cash (ငွေသား)","KPay","WavePay","Credit (အကြွေး)"]).map(function(pm){
+      return "<option value='" + pm + "'" + ((u.defPay || "") === pm ? " selected" : "") + ">" + pm + "</option>";
+    }).join("");
+    var roleOpts = (db.roleLevels || ["Boss","Admin","Manager","SR"]).map(function(rl){
+      return "<option value='" + rl + "'" + (u.role === rl ? " selected" : "") + ">" + rl + "</option>";
+    }).join("");
+
+    var genSwitchesHtml = UR_GENERAL_SWITCHES.map(function(pair){
+      var lbl = pair[0], key = pair[1], isOn = !!u.urFlags[key];
+      return "<div class='ur-sw-item'>" +
+        "<div class='ur-sw-lbl' title='" + lbl + "'>" + lbl + "</div>" +
+        "<div class='ur-toggle' onclick='toggleUrUserFlag(" + window._urSelUserIdx + ",\"" + key + "\")'>" +
+          "<div class='ur-pill" + (isOn ? " on" : "") + "'></div>" +
+          "<span style='font-size:10.5px;font-weight:800;color:" + (isOn ? "#0f172a" : "#64748b") + "'>" + (isOn ? "On" : "Off") + "</span>" +
+        "</div>" +
+      "</div>";
+    }).join("");
+
+    var vouSwitchesHtml = UR_VOUCHER_SWITCHES.map(function(pair){
+      var lbl = pair[0], key = pair[1], isOn = !!u.urFlags[key];
+      return "<div class='ur-sw-item'>" +
+        "<div class='ur-sw-lbl'>" + lbl + "</div>" +
+        "<div style='display:flex;align-items:center;gap:8px'>" +
+          "<div class='ur-toggle' onclick='toggleUrUserFlag(" + window._urSelUserIdx + ",\"" + key + "\")'>" +
+            "<div class='ur-pill" + (isOn ? " on" : "") + "'></div>" +
+            "<span style='font-size:10.5px;font-weight:800'>" + (isOn ? "On" : "Off") + "</span>" +
+          "</div>" +
+          "<select style='padding:2px 5px;font-size:10.5px;border:1px solid #94a3b8;border-radius:3px'><option>Preview</option><option>Direct Print</option></select>" +
+        "</div>" +
+      "</div>";
+    }).join("");
+
+    var docChecksHtml = UR_DOC_PERMS.map(function(docName){
+      var k = "doc_" + docName.replace(/[^a-zA-Z0-9]/g, "_");
+      var chk = u.urFlags[k] !== false ? "checked" : "";
+      return "<label style='display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:11px;cursor:pointer'><input type='checkbox' " + chk + " onchange='toggleUrUserFlag(" + window._urSelUserIdx + ",\"" + k + "\")'> " + docName + "</label>";
+    }).join("");
+
+    var cashRowsHtml = UR_CASH_BOOKS.map(function(cb){
+      var st = u.cashAccess[cb] || { en: cb === "Cash", ib: false, def: cb === "Cash" };
+      return "<tr><td><b>" + cb + "</b></td>" +
+        "<td style='text-align:center'><input type='checkbox' " + (st.en ? "checked" : "") + " onchange='db.users[" + window._urSelUserIdx + "].cashAccess[\"" + cb + "\"]=Object.assign(db.users[" + window._urSelUserIdx + "].cashAccess[\"" + cb + "\"]||{},{en:this.checked});save(true)'></td>" +
+        "<td style='text-align:center'><input type='checkbox' " + (st.ib ? "checked" : "") + " onchange='db.users[" + window._urSelUserIdx + "].cashAccess[\"" + cb + "\"]=Object.assign(db.users[" + window._urSelUserIdx + "].cashAccess[\"" + cb + "\"]||{},{ib:this.checked});save(true)'></td>" +
+        "<td style='text-align:center'><input type='checkbox' " + (st.def ? "checked" : "") + " onchange='db.users[" + window._urSelUserIdx + "].cashAccess[\"" + cb + "\"]=Object.assign(db.users[" + window._urSelUserIdx + "].cashAccess[\"" + cb + "\"]||{},{def:this.checked});save(true)'></td>" +
+      "</tr>";
+    }).join("");
+
+    var brList = (db.warehouses && db.warehouses.length) ? db.warehouses : ["main branch"];
+    var brRowsHtml = brList.map(function(br, bi){
+      var st = u.branchAccess[br] || { en: true, stk: true, ib: true, def: bi === 0 };
+      return "<tr><td><b>" + br + "</b></td>" +
+        "<td style='text-align:center'><input type='checkbox' " + (st.en ? "checked" : "") + " onchange='db.users[" + window._urSelUserIdx + "].branchAccess[\"" + br + "\"]=Object.assign(db.users[" + window._urSelUserIdx + "].branchAccess[\"" + br + "\"]||{},{en:this.checked});save(true)'></td>" +
+        "<td style='text-align:center'><input type='checkbox' " + (st.stk ? "checked" : "") + " onchange='db.users[" + window._urSelUserIdx + "].branchAccess[\"" + br + "\"]=Object.assign(db.users[" + window._urSelUserIdx + "].branchAccess[\"" + br + "\"]||{},{stk:this.checked});save(true)'></td>" +
+        "<td style='text-align:center'><input type='checkbox' " + (st.ib ? "checked" : "") + " onchange='db.users[" + window._urSelUserIdx + "].branchAccess[\"" + br + "\"]=Object.assign(db.users[" + window._urSelUserIdx + "].branchAccess[\"" + br + "\"]||{},{ib:this.checked});save(true)'></td>" +
+        "<td style='text-align:center'><input type='checkbox' " + (st.def ? "checked" : "") + " onchange='db.users[" + window._urSelUserIdx + "].branchAccess[\"" + br + "\"]=Object.assign(db.users[" + window._urSelUserIdx + "].branchAccess[\"" + br + "\"]||{},{def:this.checked});save(true)'></td>" +
+      "</tr>";
+    }).join("");
+
+    m.innerHTML =
+      "<div class='ur-shell'>" +
+        "<div class='ur-topbar'>" +
+          "<div style='display:flex;align-items:center;gap:12px'><b style='font-size:14px'>🔐 User Right</b>" +
+            "<label style='display:inline-flex;align-items:center;gap:5px;font-size:11.5px;cursor:pointer'><input type='checkbox' " + (window._urShowInactive ? "checked" : "") + " onchange='window._urShowInactive=this.checked;drawUsr(document.getElementById(\"main-area\"))'> Show Inactive User</label>" +
+          "</div>" +
+          "<div style='display:flex;align-items:center;gap:8px'>" +
+            "<button type='button' class='ur-toolbtn' title='Add New User (+)' onclick='addEnterpriseUser()'>＋</button>" +
+            "<button type='button' class='ur-toolbtn' title='Save User Rights' onclick='save(false)'>💾</button>" +
+            "<button type='button' class='ur-toolbtn' title='Delete Selected User' onclick='deleteEnterpriseUser()'>🗑️</button>" +
+            "<button type='button' class='btn br' style='padding:4px 9px' onclick='usrUnlocked=false;go(\"dash\")'>🔒 Lock</button>" +
+          "</div>" +
+        "</div>" +
+        "<div class='ur-body'>" +
+          "<div class='ur-col-roles'>" + roleTabsHtml + "</div>" +
+          "<div class='ur-col-users'><div class='ur-usr-hdr'>👤 Users</div>" + usersListHtml + "</div>" +
+          "<div class='ur-main'>" +
+            "<div class='ur-prof-box'>" +
+              "<div class='ur-avatar-card'><div style='font-size:42px'>👤</div><span style='font-size:10px;font-weight:800'>" + u.role.toUpperCase() + "</span></div>" +
+              "<div class='ur-pgrid'>" +
+                "<label>UserName</label><input value='" + (u.name || "").replace(/'/g,"&#39;") + "' onchange='db.users[" + window._urSelUserIdx + "].name=this.value;save(true);drawUsr(document.getElementById(\"main-area\"))'>" +
+                "<label>UserShort</label><input value='" + u.user + "' " + (u.user === "boss" ? "readonly" : "") + " onchange='db.users[" + window._urSelUserIdx + "].user=this.value.trim().toLowerCase();save(true)'>" +
+                "<label>Password</label><input type='password' value='" + u.pass + "' onchange='db.users[" + window._urSelUserIdx + "].pass=this.value;save(true)'>" +
+                "<label>Default Location</label><select onchange='db.users[" + window._urSelUserIdx + "].defLoc=this.value;save(true)'>" + whOpts + "</select>" +
+                "<label>Default Customer</label><select onchange='db.users[" + window._urSelUserIdx + "].defCust=this.value;save(true)'>" + custOpts + "</select>" +
+                "<label>Default Pay Type</label><select onchange='db.users[" + window._urSelUserIdx + "].defPay=this.value;save(true)'>" + payOpts + "</select>" +
+              "</div>" +
+              "<div class='ur-pgrid'>" +
+                "<label>UserRole</label><select onchange='db.users[" + window._urSelUserIdx + "].role=this.value;save(true);drawUsr(document.getElementById(\"main-area\"))'>" + roleOpts + "</select>" +
+                "<label>DayAllowToUpdate</label><input type='number' value='" + (u.dayAllow || 0) + "' onchange='db.users[" + window._urSelUserIdx + "].dayAllow=Number(this.value)||0;save(true)'>" +
+                "<label>Default PriceLevel</label><select onchange='db.users[" + window._urSelUserIdx + "].priceLevel=this.value;save(true)'><option" + (u.priceLevel==="Retail"?" selected":"") + ">Retail</option><option" + (u.priceLevel==="Wholesale"?" selected":"") + ">Wholesale</option></select>" +
+                "<label>Language</label><select onchange='db.users[" + window._urSelUserIdx + "].langPref=this.value;save(true)'><option value='MM'" + (u.langPref==="MM"?" selected":"") + ">Myanmar (MM)</option><option value='ENG'" + (u.langPref==="ENG"?" selected":"") + ">English (ENG)</option></select>" +
+                "<label>Unit Type</label><select onchange='db.users[" + window._urSelUserIdx + "].unitType=this.value;save(true)'><option>CTN</option><option>PKT</option><option>PCS</option></select>" +
+              "</div>" +
+            "</div>" +
+
+            "<div class='ur-sec-bar'>⚙️ GENERAL (5-Column On/Off Toggle Switches)</div>" +
+            "<div class='ur-sw-grid'>" + genSwitchesHtml + "</div>" +
+
+            "<div class='ur-sec-bar'>🖨️ Sale Voucher Setting &amp; Voucher Matrix</div>" +
+            "<div class='ur-sw-grid' style='grid-template-columns:repeat(4,1fr)'>" + vouSwitchesHtml + "</div>" +
+            "<div style='background:#e2e8f0;padding:8px 10px;border:1px solid #94a3b8;border-radius:5px;display:flex;flex-wrap:wrap;gap:12px'>" + docChecksHtml + "</div>" +
+
+            "<div class='ur-sub-tables'>" +
+              "<div class='ur-tbl-card'><div class='ur-sec-bar' style='border-radius:0'>💰 CASH BOOK</div><table><thead><tr><th style='text-align:left'>Cash Book</th><th>Enable</th><th>InterBranch</th><th>DefaultCash</th></tr></thead><tbody>" + cashRowsHtml + "</tbody></table></div>" +
+              "<div class='ur-tbl-card'><div class='ur-sec-bar' style='border-radius:0'>🏢 BRANCH</div><table><thead><tr><th style='text-align:left'>Branch Name</th><th>Enable</th><th>Stock Bal</th><th>InterBranch</th><th>DefaultBranch</th></tr></thead><tbody>" + brRowsHtml + "</tbody></table></div>" +
+            "</div>" +
+          "</div>" +
+        "</div>" +
+      "</div>";
+  };
+
+  if(page === "usr") drawUsr(document.getElementById("main-area"));
+})();
+/* =========================================================================
+   OMINI ERP COLLAPSIBLE ACCORDION BI REPORTS CENTER (SCREENSHOT 171-197 REPLICA)
+   ========================================================================= */
+(function installCollapsibleBiReportsCenter(){
+  var st = document.createElement("style");
+  st.innerHTML = `
+    .ssrs-shell { display:flex; flex-direction:column; background:#cbd5e1; border:1.5px solid #64748b; border-radius:8px; overflow:hidden; min-height:82vh; }
+    .ssrs-top { background:#5c6f82; color:#fff; padding:6px 12px; display:flex; justify-content:space-between; align-items:center; }
+    .ssrs-filters { background:#b0bec5; padding:7px 10px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; border-bottom:1.5px solid #64748b; }
+    .ssrs-fbox { background:#cfd8dc; border:1px solid #78909c; border-radius:4px; padding:3px 7px; display:flex; flex-direction:column; min-width:110px; }
+    .ssrs-fbox label { font-size:9.5px; font-weight:800; color:#1e293b; }
+    .ssrs-fbox select, .ssrs-fbox button { border:none; background:transparent; font-weight:700; font-size:11px; color:#0f172a; padding:1px 0; cursor:pointer; text-align:left; }
+    .ssrs-body { display:grid; grid-template-columns:255px 1fr; flex:1; min-height:0; }
+    .ssrs-side { background:#687a8c; color:#fff; overflow-y:auto; border-right:1.5px solid #475569; }
+    .ssrs-acc-hdr { padding:9px 12px; background:#5f7285; border-bottom:1px solid #788b9e; font-weight:800; font-size:11.5px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; user-select:none; }
+    .ssrs-acc-hdr:hover { background:#4b5d6e; }
+    .ssrs-acc-list { background:#758799; }
+    .ssrs-sub-itm { padding:7px 12px 7px 22px; font-size:11px; border-bottom:1px solid rgba(255,255,255,0.08); cursor:pointer; color:#f1f5f9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .ssrs-sub-itm:hover, .ssrs-sub-itm.act { background:#2563eb; color:#fff; font-weight:800; }
+    .ssrs-viewer { display:flex; flex-direction:column; background:#e2e8f0; min-width:0; }
+    .ssrs-vbar { background:#f1f5f9; border-bottom:1px solid #94a3b8; padding:5px 10px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:11.5px; }
+    .ssrs-canvas-wrap { flex:1; overflow:auto; padding:14px; background:#cbd5e1; }
+    .ssrs-paper { background:#fff; border:1px solid #94a3b8; box-shadow:0 6px 20px rgba(0,0,0,0.18); padding:18px 22px; min-height:520px; transform-origin:top left; }
+    @media(max-width:900px){ .ssrs-body{grid-template-columns:1fr;} .ssrs-side{max-height:220px;} }
+  `;
+  document.head.appendChild(st);
+
+  window._ssrsOpenGrp = "Sales";
+  window._ssrsRep = "Yearly Sale Compare By Chart";
+  window._ssrsZoom = 100;
+  window._ssrsFind = "";
+  window._ssrsUser = "ALL";
+  window._ssrsDiv = "ALL";
+
+  var SSRS_TREE = [
+    { grp: "Sales", subs: [
+      "Yearly Sale Compare By Chart", "Sales by Code (Serial)", "Sales(By Each Invoice)Serial",
+      "Sale(By Job)", "Sale Log Report", "SalesSerialLog", "Sales & Stock",
+      "Sale Comparison Two Periods", "Sale By Cards(Amount Only)", "Payment Transaction",
+      "Sales History (By Customer with Inv)", "Sales (By Customer With Price Level)",
+      "Sale By Location", "Cash Back Amount (By Code With Serial)",
+      "Net Sales By Customer (Amount Only)", "Container Balance By Customer",
+      "Junction Redeem Points Detail", "GrossProfit(Class/Category)",
+      "Gross Profit With Customer", "Top Gross Profit"
+    ]},
+    { grp: "Check Stock", subs: ["Check and Uncheck Stock (By Code)", "Check Stock(By Each Invoice)"] },
+    { grp: "PriceChange", subs: ["Price Change History Log", "Current Price List By Level"] },
+    { grp: "Discount (Code)", subs: ["Discount By Product Code", "Invoice Discount Summary"] },
+    { grp: "Promotion", subs: ["Promotion By Each Date", "FOC & Free Gift Summary"] },
+    { grp: "Pur Consign", subs: ["Purchase Consignment Detail", "Purchase Consignment Summary"] },
+    { grp: "Sale Consign", subs: ["Amount Only", "SaleConsign (Detail)", "SaleConsignLog", "SaleConsign (Summary)"] },
+    { grp: "Supplier Outstand", subs: ["Supplier Outstanding(Summary)", "Supplier Outstanding (Inc/Dec)", "Supplier Payment(By Cash)", "Supplier Outstand Invoice", "SupplierOverDue(By Date)", "Supplier Statement", "Supplier Aging", "Supplier Outstand Payment Log"] },
+    { grp: "Customer Outstand", subs: ["Top Customer Outstanding", "Customer Statement Detail", "Customer Outstanding(Summary)", "Customer Outstanding (Inc/Dec)", "Customer Payment(By Cash)", "Credit Limit and Balance By Customer", "Customer OverDue", "Customer Statement", "Customer Aging", "Customer Outstand Invoice", "Customer Outstand Payment Log", "Monthly OverDue By Each Invoice"] },
+    { grp: "Customer Opening", subs: ["CustomerOpening(By Date)", "Customer Opening Log"] },
+    { grp: "Supplier Opening", subs: ["Supplier Opening(By Date)", "Supplier Opening Log"] },
+    { grp: "Cash Book", subs: ["Cash Book (Summary)", "Cash Book (Detail)", "Cash Book(By Each Invoice)", "Cash Book(With Job)", "Cash Book Log"] },
+    { grp: "Journal", subs: ["JOURNAL(By Each Invoice)", "Journal(With Job)", "Journal Log"] },
+    { grp: "Account Opening", subs: ["Account Opening Balance", "Account Opening Log"] },
+    { grp: "Bank", subs: ["Bank (Summary)", "BANK (Detail)", "BANK (With Job)", "Bank Log"] },
+    { grp: "Cash Detail", subs: ["Daily Cash In/Out Detail", "Cashier Shift Summary"] },
+    { grp: "Bank Detail", subs: ["Bank In/Out (Detail)", "Bank In/Out(Summary)"] },
+    { grp: "General Ledger", subs: ["General Ledger Statement", "Trial Balance", "Chart of Accounts Ledger"] },
+    { grp: "Assets Acquisition", subs: ["Asset Depreciation (Monthly)", "Fixed Asset Acquisition (By Each Inv)"] },
+    { grp: "Assets Depreciation", subs: ["Yearly Asset Depreciation Schedule"] },
+    { grp: "Point", subs: ["Customer Point Earned & Redeem"] },
+    { grp: "FoodCourt Card", subs: ["Card Topup & Usage Summary"] },
+    { grp: "Income/Expenses", subs: ["Income By Category", "Expense By Category", "Net Income vs Expense"] },
+    { grp: "Financial Reports", subs: ["Profit & Loss Statement (P&L)", "Balance Sheet", "Cash Flow Statement"] },
+    { grp: "Payslip Calculate", subs: ["Monthly Staff Payslip Report", "Commission & Bonus Summary"] },
+    { grp: "Employee Opening", subs: ["Employee Opening Advance"] },
+    { grp: "Staff Outstand", subs: ["Staff Loan & Advance Balance"] },
+    { grp: "Attendance", subs: ["GPS Check-IN / Check-OUT Log", "Monthly Working Days Summary"] }
+  ];
+
+  window.clearSsrsFilters = function(){
+    repLocFilter = "ALL"; repSrFilter = "ALL"; repCustFilter = "ALL"; repPayFilter = "ALL";
+    window._ssrsUser = "ALL"; window._ssrsDiv = "ALL"; window._ssrsFind = "";
+    drawRep(document.getElementById("main-area"));
+  };
+
+  window.findInSsrsReport = function(){
+    var q = (document.getElementById("ssrs-find-inp").value || "").trim().toLowerCase();
+    window._ssrsFind = q;
+    var paper = document.getElementById("bi-rep-content");
+    if(!paper) return;
+    paper.querySelectorAll("tr").forEach(function(tr){
+      if(!q) tr.style.background = "";
+      else if(tr.innerText.toLowerCase().indexOf(q) !== -1) tr.style.background = "#fef08a";
+      else tr.style.background = "";
+    });
+  };
+
+  function buildSsrsReportBody(repName, compName){
+    var sV = (db.vous || []).filter(function(v){
+      if(v.type !== "sale") return false;
+      if(!inSmartRange("rep", v.date)) return false;
+      if(repCustFilter !== "ALL" && v.party !== repCustFilter) return false;
+      if(repPayFilter !== "ALL" && v.pay !== repPayFilter) return false;
+      if(repSrFilter !== "ALL" && v.sman !== repSrFilter) return false;
+      return true;
+    });
+    var pV = (db.vous || []).filter(function(v){ return v.type === "pur" && inSmartRange("rep", v.date); });
+    var rV = (db.vous || []).filter(function(v){ return v.type === "ret" && inSmartRange("rep", v.date); });
+    var grp = window._ssrsOpenGrp || "Sales";
+
+    if(grp === "Sales" || grp === "Sale Consign" || grp === "Discount (Code)" || grp === "Promotion"){
+      if(repName.indexOf("GrossProfit") !== -1 || repName.indexOf("Gross Profit") !== -1){
+        var gpMap = {};
+        sV.forEach(function(v){
+          var sub = Number(v.sub) || 1, cg = Number(v.cogs) || 0;
+          (v.items || []).forEach(function(r){
+            var k = repName.indexOf("Customer") !== -1 ? v.party : (r.code + " - " + r.name);
+            var rev = Number(r.amt) || 0, cost = sub > 0 ? Math.round((rev / sub) * cg) : 0;
+            if(!gpMap[k]) gpMap[k] = { qty: 0, rev: 0, cost: 0 };
+            gpMap[k].qty += Number(r.qty) || 0; gpMap[k].rev += rev; gpMap[k].cost += cost;
+          });
+        });
+        var rows = Object.keys(gpMap).map(function(k, i){
+          var gp = gpMap[k].rev - gpMap[k].cost, mg = gpMap[k].rev > 0 ? ((gp / gpMap[k].rev) * 100).toFixed(1) : "0.0";
+          return "<tr><td>" + (i+1) + "</td><td><b>" + k + "</b></td><td style='text-align:right'>" + gpMap[k].qty + "</td><td style='text-align:right'>" + gpMap[k].rev.toLocaleString() + "</td><td style='text-align:right'>" + gpMap[k].cost.toLocaleString() + "</td><td style='text-align:right;color:#16a34a'><b>" + gp.toLocaleString() + "</b></td><td style='text-align:right'><b>" + mg + "%</b></td></tr>";
+        }).join("") || "<tr><td colspan='7' style='text-align:center'>No Sales Data</td></tr>";
+        return "<table><thead><tr><th>#</th><th>Item / Customer</th><th style='text-align:right'>Qty</th><th style='text-align:right'>Net Sales</th><th style='text-align:right'>COGS</th><th style='text-align:right'>Gross Profit</th><th style='text-align:right'>Margin %</th></tr></thead><tbody>" + rows + "</tbody></table>";
+      }
+      if(repName.indexOf("Sales & Stock") !== -1){
+        var rows = (db.items || []).map(function(it){
+          var sold = 0; sV.forEach(function(v){ (v.items||[]).forEach(function(r){ if(r.code===it.code) sold += Number(r.baseQty)||Number(r.qty)||0; }); });
+          return "<tr><td><b>" + it.code + "</b></td><td><b>" + it.name + "</b></td><td style='text-align:right'>" + sold + "</td><td style='text-align:right;color:#2563eb'><b>" + (it.stock||0) + "</b></td><td style='text-align:right'><b>" + getItemTotalValue(it).toLocaleString() + " Ks</b></td></tr>";
+        }).join("") || "<tr><td colspan='5' style='text-align:center'>No Stock Data</td></tr>";
+        return "<table><thead><tr><th>Code</th><th>Product Name</th><th style='text-align:right'>Sold Qty</th><th style='text-align:right'>Closing Stock</th><th style='text-align:right'>Stock Value</th></tr></thead><tbody>" + rows + "</tbody></table>";
+      }
+      var invRows = sV.map(function(v, i){
+        var itTxt = (v.items || []).map(function(r){ return r.name + "(" + r.qty + " " + r.unit + ")"; }).join(", ");
+        return "<tr><td>" + (i+1) + "</td><td><b>" + v.no + "</b></td><td>" + v.date + "</td><td><b>" + v.party + "</b></td><td>" + (v.sman || "-") + "</td><td>" + v.pay + "</td><td>" + itTxt + "</td><td style='text-align:right'><b>" + Number(v.net||0).toLocaleString() + "</b></td><td style='text-align:right;color:#dc2626'>" + Number(v.due||0).toLocaleString() + "</td></tr>";
+      }).join("") || "<tr><td colspan='9' style='text-align:center'>No Sales Records In Selected Filter</td></tr>";
+      return "<table><thead><tr><th>#</th><th>Invoice No</th><th>Date</th><th>Customer</th><th>Salesman</th><th>PayType</th><th>Items</th><th style='text-align:right'>Net Amount</th><th style='text-align:right'>Due</th></tr></thead><tbody>" + invRows + "</tbody></table>";
+    }
+
+    if(grp === "Check Stock" || grp === "PriceChange"){
+      var rows = (db.items || []).map(function(it, i){
+        var uStr = Object.keys(it.units || { PCS:{mult:1} }).map(function(u){ return getQtyInUnit(it, u) + " " + u; }).join(" | ");
+        return "<tr><td>" + (i+1) + "</td><td><b>" + it.code + "</b></td><td><b>" + it.name + "</b></td><td>" + (it.category||"General") + "</td><td>" + uStr + "</td><td style='text-align:right'><b>" + (it.stock||0) + "</b></td><td style='text-align:right'>" + Number(it.buy||0).toLocaleString() + "</td><td style='text-align:right;color:#2563eb'><b>" + Number(it.sell||0).toLocaleString() + "</b></td><td style='text-align:right;color:#16a34a'><b>" + getItemTotalValue(it).toLocaleString() + "</b></td></tr>";
+      }).join("") || "<tr><td colspan='9' style='text-align:center'>No Inventory Data</td></tr>";
+      return "<table><thead><tr><th>#</th><th>Code</th><th>Product Name</th><th>Category</th><th>Unit Breakdown</th><th style='text-align:right'>Base Qty</th><th style='text-align:right'>Buy Price</th><th style='text-align:right'>Sell Price</th><th style='text-align:right'>Valuation</th></tr></thead><tbody>" + rows + "</tbody></table>";
+    }
+
+    if(grp === "Customer Outstand" || grp === "Customer Opening"){
+      var cList = (db.parties || []).filter(function(p){ return p.type === "Customer"; });
+      var rows = cList.map(function(c, i){
+        return "<tr><td>" + (i+1) + "</td><td><b>" + c.name + "</b></td><td>" + (c.phone||"-") + "</td><td>" + (c.tw||"-") + "</td><td>" + (c.dueDate||"-") + "</td><td style='text-align:right;color:#dc2626'><b>" + Number(c.bal||0).toLocaleString() + " Ks</b></td></tr>";
+      }).join("") || "<tr><td colspan='6' style='text-align:center'>No Customer Data</td></tr>";
+      return "<table><thead><tr><th>#</th><th>Customer Name</th><th>Phone</th><th>Township</th><th>Due Date</th><th style='text-align:right'>Balance Due</th></tr></thead><tbody>" + rows + "</tbody></table>";
+    }
+
+    if(grp === "Supplier Outstand" || grp === "Supplier Opening" || grp === "Pur Consign"){
+      var sList = (db.parties || []).filter(function(p){ return p.type === "Supplier"; });
+      var rows = sList.map(function(s, i){
+        return "<tr><td>" + (i+1) + "</td><td><b>" + s.name + "</b></td><td>" + (s.phone||"-") + "</td><td>" + (s.tw||"-") + "</td><td>" + (s.product||"-") + "</td><td style='text-align:right;color:#dc2626'><b>" + Number(s.bal||0).toLocaleString() + " Ks</b></td></tr>";
+      }).join("") || "<tr><td colspan='6' style='text-align:center'>No Supplier Data</td></tr>";
+      return "<table><thead><tr><th>#</th><th>Supplier Name</th><th>Phone</th><th>Township</th><th>Product</th><th style='text-align:right'>Balance Payable</th></tr></thead><tbody>" + rows + "</tbody></table>";
+    }
+
+    if(grp === "Payslip Calculate" || grp === "Employee Opening" || grp === "Staff Outstand"){
+      var pRows = (db.payrollLogs || []).map(function(p, i){
+        return "<tr><td>" + (i+1) + "</td><td>" + p.month + "</td><td><b>" + p.staff + "</b></td><td style='text-align:right'>" + Number(p.baseSal||0).toLocaleString() + "</td><td style='text-align:right'>+" + Number(p.commAmt||0).toLocaleString() + "</td><td style='text-align:right'>+" + Number(p.bonusAmt||0).toLocaleString() + "</td><td style='text-align:right;color:#dc2626'>-" + Number(p.deductAmt||0).toLocaleString() + "</td><td style='text-align:right;color:#16a34a'><b>" + Number(p.netPay||0).toLocaleString() + " Ks</b></td></tr>";
+      }).join("") || "<tr><td colspan='8' style='text-align:center'>No Payslip Records</td></tr>";
+      return "<table><thead><tr><th>#</th><th>Month</th><th>Employee / SR</th><th style='text-align:right'>Basic</th><th style='text-align:right'>Comm</th><th style='text-align:right'>Bonus</th><th style='text-align:right'>Deduct</th><th style='text-align:right'>Net Pay</th></tr></thead><tbody>" + pRows + "</tbody></table>";
+    }
+
+    if(grp === "Attendance"){
+      var gRows = (db.attendanceLogs || []).map(function(g, i){
+        return "<tr><td>" + (i+1) + "</td><td>" + g.date + "</td><td><b>" + g.time + "</b></td><td><b>" + g.staff + "</b></td><td>" + g.status + "</td><td>" + g.shop + "</td><td>" + (g.lat||"-") + ", " + (g.lng||"-") + "</td></tr>";
+      }).join("") || "<tr><td colspan='7' style='text-align:center'>No Attendance GPS Records</td></tr>";
+      return "<table><thead><tr><th>#</th><th>Date</th><th>Time</th><th>Staff</th><th>Status</th><th>Location / Outlet</th><th>GPS Coordinates</th></tr></thead><tbody>" + gRows + "</tbody></table>";
+    }
+
+    // Default: Cash Book / Bank / General Ledger / Financial Reports / Income & Expenses
+    var accList = (db.accs || []).filter(function(a){ return inSmartRange("rep", a.date); });
+    var glRows = [];
+    sV.forEach(function(v){ if(v.paid > 0) glRows.push({ dt: v.date, ref: v.no, mode: v.pay, desc: "Sale - " + v.party, dr: v.paid, cr: 0 }); });
+    pV.forEach(function(v){ if(v.paid > 0) glRows.push({ dt: v.date, ref: v.no, mode: v.pay, desc: "Purchase - " + v.party, dr: 0, cr: v.paid }); });
+    accList.forEach(function(a){ glRows.push({ dt: a.date, ref: a.id, mode: "Cash/Bank", desc: a.cat + (a.note ? " (" + a.note + ")" : ""), dr: a.type === "Income" ? a.amt : 0, cr: a.type === "Expense" ? a.amt : 0 }); });
+    glRows.sort(function(a, b){ return a.dt.localeCompare(b.dt); });
+    var run = 0;
+    var rowsHtml = glRows.map(function(g, i){
+      run += (Number(g.dr)||0) - (Number(g.cr)||0);
+      return "<tr><td>" + (i+1) + "</td><td>" + g.dt + "</td><td><b>" + g.ref + "</b></td><td>" + g.mode + "</td><td>" + g.desc + "</td><td style='text-align:right;color:#16a34a'>" + (g.dr ? Number(g.dr).toLocaleString() : "-") + "</td><td style='text-align:right;color:#dc2626'>" + (g.cr ? Number(g.cr).toLocaleString() : "-") + "</td><td style='text-align:right'><b>" + run.toLocaleString() + "</b></td></tr>";
+    }).join("") || "<tr><td colspan='8' style='text-align:center'>No Financial Transactions In Selected Period</td></tr>";
+    return "<table><thead><tr><th>#</th><th>Date</th><th>Ref No</th><th>Account / Pay</th><th>Particulars</th><th style='text-align:right'>Debit / In</th><th style='text-align:right'>Credit / Out</th><th style='text-align:right'>Balance</th></tr></thead><tbody>" + rowsHtml + "</tbody></table>";
+  }
+
+  window.drawRep = function(m){
+    var compName = (db.lic && db.lic.comp) ? db.lic.comp.toUpperCase() : "OMINI ERP ENTERPRISE";
+    var rInfo = getSmartRange("rep");
+    var dtLabel = rInfo.mode === "all" ? "All Dates" : (fmtDdMmmYy(rInfo.from) + " To " + fmtDdMmmYy(rInfo.to));
+
+    var locs = ["ALL"].concat(Array.from(new Set((db.warehouses || []).concat(["Main Warehouse"]))));
+    var divs = ["ALL"].concat(Array.from(new Set((db.items || []).map(function(it){ return it.category || "General"; }))));
+    var usrs = ["ALL"].concat(Array.from(new Set((db.users || []).map(function(u){ return u.user; }))));
+    var custs = ["ALL"].concat(Array.from(new Set((db.parties || []).map(function(p){ return p.name; }))));
+    var pays = ["ALL"].concat(Array.from(new Set((db.payMethods || []).concat(["Cash","KPay","WavePay","Credit"]))));
+    var srs = ["ALL"].concat(Array.from(new Set((db.srList || []).map(function(s){ return s.name; }))));
+
+    var accHtml = SSRS_TREE.map(function(sec){
+      var isOpen = (window._ssrsOpenGrp === sec.grp);
+      var subsHtml = isOpen ? ("<div class='ssrs-acc-list'>" + sec.subs.map(function(sub){
+        var act = (window._ssrsRep === sub);
+        return "<div class='ssrs-sub-itm" + (act ? " act" : "") + "' onclick='window._ssrsRep=\"" + sub.replace(/'/g,"\\'") + "\";drawRep(document.getElementById(\"main-area\"))' title='" + sub + "'>" + sub + "</div>";
+      }).join("") + "</div>") : "";
+      return "<div>" +
+        "<div class='ssrs-acc-hdr' onclick='window._ssrsOpenGrp=(window._ssrsOpenGrp===\"" + sec.grp + "\"?\"\":\"" + sec.grp + "\");drawRep(document.getElementById(\"main-area\"))'>" +
+          "<span>" + sec.grp + "</span><span>" + (isOpen ? "⌃" : "⌄") + "</span>" +
+        "</div>" + subsHtml +
+      "</div>";
+    }).join("");
+
+    var reportTableHtml = buildSsrsReportBody(window._ssrsRep, compName);
+
+    m.innerHTML =
+      "<div class='ssrs-shell'>" +
+        "<div class='ssrs-top'>" +
+          "<div style='display:flex;align-items:center;gap:8px'><span style='font-size:16px'>📊</span><b style='font-size:14px'>BI Reports</b><span style='font-size:11px;opacity:0.85'>(" + window._ssrsOpenGrp + " ➔ " + window._ssrsRep + ")</span></div>" +
+          "<div style='display:flex;gap:5px'>" + officeExportBtns("exportCurBiReport") + "</div>" +
+        "</div>" +
+        "<div class='ssrs-filters'>" +
+          "<div class='ssrs-fbox' style='min-width:175px'><label>Select Date</label><button type='button' data-calkey='rep' data-calcb='drawRep(document.getElementById(\"main-area\"))' onclick='openSmartCal(this)'>📅 " + dtLabel + " ▾</button></div>" +
+          "<div class='ssrs-fbox'><label>Select Location</label><select onchange='repLocFilter=this.value;drawRep(document.getElementById(\"main-area\"))'>" + locs.map(function(x){ return "<option value='" + x + "'" + (repLocFilter===x?" selected":"") + ">" + (x==="ALL"?"All Locations":x) + "</option>"; }).join("") + "</select></div>" +
+          "<div class='ssrs-fbox'><label>Select Division</label><select onchange='window._ssrsDiv=this.value;drawRep(document.getElementById(\"main-area\"))'>" + divs.map(function(x){ return "<option value='" + x + "'" + (window._ssrsDiv===x?" selected":"") + ">" + (x==="ALL"?"All Divisions":x) + "</option>"; }).join("") + "</select></div>" +
+          "<div class='ssrs-fbox'><label>User</label><select onchange='window._ssrsUser=this.value;drawRep(document.getElementById(\"main-area\"))'>" + usrs.map(function(x){ return "<option value='" + x + "'" + (window._ssrsUser===x?" selected":"") + ">" + (x==="ALL"?"All Users":x) + "</option>"; }).join("") + "</select></div>" +
+          "<div class='ssrs-fbox'><label>Select Customer</label><select onchange='repCustFilter=this.value;drawRep(document.getElementById(\"main-area\"))'>" + custs.map(function(x){ return "<option value='" + x + "'" + (repCustFilter===x?" selected":"") + ">" + (x==="ALL"?"All Customers":x) + "</option>"; }).join("") + "</select></div>" +
+          "<div class='ssrs-fbox'><label>PayType</label><select onchange='repPayFilter=this.value;drawRep(document.getElementById(\"main-area\"))'>" + pays.map(function(x){ return "<option value='" + x + "'" + (repPayFilter===x?" selected":"") + ">" + (x==="ALL"?"All PayTypes":x) + "</option>"; }).join("") + "</select></div>" +
+          "<div class='ssrs-fbox'><label>Salesmen</label><select onchange='repSrFilter=this.value;drawRep(document.getElementById(\"main-area\"))'>" + srs.map(function(x){ return "<option value='" + x + "'" + (repSrFilter===x?" selected":"") + ">" + (x==="ALL"?"All Salesmen":x) + "</option>"; }).join("") + "</select></div>" +
+          "<button type='button' class='btn br' style='padding:6px 10px' title='Clear All Filters' onclick='clearSsrsFilters()'>🧹 Clear</button>" +
+        "</div>" +
+        "<div class='ssrs-body'>" +
+          "<div class='ssrs-side'>" + accHtml + "</div>" +
+          "<div class='ssrs-viewer'>" +
+            "<div class='ssrs-vbar'>" +
+              "<span>Page: <b>1 of 1</b></span>" +
+              "<span>|</span>" +
+              "<span>Zoom: <select onchange='window._ssrsZoom=Number(this.value);document.getElementById(\"bi-rep-content\").style.transform=\"scale(\"+(window._ssrsZoom/100)+\")\"'><option value='75'>75%</option><option value='100' selected>100%</option><option value='125'>125%</option><option value='150'>150%</option></select></span>" +
+              "<span>|</span>" +
+              "<input id='ssrs-find-inp' value='" + (window._ssrsFind || "") + "' placeholder='Find text...' onkeydown='if(event.key===\"Enter\")findInSsrsReport()' style='padding:3px 7px;border:1px solid #94a3b8;border-radius:4px;width:130px'>" +
+              "<button type='button' class='btn' style='padding:2px 8px' onclick='findInSsrsReport()'>Find | Next</button>" +
+              "<button type='button' class='btn bp' style='padding:2px 9px;margin-left:auto' onclick='exportCurBiReport(\"pdf\")'>🖨️ Print Report</button>" +
+            "</div>" +
+            "<div class='ssrs-canvas-wrap'>" +
+              "<div class='ssrs-paper' id='bi-rep-content' style='transform:scale(" + (window._ssrsZoom / 100) + ")'>" +
+                "<div style='border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:flex-end'>" +
+                  "<div><h2 style='font-size:16px;color:#0f172a'>" + compName + "</h2><b style='font-size:13.5px;color:#1d4ed8'>" + window._ssrsRep + "</b></div>" +
+                  "<div style='text-align:right;font-size:11px;color:#475569'><b>Period:</b> " + dtLabel + "<br><b>Category:</b> " + window._ssrsOpenGrp + "</div>" +
+                "</div>" +
+                reportTableHtml +
+              "</div>" +
+            "</div>" +
+          "</div>" +
+        "</div>" +
+      "</div>";
+  };
+
+  if(page === "rep") drawRep(document.getElementById("main-area"));
+})();
 </script>
 </body>
 </html>
