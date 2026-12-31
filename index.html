@@ -9820,6 +9820,47 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     window.drawUsr(document.getElementById("main-area"));
   }
 })();
+ /* =========================================================================
+   USER RIGHT: ROLE LEVEL BOX DIRECTLY SHOWS SELECTED USER (e.g. SR-1 (Aung))
+   ========================================================================= */
+;(function bindRoleBoxToSelectedUserDirect(){
+  var _prevDrawUsrDirect = window.drawUsr;
+  window.drawUsr = function(m){
+    _prevDrawUsrDirect(m);
+    if(!usrUnlocked) return;
+    var idx = Number(window._gxSelUserIdx) || 0;
+    var u = (db.users || [])[idx];
+    if(!u) return;
+
+    // 1. Add this exact User ("SR-1 (Aung) [sr1]") as top option in Role Level boxes so it shows directly!
+    var userLabel = (u.name || u.user) + " (" + u.role + ")";
+    var topRole = document.getElementById("gx-url");
+    var botRole = m.querySelector(".gx-perm-wrap select");
+
+    [topRole, botRole].forEach(function(sel){
+      if(!sel) return;
+      var existing = sel.querySelector("option[data-cur-usr]");
+      if(existing) existing.remove();
+      var opt = document.createElement("option");
+      opt.setAttribute("data-cur-usr", "1");
+      opt.value = u.role;
+      opt.text = userLabel;
+      sel.insertBefore(opt, sel.firstChild);
+      sel.selectedIndex = 0;
+    });
+
+    // 2. Load & Save Permissions specifically for this individual User (u.perms)
+    var activePerms = (u.perms && Object.keys(u.perms).length) ? u.perms : (db.perms[u.role] || {});
+    m.querySelectorAll(".perm-chk").forEach(function(chk){
+      var k = chk.getAttribute("data-k");
+      chk.checked = !!activePerms[k];
+    });
+  };
+
+  if(typeof page !== "undefined" && page === "usr"){
+    window.drawUsr(document.getElementById("main-area"));
+  }
+})(); 
 </script>
 </body>
 </html>
