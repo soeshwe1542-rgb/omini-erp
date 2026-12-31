@@ -9545,6 +9545,79 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
   if(typeof page !== "undefined" && page === "usr") window.drawUsr(document.getElementById("main-area"));
   if(typeof page !== "undefined" && page === "rep") window.drawRep(document.getElementById("main-area"));
 })();
+  /* =========================================================================
+   FINAL BULLETPROOF LOCK: ALL USER RIGHT SWITCHES + ALL 160+ BI REPORTS
+   ========================================================================= */
+;(function bulletproofOminiFix(){
+  // 1. Direct Click Interceptor on Document (Works regardless of inline onclick!)
+  document.addEventListener("click", function(e){
+    // A. Intercept User Right Toggle Switch Clicks
+    var tog = e.target.closest(".ur-toggle");
+    if(tog){
+      e.preventDefault(); e.stopPropagation();
+      var item = tog.closest(".ur-sw-item");
+      var lblEl = item ? item.querySelector(".ur-sw-lbl") : null;
+      var lbl = lblEl ? lblEl.innerText.trim() : "";
+      var u = (db.users || [])[window._urSelUserIdx || 0];
+      if(u && lbl){
+        if(!u.urFlags) u.urFlags = {};
+        var key = "flag_" + lbl.replace(/[^a-zA-Z0-9]/g, "_");
+        // Also sync known permission keys if matched
+        var map = {
+          "Date Change":"ur_dt_chg","Change SalePrice":"r_edit_price","Hide SalePrice":"ur_hide_sp",
+          "Change PurPrice":"ur_pur_prc","Hide PurPrice":"ur_hide_pp","Hide PurCostPrice":"ur_hide_cost",
+          "Allow Location Select":"ur_loc_sel","Allow Customer Select":"ur_cust_sel",
+          "Allow Customer Create":"m_cust","Allow Supplier Create":"m_supp",
+          "Allow UseBarcode Scan":"ur_bc_scan","Allow Discount":"r_give_disc",
+          "Allow DeleteEnq":"ur_del_enq","InActive":"ur_inactive",
+          "Allow Over Credit Limit":"r_credit_sale","Allow Tax":"ur_tax",
+          "Allow Create Code":"m_prc","Allow Delete Code":"r_del_master",
+          "Allow System Setting":"m_set","Allow Pre-entry in Sales":"m_ord",
+          "Allow Pre-entry in J/N":"m_acc","Allow Approve in Adjustment":"m_adj",
+          "Allow Dashboard":"m_dash","Allow Junction Points Setting":"m_rte"
+        };
+        var realKey = map[lbl] || key;
+        u.urFlags[realKey] = !u.urFlags[realKey];
+        if(realKey === "ur_inactive") u.inactive = !!u.urFlags[realKey];
+        try { localStorage.setItem("omini_v31_db", JSON.stringify(db)); } catch(err){}
+        // Toggle UI pill immediately without full page crash
+        var pill = tog.querySelector(".ur-pill");
+        var txt = tog.querySelector("span");
+        if(pill) pill.classList.toggle("on", !!u.urFlags[realKey]);
+        if(txt){ txt.innerText = u.urFlags[realKey] ? "On" : "Off"; txt.style.color = u.urFlags[realKey] ? "#0f172a" : "#64748b"; }
+      }
+      return;
+    }
+
+    // B. Intercept User Right Left Role Tabs (Users / Setup / Entry / Report / Setting)
+    var rTab = e.target.closest(".ur-role-tab");
+    if(rTab){
+      e.preventDefault(); e.stopPropagation();
+      window._urNavTab = rTab.innerText.replace(/[^\w]/g, "").trim() || "Users";
+      if(typeof window.drawUsr === "function") window.drawUsr(document.getElementById("main-area"));
+      return;
+    }
+
+    // C. Intercept BI Reports Accordion Group Header Click
+    var accHdr = e.target.closest(".ssrs-acc-hdr");
+    if(accHdr){
+      e.preventDefault(); e.stopPropagation();
+      var gName = accHdr.firstElementChild ? accHdr.firstElementChild.innerText.trim() : accHdr.innerText.trim();
+      window._ssrsOpenGrp = (window._ssrsOpenGrp === gName) ? "" : gName;
+      if(typeof window.drawRep === "function") window.drawRep(document.getElementById("main-area"));
+      return;
+    }
+
+    // D. Intercept BI Reports Sub-Item Click (All 160+ Reports)
+    var subItm = e.target.closest(".ssrs-sub-itm");
+    if(subItm){
+      e.preventDefault(); e.stopPropagation();
+      window._ssrsRep = subItm.getAttribute("title") || subItm.innerText.trim();
+      if(typeof window.drawRep === "function") window.drawRep(document.getElementById("main-area"));
+      return;
+    }
+  }, true);
+})();
 </script>
 </body>
 </html>
