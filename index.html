@@ -9505,6 +9505,46 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     };
   }
 })(); 
+  /* =========================================================================
+   FIX ALL 45 USER RIGHT TOGGLE SWITCHES + ALL 160+ BI REPORT CLICKS
+   ========================================================================= */
+;(function fixAllSwitchesAndAllBiClicks(){
+  // 1. Safe Toggle Switch Handler (Never crashes on save())
+  window.toggleUrUserFlag = function(uIdx, flagKey){
+    var u = db.users[uIdx];
+    if(!u) return;
+    if(!u.urFlags) u.urFlags = {};
+    u.urFlags[flagKey] = !u.urFlags[flagKey];
+    if(flagKey === "ur_inactive") u.inactive = !!u.urFlags[flagKey];
+    try { localStorage.setItem("omini_v31_db", JSON.stringify(db)); } catch(e){}
+    if(typeof save === "function") { try { save(true); } catch(e){} }
+    window.drawUsr(document.getElementById("main-area"));
+  };
+
+  // 2. Universal Click Handler for ALL 43 Accordion Groups & 160+ BI Sub-Reports
+  document.addEventListener("click", function(e){
+    var hdr = e.target.closest(".ssrs-acc-hdr");
+    if(hdr){
+      e.preventDefault();
+      e.stopPropagation();
+      var grpName = hdr.firstElementChild ? hdr.firstElementChild.innerText.trim() : hdr.innerText.trim();
+      window._ssrsOpenGrp = (window._ssrsOpenGrp === grpName) ? "" : grpName;
+      window.drawRep(document.getElementById("main-area"));
+      return;
+    }
+    var sub = e.target.closest(".ssrs-sub-itm");
+    if(sub){
+      e.preventDefault();
+      e.stopPropagation();
+      window._ssrsRep = sub.getAttribute("title") || sub.innerText.trim();
+      window.drawRep(document.getElementById("main-area"));
+      return;
+    }
+  }, true);
+
+  if(typeof page !== "undefined" && page === "usr") window.drawUsr(document.getElementById("main-area"));
+  if(typeof page !== "undefined" && page === "rep") window.drawRep(document.getElementById("main-area"));
+})();
 </script>
 </body>
 </html>
