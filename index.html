@@ -9638,6 +9638,188 @@ if(db) db.cloudUrl = MASTER_CLOUD_URL;
     }
   };
 })();
+  /* =========================================================================
+   UPGRADE "22. Monthly Sales": 12-MONTH SUMMARY MATRIX + CLICKABLE DETAIL VIEW
+   ========================================================================= */
+;(function upgradeMonthlySalesSummaryAndDetail(){
+  window._mSalesMode = "matrix"; // "matrix" or "detail"
+  window._mSalesFilterM = "ALL"; // "ALL" or "01".."12"
+
+  var _prevDrawRepM2 = window.drawRep;
+  window.drawRep = function(m){
+    _prevDrawRepM2(m);
+    if(curRepKey !== "s_monthly") return;
+
+    var contentBox = document.getElementById("bi-rep-content");
+    if(!contentBox) return;
+
+    var compName = (db.lic && db.lic.comp) ? db.lic.comp.toUpperCase() : "OMINI ENTERPRISE";
+    var rInfo = getSmartRange("rep");
+    var yr = (rInfo.to && rInfo.mode !== "all") ? rInfo.to.slice(0, 4) : new Date().toISOString().slice(0, 4);
+    var months = ["01","02","03","04","05","06","07","08","09","10","11","12"];
+    var mNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+    var sVous = (db.vous || []).filter(function(v){
+      if(v.type !== "sale") return false;
+      if(v.date && v.date.slice(0, 4) !== yr && rInfo.mode !== "all") return false;
+      if(repSrFilter !== "ALL" && v.sman !== repSrFilter) return false;
+      if(repCustFilter !== "ALL" && v.party !== repCustFilter) return false;
+      if(repPayFilter !== "ALL" && v.pay !== repPayFilter) return false;
+      return true;
+    });
+
+    // Top Switch Bar: [📊 12-Month Summary Matrix] vs [📋 Monthly Invoice & Item Detail]
+    var switchBar =
+      "<div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:#eff6ff;padding:8px 12px;border-radius:8px;border:1px solid #93c5fd;margin-bottom:10px'>" +
+        "<div style='display:flex;gap:6px;align-items:center'>" +
+          "<button type='button' class='btn " + (window._mSalesMode==="matrix"?"bp":"") + "' onclick='window._mSalesMode=\"matrix\";window.drawRep(document.getElementById(\"main-area\"))'>📊 12-Month Summary (Jan–Dec)</button>" +
+          "<button type='button' class='btn " + (window._mSalesMode==="detail"?"bp":"") + "' onclick='window._mSalesMode=\"detail\";window.drawRep(document.getElementById(\"main-area\"))'>📋 Monthly Detail (အသေးစိတ်ကြည့်ရန်)</button>" +
+        "</div>" +
+        "<div style='display:flex;gap:6px;align-items:center'>" +
+          "<b style='font-size:11px;color:#1e3a8a'>လရွေးချယ်ရန် (Detail):</b>" +
+          "<select onchange='window._mSalesFilterM=this.value;window._mSalesMode=\"detail\";window.drawRep(document.getElementById(\"main-area\"))' style='padding:4px 8px;border:1px solid #2563eb;border-radius:5px;font-weight:bold'>" +
+            "<option value='ALL'" + (window._mSalesFilterM==="ALL"?" selected":"") + ">All Months (၁၂ လလုံး အသေးစိတ်)</option>" +
+            months.map(function(mc, idx){ return "<option value='" + mc + "'" + (window._mSalesFilterM===mc?" selected":"") + ">" + mNames[idx] + " (" + yr + "-" + mc + ")</option>"; }).join("") +
+          "</select>" +
+        "</div>" +
+      "</div>";
+
+    if(window._mSalesMode === "detail"){
+      var detVous = sVous.filter(function(v){
+        return window._mSalesFilterM === "ALL" || (v.date || "").slice(5, 7) === window._mSalesFilterM;
+      });
+      var totQ = 0, totF = 0, totD = 0, totA = 0, dRows = [];
+      detVous.forEach(function(v){
+        var mm = (v.date || "").slice(5, 7);
+        var mLbl = mNames[Math.max(0, (Number(mm)||1)-1)] || mm;
+        (v.items || []).forEach(function(r){
+          var q = Number(r.qty)||0, f = Number(r.focQty)||0, d = Number(r.discAmt)||0, a = Number(r.amt)||0;
+          totQ += q; totF += f; totD += d; totA += a;
+          dRows.push("<tr>" +
+            "<td><span class='badge' style='background:#dbeafe;color:#1e40af'>" + mLbl + "</span></td>" +
+            "<td>" + v.date + "</td>" +
+            "<td><b>" + v.no + "</b></td>" +
+            "<td><b>" + v.party + "</b></td>" +
+            "<td>" + (v.sman || "-") + "</td>" +
+            "<td><b>" + (r.code ? r.code + " - " : "") + r.name + "</b></td>" +
+            "<td style='text-align:right'><b>" + q + "</b> " + (r.unit||"PCS") + "</td>" +
+            "<td style='text-align:right;color:#059669'>" + (f > 0 ? f : "-") + "</td>" +
+            "<td style='text-align:right;color:#d97706'>" + (d > 0 ? d.toLocaleString() : "0") + "</td>" +
+            "<td style='text-align:right;color:#16a34a'><b>" + a.toLocaleString() + "</b></td>" +
+          "</tr>");
+        });
+      });
+
+      var selMLbl = window._mSalesFilterM === "ALL" ? "ALL MONTHS" : (mNames[Number(window._mSalesFilterM)-1] + " " + yr);
+      contentBox.innerHTML = switchBar +
+        "<h3>" + compName + " — MONTHLY SALES DETAIL (" + selMLbl + ")</h3>" +
+        "<table><thead><tr><th>Month</th><th>Date</th><th>Voucher</th><th>Customer</th><th>Salesman</th><th>Product</th><th style='text-align:right'>Qty</th><th style='text-align:right'>FOC</th><th style='text-align:right'>Dis</th><th style='text-align:right'>Amount</th></tr></thead><tbody>" +
+        (dRows.join("") || "<tr><td colspan='10' style='text-align:center;padding:18px;color:#64748b'>ရွေးချယ်ထားသော လအတွင်း အရောင်းစာရင်း မရှိသေးပါ</td></tr>") +
+        "<tr style='background:#0f172a;color:#fde047;font-weight:bold'><td colspan='6' style='text-align:right'>DETAIL TOTAL:</td><td style='text-align:right'>" + totQ.toLocaleString() + "</td><td style='text-align:right'>" + totF.toLocaleString() + "</td><td style='text-align:right'>" + totD.toLocaleString() + "</td><td style='text-align:right'>" + totA.toLocaleString() + " Ks</td></tr>" +
+        "</tbody></table>";
+      return;
+    }
+
+    // Matrix Summary Mode (Click any Month Header or Amount cell to drill down into Detail!)
+    var prdMap = {};
+    var mTotals = [0,0,0,0,0,0,0,0,0,0,0,0];
+    var grandQty = 0, grandAmt = 0;
+
+    sVous.forEach(function(v){
+      var mIdx = Math.max(0, Math.min(11, (Number((v.date || "2026-01").slice(5, 7)) || 1) - 1));
+      (v.items || []).forEach(function(r){
+        var key = (r.code || "-") + " - " + r.name;
+        if(!prdMap[key]){
+          prdMap[key] = { code: r.code || "-", name: r.name, mAmt: [0,0,0,0,0,0,0,0,0,0,0,0], totQty: 0, totAmt: 0 };
+        }
+        var q = Number(r.qty) || 0, a = Number(r.amt) || 0;
+        prdMap[key].mAmt[mIdx] += a;
+        prdMap[key].totQty += q;
+        prdMap[key].totAmt += a;
+        mTotals[mIdx] += a;
+        grandQty += q;
+        grandAmt += a;
+      });
+    });
+
+    var keys = Object.keys(prdMap).sort(function(a, b){ return prdMap[b].totAmt - prdMap[a].totAmt; });
+    var rowsHtml = keys.map(function(k, idx){
+      var p = prdMap[k];
+      var mCells = p.mAmt.map(function(val, mi){
+        var mc = months[mi];
+        if(val > 0){
+          return "<td onclick='window._mSalesFilterM=\"" + mc + "\";window._mSalesMode=\"detail\";window.drawRep(document.getElementById(\"main-area\"))' title='Click to view " + mNames[mi] + " Detail' style='text-align:right;font-size:11px;color:#1d4ed8;font-weight:800;cursor:pointer;text-decoration:underline'>" + val.toLocaleString() + "</td>";
+        }
+        return "<td style='text-align:right;font-size:11px;color:#cbd5e1'>-</td>";
+      }).join("");
+      return "<tr>" +
+        "<td style='text-align:center'>" + (idx + 1) + "</td>" +
+        "<td><b>" + p.code + "</b></td>" +
+        "<td><b>" + p.name + "</b></td>" +
+        mCells +
+        "<td style='text-align:right'><b>" + p.totQty.toLocaleString() + "</b></td>" +
+        "<td style='text-align:right;color:#16a34a;background:#f0fdf4'><b>" + p.totAmt.toLocaleString() + "</b></td>" +
+      "</tr>";
+    }).join("") || "<tr><td colspan='17' style='text-align:center;padding:18px;color:#64748b'>ရွေးချယ်ထားသော နှစ်အတွင်း လစဉ်အရောင်းစာရင်း မရှိသေးပါ</td></tr>";
+
+    var mTotCells = mTotals.map(function(v, mi){
+      var mc = months[mi];
+      return "<td onclick='window._mSalesFilterM=\"" + mc + "\";window._mSalesMode=\"detail\";window.drawRep(document.getElementById(\"main-area\"))' style='text-align:right;font-size:11px;cursor:pointer'>" + (v > 0 ? v.toLocaleString() : "0") + "</td>";
+    }).join("");
+
+    contentBox.innerHTML = switchBar +
+      "<h3>" + compName + " — MONTHLY SALES SUMMARY (" + yr + " JAN – DEC) <span style='font-size:11px;color:#2563eb;font-weight:normal'>(လအမည် သို့မဟုတ် ငွေပမာဏကို နှိပ်၍ Detail ကြည့်နိုင်သည်)</span></h3>" +
+      "<table><thead><tr>" +
+        "<th style='text-align:center'>#</th><th>Code</th><th>Product Name</th>" +
+        mNames.map(function(mn, mi){ return "<th onclick='window._mSalesFilterM=\"" + months[mi] + "\";window._mSalesMode=\"detail\";window.drawRep(document.getElementById(\"main-area\"))' style='text-align:right;cursor:pointer;text-decoration:underline' title='View " + mn + " Detail'>" + mn + "</th>"; }).join("") +
+        "<th style='text-align:right'>Total Qty</th><th style='text-align:right;background:#166534;color:#fff'>Total Amt</th>" +
+      "</tr></thead><tbody>" +
+        rowsHtml +
+        "<tr style='background:#0f172a;color:#fde047;font-weight:bold'>" +
+          "<td colspan='3' style='text-align:right'>MONTHLY TOTAL:</td>" +
+          mTotCells +
+          "<td style='text-align:right'>" + grandQty.toLocaleString() + "</td>" +
+          "<td style='text-align:right'>" + grandAmt.toLocaleString() + " Ks</td>" +
+        "</tr>" +
+      "</tbody></table>";
+  };
+
+  if(typeof page !== "undefined" && page === "rep" && curRepKey === "s_monthly") window.drawRep(document.getElementById("main-area"));
+})();
+/* =========================================================================
+   USER RIGHT: CLICK LEFT USER -> INSTANTLY UPDATE RIGHT PROFILE ROW & ROLE
+   ========================================================================= */
+;(function forceUserRightLeftToRightSync(){
+  window._gxSelUserIdx = window._gxSelUserIdx || 0;
+
+  window.gxSelectUser = function(idx){
+    window._gxSelUserIdx = Number(idx) || 0;
+    var u = (db.users || [])[window._gxSelUserIdx];
+    if(u){
+      if(db.roleLevels && db.roleLevels.indexOf(u.role) === -1) db.roleLevels.push(u.role);
+      selPermRole = u.role;
+    }
+    var area = document.getElementById("main-area");
+    if(area && typeof window.drawUsr === "function") window.drawUsr(area);
+  };
+
+  // Capture click on any ".gx-uitm" row directly before any other script
+  document.addEventListener("click", function(e){
+    var row = e.target.closest(".gx-uitm");
+    if(!row) return;
+    var list = Array.from(document.querySelectorAll(".gx-users .gx-uitm"));
+    var idx = list.indexOf(row);
+    if(idx !== -1){
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      window.gxSelectUser(idx);
+    }
+  }, true);
+
+  if(typeof page !== "undefined" && page === "usr"){
+    window.drawUsr(document.getElementById("main-area"));
+  }
+})();
 </script>
 </body>
 </html>
